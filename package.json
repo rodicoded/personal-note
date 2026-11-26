@@ -1,0 +1,17 @@
+{
+  "name": "personal-note",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal Note: contatori, obiettivi, note e lista della spesa in una PWA offline. Node serve solo per i test.",
+  "scripts": {
+    "test": "playwright test",
+    "serve": "node tests/server.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rodicoded/personal-note.git"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
