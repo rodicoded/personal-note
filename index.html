@@ -9,15 +9,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icone/icona.svg">
   <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
-  <meta name="theme-color" content="#007bff">
+  <!-- Colore delle barre di sistema (stato e navigazione Android): uguale allo sfondo dell'app, aggiornato dallo script -->
+  <meta name="theme-color" content="#f4f6f8">
 
   <script>
-    // Applica il tema prima del render per evitare il "lampo" di colori sbagliati
+    // Applica tema, zoom e colore delle barre di sistema prima del render, per evitare il "lampo" di colori sbagliati
     (function () {
       try {
         const t = JSON.parse(localStorage.getItem('app_contatori_tema')) || {};
-        document.documentElement.dataset.mode = t.mode || 'auto';
-        document.documentElement.dataset.palette = t.palette || 'blu';
+        const root = document.documentElement;
+        root.dataset.mode = t.mode || 'auto';
+        root.dataset.palette = t.palette || 'blu';
+        const zoom = Number(t.zoom) || 1;
+        root.style.zoom = zoom;
+        root.style.setProperty('--zoom', zoom);
+        const scuro = t.mode === 'dark' || ((t.mode || 'auto') === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', scuro ? '#121418' : '#f4f6f8');
       } catch (e) {}
     })();
   </script>
@@ -444,6 +451,9 @@
       gap: 4px;
     }
     .mode-btn .ico { font-size: 1.2rem; }
+    .zoom-options .mode-btn { padding: 8px 2px; font-size: 0.72rem; }
+    .zoom-campione { font-weight: 700; line-height: 1.2; }
+    .zoom-nota { margin: -6px 0 12px; font-size: 0.78rem; }
     .mode-btn.selected {
       border-color: var(--primary);
       background: color-mix(in srgb, var(--primary) 14%, transparent);
@@ -515,7 +525,7 @@
 
     .goal-detail {
       width: 100%; max-width: 400px;
-      height: calc(100vh - 86px); height: calc(100dvh - 86px);
+      height: calc(100vh / var(--zoom, 1) - 86px); height: calc(100dvh / var(--zoom, 1) - 86px);
       display: flex; flex-direction: column; gap: 14px;
     }
     .goal-desc {
@@ -555,7 +565,7 @@
     /* ===== Lista della spesa (blocco note) ===== */
     .note-sheet {
       width: 100%; max-width: 400px;
-      min-height: calc(100vh - 86px); min-height: calc(100dvh - 86px);
+      min-height: calc(100vh / var(--zoom, 1) - 86px); min-height: calc(100dvh / var(--zoom, 1) - 86px);
       background: var(--surface); border-radius: 8px; box-shadow: var(--shadow);
       padding: 8px 14px 40px; cursor: text;
     }
@@ -580,7 +590,7 @@
     .note-line + .note-line { border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
 
     #page-spesa { padding-bottom: 56px; }
-    #page-spesa .note-sheet { min-height: calc(100vh - 150px); min-height: calc(100dvh - 150px); }
+    #page-spesa .note-sheet { min-height: calc(100vh / var(--zoom, 1) - 150px); min-height: calc(100dvh / var(--zoom, 1) - 150px); }
 
     /* Pulsante "Condividi" in alto a destra */
     .btn-condividi {
@@ -848,7 +858,7 @@
     #page-notaEdit { padding-bottom: 70px; }
     .editor {
       width: 100%; max-width: 400px;
-      min-height: calc(100vh - 160px); min-height: calc(100dvh - 160px);
+      min-height: calc(100vh / var(--zoom, 1) - 160px); min-height: calc(100dvh / var(--zoom, 1) - 160px);
       background: var(--nc, var(--surface)); color: var(--nt, var(--text));
       border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 24px;
       display: flex; flex-direction: column;
@@ -951,7 +961,79 @@
       background: var(--surface); border-radius: 8px;
     }
     .wk-item + .wk-item { border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent); }
-    .wk-item input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
+    /* Casella piccola, grigio chiaro (come nella Lista della Spesa) */
+    .chk {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; margin: 0; flex-shrink: 0; cursor: pointer;
+      border-radius: 4px; border: 1.5px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
+      background: var(--surface-2);
+      display: inline-grid; place-items: center;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .chk:checked { background: var(--primary); border-color: var(--primary); }
+    .chk:checked::after {
+      content: ''; width: 4px; height: 8px; margin-top: -2px;
+      border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+    }
+    .wk-ora {
+      flex-shrink: 0; font-size: 0.76rem; font-weight: 700; color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .wk-tags { display: flex; gap: 4px; flex-shrink: 1; min-width: 0; max-width: 45%; overflow: hidden; }
+    .wk-tag {
+      --tc: #9aa0a6;
+      flex-shrink: 0; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 0.66rem; font-weight: 600; line-height: 1.5;
+      padding: 1px 7px; border-radius: 10px;
+      color: color-mix(in srgb, var(--tc) 75%, var(--text));
+      background: color-mix(in srgb, var(--tc) 18%, transparent);
+    }
+    .wk-tag-piu { font-size: 0.66rem; color: var(--text-muted); align-self: center; }
+    /* Riga su cui scrivere quando il giorno è vuoto */
+    .wk-ghost {
+      width: 100%; border: none; outline: none; background: transparent; color: var(--text);
+      font: inherit; font-size: 0.9rem; padding: 6px 0;
+      user-select: text; -webkit-user-select: text;
+    }
+    .wk-ghost::placeholder { color: var(--text-muted); opacity: 0.7; }
+    .wk-day, #weekTodo { cursor: text; }
+    #weekTodo { min-height: 30px; }
+    /* Week in vista griglia: giorni affiancati a due colonne, testo più piccolo */
+    #page-week.vista-griglia .wk-giorni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+    #page-week.vista-griglia .wk-day { padding: 8px 8px 8px 10px; border-left-width: 0; border-top: 4px solid transparent; min-height: 110px; }
+    #page-week.vista-griglia .wk-day.oggi { border-top-color: var(--primary); }
+    #page-week.vista-griglia .wk-day:last-child { grid-column: 1 / -1; }
+    #page-week.vista-griglia .day-head { font-size: 0.8rem; margin-bottom: 2px; }
+    #page-week.vista-griglia .day-badge { font-size: 0.58rem; padding: 1px 5px; }
+    #page-week.vista-griglia .wk-giorni .wk-item { gap: 5px; min-height: 30px; }
+    #page-week.vista-griglia .wk-giorni .wk-testo,
+    #page-week.vista-griglia .wk-giorni .wk-ghost { font-size: 0.76rem; padding: 4px 0; }
+    #page-week.vista-griglia .wk-giorni .wk-ora { font-size: 0.66rem; }
+    #page-week.vista-griglia .wk-giorni .wk-handle { width: 24px; height: 28px; margin-right: -4px; }
+    #page-week.vista-griglia .wk-giorni .wk-handle svg.ico { width: 16px; height: 16px; }
+    /* Nella griglia i tag diventano pallini colorati */
+    #page-week.vista-griglia .wk-giorni .wk-tag { width: 8px; height: 8px; padding: 0; font-size: 0; background: var(--tc); }
+    #page-week.vista-griglia .wk-giorni .wk-tag-piu { display: none; }
+    /* Popup Modifica della voce */
+    .mv-ora { display: flex; gap: 8px; align-items: center; }
+    .mv-ora input {
+      flex: 1; padding: 8px 10px; font: inherit; font-size: 0.9rem;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text);
+    }
+    .mv-tags, .mv-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+    .mv-tag { border: none; cursor: pointer; font-family: inherit; font-size: 0.78rem; padding: 4px 10px; max-width: none; }
+    .mv-tag.sugg { opacity: 0.85; }
+    .mv-vuoto { font-size: 0.8rem; }
+    #mvNuovoTag {
+      padding: 8px 10px; font: inherit; font-size: 0.85rem;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text);
+      user-select: text; -webkit-user-select: text;
+    }
+    .mv-info {
+      font-size: 0.78rem; color: var(--text-muted); line-height: 1.6;
+      background: var(--surface-2); border-radius: 8px; padding: 8px 10px;
+    }
+    .mv-info b { color: var(--text); font-weight: 600; }
     .wk-testo {
       flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text);
       font: inherit; font-size: 0.9rem; padding: 6px 0;
@@ -1004,7 +1086,7 @@
       <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
     </button>
     <button class="btn-testo top-right" id="btnSelCartelle" hidden onclick="toggleSelezioneCartelle()">Seleziona</button>
-    <button class="top-icon top-right" id="btnVistaWorkout" hidden aria-label="Vista griglia" onclick="toggleVistaWorkout()"></button>
+    <button class="top-icon top-right" id="btnVistaWorkout" hidden aria-label="Vista griglia" onclick="toggleVista()"></button>
     <button class="btn-condividi" id="btnCondividi" hidden onclick="apriMenuCondividi(this)">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
       Condividi
@@ -1119,7 +1201,7 @@
     <div class="wk-giorni" id="weekGiorni"></div>
     <section class="section blocco-note">
       <h3>To Do</h3>
-      <div id="weekTodo"></div>
+      <div id="weekTodo" onclick="tocoAreaLista(event, 'todo')"></div>
     </section>
   </main>
 
@@ -1205,6 +1287,12 @@
       <h3>Colore principale</h3>
       <div class="palette-grid" id="paletteGrid"></div>
     </section>
+    <div class="settings-group-title">Visualizzazione</div>
+    <section class="section">
+      <h3>Zoom</h3>
+      <p class="muted zoom-nota">Ingrandisce o rimpicciolisce testi e pulsanti di tutta l'app.</p>
+      <div class="mode-options zoom-options" id="zoomOptions"></div>
+    </section>
   </main>
 
   <!-- Menu azioni del singolo contatore -->
@@ -1263,15 +1351,39 @@
       { id: 'grafite', nome: 'Grafite', colore: '#546e7a' }
     ];
 
-    let tema = { mode: 'auto', palette: 'blu' };
+    // Zoom generale dell'app (testi, pulsanti e spazi in proporzione)
+    const ZOOM = [
+      { valore: 0.85, nome: 'Piccolo' },
+      { valore: 1, nome: 'Normale' },
+      { valore: 1.15, nome: 'Grande' },
+      { valore: 1.3, nome: 'Molto grande' }
+    ];
+    // Sfondo dell'app nei due temi: usato anche per le barre di sistema di Android
+    const SFONDO = { chiaro: '#f4f6f8', scuro: '#121418' };
+    const mediaScuro = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+
+    let tema = { mode: 'auto', palette: 'blu', zoom: 1 };
     try { tema = { ...tema, ...(JSON.parse(localStorage.getItem(THEME_KEY)) || {}) }; } catch (e) {}
+
+    const temaScuro = () => tema.mode === 'dark' || (tema.mode === 'auto' && !!mediaScuro && mediaScuro.matches);
+
+    // Barra di stato e barra di navigazione di Android prendono il colore dello sfondo dell'app
+    function aggiornaColoreBarre() {
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', temaScuro() ? SFONDO.scuro : SFONDO.chiaro);
+    }
+    if (mediaScuro) {
+      const cambio = () => { if (tema.mode === 'auto') aggiornaColoreBarre(); };
+      if (mediaScuro.addEventListener) mediaScuro.addEventListener('change', cambio); else mediaScuro.addListener(cambio);
+    }
 
     function applicaTema() {
       const root = document.documentElement;
       root.dataset.mode = tema.mode;
       root.dataset.palette = tema.palette;
-      const p = PALETTE.find(x => x.id === tema.palette) || PALETTE[0];
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', p.colore);
+      const zoom = Number(tema.zoom) || 1;
+      root.style.zoom = zoom;
+      root.style.setProperty('--zoom', zoom);
+      aggiornaColoreBarre();
       renderTema();
     }
 
@@ -1291,6 +1403,12 @@
         <button class="swatch ${tema.palette === p.id ? 'selected' : ''}" onclick="impostaTema('palette', '${p.id}')">
           <span class="swatch-dot" style="background:${p.colore}">${tema.palette === p.id ? '✓' : ''}</span>
           ${p.nome}
+        </button>`).join('');
+
+      const zoomAttuale = Number(tema.zoom) || 1;
+      document.getElementById('zoomOptions').innerHTML = ZOOM.map(z => `
+        <button class="mode-btn ${zoomAttuale === z.valore ? 'selected' : ''}" onclick="impostaTema('zoom', ${z.valore})">
+          <span class="zoom-campione" style="font-size:${(1.05 * z.valore).toFixed(2)}rem">Aa</span>${z.nome}
         </button>`).join('');
     }
 
@@ -1361,7 +1479,7 @@
       document.getElementById('topNoteActions').hidden = nome !== 'note';
       document.getElementById('btnNotaMenu').hidden = nome !== 'notaEdit';
       document.getElementById('btnSelCartelle').hidden = nome !== 'cartelle';
-      document.getElementById('btnVistaWorkout').hidden = nome !== 'workout';
+      document.getElementById('btnVistaWorkout').hidden = !(nome === 'workout' || nome === 'week');
       const topbar = document.querySelector('.topbar');
       topbar.classList.toggle('topbar-dettaglio', dettaglio);
       topbar.classList.toggle('topbar-note', nome === 'note');
@@ -3690,7 +3808,7 @@
       workout = { ...vuoto, ...w, giorni: { ...vuoto.giorni, ...(w.giorni || {}) } };
       const k = leggi(WEEK_KEY, null) || {};
       const vuotoK = datiWeekVuoti();
-      week = { ...vuotoK, ...k, giorni: { ...vuotoK.giorni, ...(k.giorni || {}) }, todo: k.todo || [] };
+      week = { vista: 'taccuino', ...vuotoK, ...k, giorni: { ...vuotoK.giorni, ...(k.giorni || {}) }, todo: k.todo || [] };
     }
     const salvaWorkout = () => scrivi(WORKOUT_KEY, workout);
     const salvaWeek = () => scrivi(WEEK_KEY, week);
@@ -3704,9 +3822,7 @@
       const griglia = workout.vista === 'griglia';
       const pagina = document.getElementById('page-workout');
       pagina.classList.toggle('vista-griglia', griglia);
-      const btn = document.getElementById('btnVistaWorkout');
-      btn.innerHTML = griglia ? ICONA_TACCUINO : ICONA_GRIGLIA;
-      btn.setAttribute('aria-label', griglia ? 'Vista taccuino' : 'Vista griglia');
+      aggiornaPulsanteVista(griglia);
       document.getElementById('workoutGiorni').innerHTML = GIORNI.map(g => `
         <section class="wo-day ${g.id === oggi ? 'oggi' : ''}" data-g="${g.id}">
           <div class="day-head"><span>${g.nome}</span>${g.id === oggi ? '<span class="day-badge">Oggi</span>' : ''}</div>
@@ -3736,7 +3852,21 @@
       renderWorkout();
     }
 
+    // Pulsante vista in alto a destra: vale per Workout e per Week
+    function toggleVista() {
+      if (paginaCorrente === 'week') toggleVistaWeek(); else toggleVistaWorkout();
+    }
+
+    function aggiornaPulsanteVista(griglia) {
+      const btn = document.getElementById('btnVistaWorkout');
+      btn.innerHTML = griglia ? ICONA_TACCUINO : ICONA_GRIGLIA;
+      btn.setAttribute('aria-label', griglia ? 'Vista taccuino' : 'Vista griglia');
+    }
+
     // ----- Week: dati -----
+    // Voce: { id, testo, check, ora ('HH:MM' o ''), tag: [nomi], creataIl }
+    const nuovaVoce = (testo = '') => ({ id: nuovoId(), testo, check: false, ora: '', tag: [], creataIl: Date.now() });
+
     // Restituisce { lista, indice, chiave } della voce (chiave = id del giorno o 'todo')
     function trovaVoce(id) {
       for (const g of GIORNI) {
@@ -3747,28 +3877,66 @@
       return i !== -1 ? { lista: week.todo, indice: i, chiave: 'todo' } : null;
     }
     const listaWeek = chiave => chiave === 'todo' ? week.todo : week.giorni[chiave];
+    const tutteLeVoci = () => [...GIORNI.map(g => week.giorni[g.id]), week.todo].flat();
+
+    function toggleVistaWeek() {
+      week.vista = week.vista === 'griglia' ? 'taccuino' : 'griglia';
+      salvaWeek();
+      renderWeek();
+    }
+
+    // ----- Tag -----
+    // Colore stabile per ogni nome di tag
+    function coloreTag(nome) {
+      let h = 0;
+      for (const ch of nome.toLocaleLowerCase('it')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+      return COLORI_CARTELLA[h % COLORI_CARTELLA.length].colore;
+    }
+
+    // Tutti i tag già usati (senza doppioni, ignorando maiuscole)
+    function tuttiITag() {
+      const visti = new Map();
+      tutteLeVoci().forEach(v => (v.tag || []).forEach(t => {
+        const k = t.toLocaleLowerCase('it');
+        if (!visti.has(k)) visti.set(k, t);
+      }));
+      return [...visti.values()].sort((a, b) => a.localeCompare(b, 'it'));
+    }
+
+    function htmlTagVoce(tag) {
+      if (!tag || !tag.length) return '';
+      const mostrati = tag.slice(0, 2).map(t => `<span class="wk-tag" style="--tc:${coloreTag(t)}" title="${escapeHtml(t)}">${escapeHtml(t)}</span>`).join('');
+      return `<span class="wk-tags">${mostrati}${tag.length > 2 ? `<span class="wk-tag-piu">+${tag.length - 2}</span>` : ''}</span>`;
+    }
 
     // ----- Week: disegno -----
     function htmlVoce(v) {
       return `
         <div class="wk-item ${v.check ? 'done' : ''}" data-id="${v.id}">
-          <input type="checkbox" ${v.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaVoce(${v.id}, this.checked)" />
+          <input type="checkbox" class="chk" ${v.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaVoce(${v.id}, this.checked)" />
+          ${v.ora ? `<span class="wk-ora">${escapeHtml(v.ora)}</span>` : ''}
           <input type="text" class="wk-testo" value="${escapeHtml(v.testo)}" placeholder="Scrivi..." autocomplete="off"
                  oninput="scriviVoce(${v.id}, this.value)" onkeydown="tastoVoce(event, ${v.id})" />
+          ${htmlTagVoce(v.tag)}
           <button class="wk-handle" data-id="${v.id}" aria-label="Opzioni (tieni premuto per spostare)">${ICONA_PUNTINI}</button>
         </div>`;
     }
 
+    // Lista di voci; se è vuota c'è una riga su cui scrivere direttamente (come nel Workout)
     function htmlListaWeek(chiave, scope) {
+      const lista = listaWeek(chiave);
       return `
-        <div class="wk-list" data-key="${chiave}" data-scope="${scope}">${listaWeek(chiave).map(htmlVoce).join('')}</div>
-        <button class="wk-add" onclick="aggiungiVoce('${chiave}')">+ Aggiungi</button>`;
+        <div class="wk-list" data-key="${chiave}" data-scope="${scope}">${lista.map(htmlVoce).join('')}</div>
+        ${lista.length ? '' : `<input type="text" class="wk-ghost" data-key="${chiave}" placeholder="Scrivi..." autocomplete="off" oninput="scriviDaVuoto('${chiave}', this)" />`}`;
     }
 
     function renderWeek(focusId = null, caret = 'fine') {
       const oggi = idOggi();
+      const griglia = week.vista === 'griglia';
+      document.getElementById('page-week').classList.toggle('vista-griglia', griglia);
+      if (paginaCorrente === 'week') aggiornaPulsanteVista(griglia);
       document.getElementById('weekGiorni').innerHTML = GIORNI.map(g => `
-        <section class="wk-day ${g.id === oggi ? 'oggi' : ''}">
+        <section class="wk-day ${g.id === oggi ? 'oggi' : ''}" onclick="tocoAreaLista(event, '${g.id}')">
           <div class="day-head"><span>${g.nome}</span>${g.id === oggi ? '<span class="day-badge">Oggi</span>' : ''}</div>
           ${htmlListaWeek(g.id, 'settimana')}
         </section>`).join('');
@@ -3784,9 +3952,31 @@
       el.setSelectionRange(pos, pos);
     }
 
+    // Tocco sullo spazio libero di un giorno (o di To Do): si continua a scrivere in fondo alla lista
+    function tocoAreaLista(e, chiave) {
+      if (e.target.closest('input, button, .wk-item, textarea')) return;
+      const lista = listaWeek(chiave);
+      if (!lista.length) {
+        const vuoto = document.querySelector(`.wk-ghost[data-key="${chiave}"]`);
+        if (vuoto) vuoto.focus();
+        return;
+      }
+      const ultima = lista[lista.length - 1];
+      if (ultima.testo.trim()) aggiungiVoce(chiave); else focusVoce(ultima.id);
+    }
+
     // ----- Week: modifica delle voci -----
     function aggiungiVoce(chiave) {
-      const v = { id: nuovoId(), testo: '', check: false };
+      const v = nuovaVoce();
+      listaWeek(chiave).push(v);
+      salvaWeek();
+      renderWeek(v.id);
+    }
+
+    // Prima lettera scritta su un giorno vuoto: diventa la prima voce
+    function scriviDaVuoto(chiave, el) {
+      if (!el.value) return;
+      const v = nuovaVoce(el.value);
       listaWeek(chiave).push(v);
       salvaWeek();
       renderWeek(v.id);
@@ -3817,7 +4007,7 @@
         e.preventDefault();
         const prima = input.value.slice(0, input.selectionStart), dopo = input.value.slice(input.selectionEnd);
         t.lista[t.indice].testo = prima;
-        const nuova = { id: nuovoId(), testo: dopo, check: false };
+        const nuova = nuovaVoce(dopo);
         t.lista.splice(t.indice + 1, 0, nuova);
         salvaWeek();
         renderWeek(nuova.id, 0);
@@ -3828,6 +4018,10 @@
         t.lista.splice(t.indice, 1);
         salvaWeek();
         renderWeek(precedente ? precedente.id : null);
+        if (!precedente && !t.lista.length) {
+          const vuoto = document.querySelector(`.wk-ghost[data-key="${t.chiave}"]`);
+          if (vuoto) vuoto.focus();
+        }
       }
     }
 
@@ -3852,19 +4046,114 @@
     function apriMenuVoce(id, ancora) {
       const t = trovaVoce(id);
       if (!t) return;
+      const modifica = { testo: 'Modifica', onClick: () => apriModificaVoce(id) };
       if (t.chiave === 'todo') {
         apriMenuGenerico(ancora, [
-          { testo: 'Elimina', danger: true, onClick: () => eliminaVoce(id) },
+          modifica,
           { testo: 'Sposta nella settimana', onClick: () => apriMenuGenerico(ancora, GIORNI.map(g => ({
             testo: g.nome, onClick: () => spostaVoceIn(id, g.id)
-          }))) }
+          }))) },
+          { testo: 'Elimina', danger: true, onClick: () => eliminaVoce(id) }
         ]);
       } else {
         apriMenuGenerico(ancora, [
-          { testo: 'Elimina', danger: true, onClick: () => eliminaVoce(id) },
-          { testo: 'Sposta in To Do', onClick: () => spostaVoceIn(id, 'todo') }
+          modifica,
+          { testo: 'Sposta in To Do', onClick: () => spostaVoceIn(id, 'todo') },
+          { testo: 'Elimina', danger: true, onClick: () => eliminaVoce(id) }
         ]);
       }
+    }
+
+    // ----- Week: popup "Modifica" (testo, orario, tag, data di creazione) -----
+    let tagInModifica = [];
+    let voceInModifica = null;
+
+    function dataCreazioneVoce(v) {
+      if (!v.creataIl) return 'non disponibile (voce creata prima di questa versione)';
+      const d = new Date(v.creataIl);
+      const giorno = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      return `${giorno} alle ${ora}`;
+    }
+
+    function apriModificaVoce(id) {
+      const t = trovaVoce(id);
+      if (!t) return;
+      const v = t.lista[t.indice];
+      voceInModifica = id;
+      tagInModifica = [...(v.tag || [])];
+      const dove = t.chiave === 'todo' ? 'To Do' : GIORNI.find(g => g.id === t.chiave).nome;
+      apriModale('Modifica', `
+        <form class="form" onsubmit="event.preventDefault(); if (salvaModificaVoce()) chiudiModale();">
+          <label class="field">
+            <span>Attività</span>
+            <input type="text" id="mvTesto" maxlength="120" autocomplete="off" value="${escapeHtml(v.testo)}" />
+          </label>
+          <div class="field">
+            <span>Orario <em>(facoltativo)</em></span>
+            <div class="mv-ora">
+              <input type="time" id="mvOra" value="${escapeHtml(v.ora || '')}" />
+              <button type="button" class="btn" onclick="document.getElementById('mvOra').value = ''">Nessuno</button>
+            </div>
+          </div>
+          <div class="field">
+            <span>Tag</span>
+            <div class="mv-tags" id="mvTags"></div>
+            <input type="text" id="mvNuovoTag" maxlength="20" autocomplete="off" placeholder="Nuovo tag, es. Lavoro (Invio per aggiungere)"
+                   onkeydown="if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); aggiungiTagModifica(this.value); }" />
+            <div class="mv-sugg" id="mvSugg"></div>
+          </div>
+          <div class="mv-info">
+            <div><b>Creato:</b> ${dataCreazioneVoce(v)}</div>
+            <div><b>In:</b> ${dove}</div>
+          </div>
+          <button type="submit" hidden></button>
+        </form>`, [
+        { testo: 'Annulla' },
+        { testo: 'Salva', classe: 'primary', onClick: salvaModificaVoce }
+      ], { divisi: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+      renderTagModifica();
+    }
+
+    function renderTagModifica() {
+      const scelti = new Set(tagInModifica.map(t => t.toLocaleLowerCase('it')));
+      document.getElementById('mvTags').innerHTML = tagInModifica.length
+        ? tagInModifica.map((t, i) => `
+            <button type="button" class="wk-tag mv-tag" style="--tc:${coloreTag(t)}" aria-label="Togli il tag ${escapeHtml(t)}" onclick="rimuoviTagModifica(${i})">${escapeHtml(t)} ✕</button>`).join('')
+        : '<span class="muted mv-vuoto">Nessun tag</span>';
+      const suggeriti = tuttiITag().filter(t => !scelti.has(t.toLocaleLowerCase('it')));
+      document.getElementById('mvSugg').innerHTML = suggeriti.map(t => `
+        <button type="button" class="wk-tag mv-tag sugg" style="--tc:${coloreTag(t)}" onclick='aggiungiTagModifica(${JSON.stringify(t).replace(/'/g, '&#39;')})'>+ ${escapeHtml(t)}</button>`).join('');
+    }
+
+    function aggiungiTagModifica(nome) {
+      const pulito = String(nome).replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+      const input = document.getElementById('mvNuovoTag');
+      if (input) input.value = '';
+      if (!pulito) return;
+      if (!tagInModifica.some(t => stessoNome(t, pulito))) tagInModifica.push(pulito);
+      renderTagModifica();
+    }
+
+    function rimuoviTagModifica(i) {
+      tagInModifica.splice(i, 1);
+      renderTagModifica();
+    }
+
+    function salvaModificaVoce() {
+      const t = trovaVoce(voceInModifica);
+      if (!t) return true;
+      const v = t.lista[t.indice];
+      // Un tag scritto ma non ancora confermato con Invio viene aggiunto comunque
+      const inSospeso = document.getElementById('mvNuovoTag').value;
+      if (inSospeso.trim()) aggiungiTagModifica(inSospeso);
+      v.testo = document.getElementById('mvTesto').value;
+      v.ora = document.getElementById('mvOra').value || '';
+      v.tag = [...tagInModifica];
+      salvaWeek();
+      renderWeek();
+      return true;
     }
 
     // ----- Week: trascinamento fluido (anche tra un giorno e l'altro) -----
@@ -3880,7 +4169,7 @@
       trascinaVoce = {
         el, handle, id: Number(handle.dataset.id),
         scope: el.parentNode.dataset.scope,
-        x: e.clientX, y: e.clientY, ultimoY: e.clientY,
+        x: e.clientX, y: e.clientY, ultimoX: e.clientX, ultimoY: e.clientY,
         attivo: false, annullato: false,
         timer: setTimeout(avviaTrascinaVoce, 400)
       };
@@ -3908,14 +4197,17 @@
 
     function posizionaVoce() {
       const t = trascinaVoce;
-      const y = t.ultimoY;
+      const y = t.ultimoY, x = t.ultimoX;
       const pagina = t.scope === 'todo' ? '#weekTodo' : '#weekGiorni';
       const liste = [...document.querySelectorAll(`${pagina} .wk-list[data-scope="${t.scope}"]`)];
-      // Lista di destinazione: quella sotto il dito, altrimenti la più vicina
+      // Lista di destinazione: quella sotto il dito, altrimenti la più vicina (in orizzontale e in verticale,
+      // così funziona anche nella vista a griglia con due giorni affiancati)
       let lista = null, distanza = Infinity;
       for (const l of liste) {
         const r = l.getBoundingClientRect();
-        const d = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+        const dy = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+        const dx = x < r.left ? r.left - x : (x > r.right ? x - r.right : 0);
+        const d = Math.hypot(dx, dy);
         if (d < distanza) { distanza = d; lista = l; }
       }
       if (!lista) return;
@@ -3952,6 +4244,7 @@
       const t = trascinaVoce;
       if (!t) return;
       t.ultimoY = e.clientY;
+      t.ultimoX = e.clientX;
       if (!t.attivo) {
         if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) { clearTimeout(t.timer); t.annullato = true; trascinaVoce = null; }
         return;

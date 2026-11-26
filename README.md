@@ -34,9 +34,11 @@ Il menu ☰ in alto a sinistra (si chiude anche con uno swipe verso sinistra) po
 - In fondo, uno spazio **Note** libero.
 
 ### Week
-- I 7 giorni come checklist (**+ Aggiungi**, Invio per la voce successiva, Backspace su una voce vuota per eliminarla) e in fondo la lista **To Do**.
-- **⋮ a destra di ogni voce**: un tocco apre il menu (*Elimina* / *Sposta in To Do*, oppure per le voci di To Do *Elimina* / *Sposta nella settimana* → giorno); tenendo premuto si trascina la voce per riordinarla.
-- Le voci dei giorni si trascinano anche da un giorno all'altro; quelle di To Do si riordinano dentro To Do. Vicino ai bordi dello schermo la pagina scorre da sola.
+- I 7 giorni come checklist e in fondo la lista **To Do**. Si scrive direttamente sul giorno (riga "Scrivi..."), Invio crea la voce successiva, Backspace su una voce vuota la elimina; toccando lo spazio libero di un giorno si aggiunge una riga in fondo.
+- Come nel Workout, il pulsante in alto a destra passa dalla vista **taccuino** alla vista **griglia**.
+- **⋮ a destra di ogni voce**: un tocco apre il menu (*Modifica*, *Sposta in To Do* oppure *Sposta nella settimana* → giorno, *Elimina*); tenendo premuto si trascina la voce per riordinarla.
+- **Modifica**: testo, **orario** (compare tra la casella e il testo), **tag** per il tipo di attività (quelli già usati vengono proposti) e la data e il giorno di creazione della voce.
+- Le voci dei giorni si trascinano anche da un giorno all'altro (anche tra giorni affiancati nella griglia); quelle di To Do si riordinano dentro To Do. Vicino ai bordi dello schermo la pagina scorre da sola.
 
 ### Lista della Spesa
 - Blocco note con una casella a inizio riga: **spuntata** = da comprare (testo in evidenza), **non spuntata** = non serve o è già nel carrello (testo opaco).
@@ -48,7 +50,9 @@ Il menu ☰ in alto a sinistra (si chiude anche con uno swipe verso sinistra) po
 Contatori, obiettivi, note e cartelle eliminati finiscono qui: si possono **ripristinare** o eliminare definitivamente. Una cartella si ripristina con tutte le sottocartelle e le note; se la cartella che conteneva un elemento non esiste più, l'elemento torna al primo livello.
 
 ### Impostazioni
-Tema chiaro, scuro o automatico (segue il sistema) e colore principale dell'app.
+- Tema chiaro, scuro o automatico (segue il sistema) e colore principale dell'app.
+- **Zoom** dell'app: Piccolo, Normale, Grande, Molto grande (ingrandisce testi, pulsanti e spazi in proporzione).
+- Le barre di sistema di Android (in alto e la barra di navigazione in basso) prendono il colore dello sfondo dell'app.
 
 ### Riordinare
 Tieni premuto su una carta per circa mezzo secondo e trascinala, oppure usa *⋮ → Sposta* e le frecce ▲ ▼.
@@ -117,12 +121,12 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | `cartelle` | Cartelle (l'ordine nell'elenco è l'ordine di visualizzazione) |
 | `preferenzeNote` | Vista, ordinamento, preferiti in alto, cartelle aperte nel menu |
 | `workout` | Esercizi per giorno, vista scelta e note |
-| `week` | Checklist dei giorni e To Do |
+| `week` | Checklist dei giorni e To Do (con orario, tag, data di creazione), vista scelta |
 | `spesa` | Tab e righe della lista della spesa |
 | `cestino` | Elementi nel cestino |
 | `__meta` | Versione dei dati e data della migrazione |
 
-Il tema resta in `localStorage` (chiave `app_contatori_tema`) perché va letto subito all'apertura, prima di disegnare la pagina.
+Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perché va letto subito all'apertura, prima di disegnare la pagina.
 
 **Migrazione dalla versione precedente**: al primo avvio l'app copia i vecchi dati da `localStorage` (chiavi `app_contatori_*`) in IndexedDB, controlla che la copia sia identica e solo allora la segna come fatta. I vecchi dati in `localStorage` non vengono cancellati e restano come riserva.
 
@@ -131,7 +135,7 @@ Il tema resta in `localStorage` (chiave `app_contatori_tema`) perché va letto s
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.1'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.2'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
