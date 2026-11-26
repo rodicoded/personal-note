@@ -22,7 +22,7 @@ async function preparaLocalStorage(page, dati) {
 
 test('al primo avvio copia i vecchi dati da localStorage a IndexedDB', async ({ page }) => {
   await preparaLocalStorage(page, VECCHI_DATI);
-  await page.goto('/');
+  await page.goto('/?pagina=contatori');
   await attendiPronta(page);
 
   expect(await page.evaluate(() => window.Archivio.modo())).toBe('indexeddb');
@@ -59,7 +59,7 @@ test('al primo avvio copia i vecchi dati da localStorage a IndexedDB', async ({ 
 
 test('dopo la migrazione le modifiche vengono lette da IndexedDB, non dal vecchio localStorage', async ({ page }) => {
   await preparaLocalStorage(page, VECCHI_DATI);
-  await page.goto('/');
+  await page.goto('/?pagina=contatori');
   await attendiPronta(page);
 
   const card = page.locator('#app .card', { hasText: 'Dip' });
@@ -75,7 +75,7 @@ test('dopo la migrazione le modifiche vengono lette da IndexedDB, non dal vecchi
 
 test('converte la lista della spesa del primissimo formato (lista singola)', async ({ page }) => {
   await preparaLocalStorage(page, { app_contatori_spesa: [{ id: 1, testo: 'Pane', check: false }] });
-  await page.goto('/');
+  await page.goto('/?pagina=contatori');
   await attendiPronta(page);
   await vai(page, 'spesa');
   await expect(page.locator('#tabSpesa .tab.active')).toContainText('Spesa');
@@ -88,7 +88,7 @@ test('senza IndexedDB l\'app funziona con localStorage', async ({ page }) => {
     Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true });
   });
   await preparaLocalStorage(page, VECCHI_DATI);
-  await page.goto('/');
+  await page.goto('/?pagina=contatori');
   await attendiPronta(page);
   expect(await page.evaluate(() => window.Archivio.modo())).toBe('localstorage');
   await expect(page.locator('#app .card-title')).toHaveText(['Trazioni', 'Dip']);

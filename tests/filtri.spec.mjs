@@ -106,7 +106,7 @@ test('Note: Modifica sulle voci di checklist e collegamento con To Do nel box "I
   await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Aggiungi a To Do']);
   await page.locator('#genMenu .pop-item', { hasText: 'Modifica' }).click();
   await expect(page.locator('.mv-info')).toContainText('Creato:');
-  await expect(page.locator('.mv-info')).toContainText('In: Nota «Commissioni»');
+  await expect(page.locator('.mv-info')).toContainText('In: Commissioni');
   await expect(page.locator('.mv-info')).not.toContainText('To Do');
   await page.locator('#mvOra').fill('17:00');
   await page.locator('#mvNuovoTag').fill('Commissioni');
@@ -120,8 +120,7 @@ test('Note: Modifica sulle voci di checklist e collegamento con To Do nel box "I
   await page.locator('#genMenu .pop-item', { hasText: 'Aggiungi a To Do' }).click();
   await riga.locator('.riga-menu').click();
   await page.locator('#genMenu .pop-item', { hasText: 'Modifica' }).click();
-  await expect(page.locator('.mv-info')).toContainText('In: Nota «Commissioni»');
-  await expect(page.locator('.mv-info')).toContainText('In: To Do');
+  await expect(page.locator('.mv-info')).toContainText('In: Commissioni, To Do');
   await page.locator('#modalActions .btn', { hasText: 'Annulla' }).click();
 
   await page.locator('#btnMenu').click(); // indietro
@@ -131,8 +130,7 @@ test('Note: Modifica sulle voci di checklist e collegamento con To Do nel box "I
   await expect(voce.locator('.wk-tag')).toHaveText(['Commissioni']);
   await voce.locator('.wk-handle').click();
   await page.locator('#genMenu .pop-item', { hasText: 'Modifica' }).click();
-  await expect(page.locator('.mv-info')).toContainText('In: To Do');
-  await expect(page.locator('.mv-info')).toContainText('In: Nota «Commissioni»');
+  await expect(page.locator('.mv-info')).toContainText('In: To Do, Commissioni');
   await page.locator('#modalActions .btn', { hasText: 'Annulla' }).click();
 
   await ricarica(page);

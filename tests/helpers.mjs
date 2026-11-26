@@ -7,7 +7,7 @@ export async function attendiPronta(page) {
 
 // Apre l'app pulita (ogni test ha già uno storage vuoto)
 export async function apriApp(page) {
-  await page.goto('/');
+  await page.goto('/?pagina=contatori');
   await attendiPronta(page);
   await expect(page.locator('#titoloPagina')).toHaveText('I Miei Contatori');
 }

@@ -4,7 +4,7 @@ App personale per tenere sotto controllo i piccoli numeri e le liste di tutti i 
 
 ## Sezioni
 
-Il menu ☰ in alto a sinistra porta a tutte le sezioni. Da qualsiasi pagina si apre anche con uno **swipe verso destra** e si chiude con uno **swipe verso sinistra** (meglio partire un po' lontano dal bordo, che su Android è riservato al gesto "indietro").
+All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il menu ☰ in alto a sinistra porta a tutte le sezioni. Da qualsiasi pagina si apre anche con uno **swipe verso destra** e si chiude con uno **swipe verso sinistra** (meglio partire un po' lontano dal bordo, che su Android è riservato al gesto "indietro").
 
 ### I miei contatori
 - **+** in alto a destra apre il popup *Nuovo contatore* (titolo, nota, valore iniziale).
@@ -19,7 +19,8 @@ Il menu ☰ in alto a sinistra porta a tutte le sezioni. Da qualsiasi pagina si 
 - Nella pagina: riquadri delle cartelle con il numero di note, poi le note raggruppate per data (Oggi, Ieri, mese). Il titolo grande diventa una barra compatta scorrendo.
 - **✎** in basso a destra crea una nota nella cartella aperta; una nota lasciata vuota viene scartata.
 - **Editor**: titolo, testo su più righe, pulsante **Checklist** per trasformare una riga in voce spuntabile. Dal menu ⋮: sposta in cartella, colore, preferita, copia testo, elimina.
-- Ogni voce di checklist di una nota ha i suoi **⋮**: *Modifica* (testo, orario, tag, data di creazione, come nella Week) e *Aggiungi a To Do*, che la copia nella lista To Do della Week con orario e tag. Nel box di Modifica, sotto "In:", compaiono sia la nota sia To Do quando la voce è in entrambi.
+- Ogni voce di checklist di una nota ha i suoi **⋮**: *Modifica* (testo, orario, tag, data di creazione, come nella Week) e *Aggiungi a To Do*, che la mette nella lista To Do della Week.
+- La voce della nota e quella della Week restano **collegate**, anche se nella Week viene spostata in un giorno: testo, orario, tag e spunta cambiati da una parte cambiano anche dall'altra. Nel box di Modifica compare "In: To Do, Progetto" (o il giorno e il nome della nota). Eliminandola dalla Week l'app chiede se toglierla solo da lì o anche dalla nota.
 - **Pressione prolungata** su una cartella: crea sottocartella, rinomina, elimina, cambia colore. Su una nota: selezione multipla (sposta, colore, preferita, elimina).
 - **⋮ della pagina**: Seleziona, Vedi (griglia grande/piccola, elenco, elenco semplice), Ordina (data di modifica, di creazione, titolo), Crea cartella, Gestisci cartelle, Blocca preferiti in alto.
 - **Cerca** (lente): cerca in titoli e testo di tutte le note ignorando maiuscole e accenti, e mostra in che cartella si trova ogni risultato.
@@ -53,6 +54,7 @@ Contatori, obiettivi, note e cartelle eliminati finiscono qui: si possono **ripr
 
 ### Impostazioni
 - Tema chiaro, scuro o automatico (segue il sistema) e colore principale dell'app.
+- **Sezione all'avvio** (Week, se non si sceglie altro) e **ordine delle sezioni** nel menu laterale, con le frecce ▲ ▼ (Impostazioni resta sempre in fondo).
 - **Zoom** dell'app: Piccolo, Normale, Grande, Molto grande (ingrandisce testi, pulsanti e spazi in proporzione).
 - Le barre di sistema di Android (in alto e la barra di navigazione in basso) prendono il colore dello sfondo dell'app.
 
@@ -121,6 +123,7 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | `obiettivi` | Obiettivi |
 | `note` | Note |
 | `cartelle` | Cartelle (l'ordine nell'elenco è l'ordine di visualizzazione) |
+| `preferenzeApp` | Ordine del menu laterale e sezione all'avvio |
 | `preferenzeNote` | Vista, ordinamento, preferiti in alto, cartelle aperte nel menu |
 | `workout` | Esercizi per giorno, vista scelta e note |
 | `week` | Checklist dei giorni e To Do (con orario, tag, data di creazione), vista scelta |
@@ -137,7 +140,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.4'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.5'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
