@@ -1592,12 +1592,12 @@
     const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .modal-overlay.open, .pop-menu.open';
 
     function swipeInizio(x, y, target, conMouse) {
-      if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false }; return; }
+      if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false, mouse: conMouse }; return; }
       if (document.getElementById('modalOverlay').classList.contains('open')) return;
       if (target && target.closest && target.closest(ZONE_SENZA_SWIPE)) return;
       // Con il mouse non parte dai campi di testo, per non disturbare la selezione del testo
       if (conMouse && target && target.closest && target.closest('input, textarea, [contenteditable="true"]')) return;
-      swipe = { x, y, dx: 0, attivo: false, apri: true };
+      swipe = { x, y, dx: 0, attivo: false, apri: true, mouse: conMouse };
     }
 
     function swipeMovimento(x, y, e) {
@@ -1634,7 +1634,7 @@
 
     function swipeFine() {
       if (!swipe) return;
-      const { attivo, dx, apri } = swipe;
+      const { attivo, dx, apri, mouse } = swipe;
       swipe = null;
       if (!attivo) return;
       const drawer = document.getElementById('drawer');
@@ -1646,9 +1646,12 @@
       const soglia = Math.min(60, drawer.offsetWidth * 0.25);
       if (apri) { if (dx > soglia) apriMenu(); else chiudiMenu(); }
       else if (dx < -soglia) chiudiMenu();
-      // Evita che il rilascio dello swipe venga letto come un tocco sull'elemento sotto il dito
-      window.addEventListener('click', bloccaClick, true);
-      setTimeout(() => window.removeEventListener('click', bloccaClick, true), 300);
+      // Con il mouse, il rilascio del trascinamento genera un "clic" sull'elemento sotto il puntatore: lo si ignora.
+      // Con il dito questo clic non arriva, quindi non si blocca niente (il tocco successivo deve funzionare subito).
+      if (mouse) {
+        window.addEventListener('click', bloccaClick, true);
+        setTimeout(() => window.removeEventListener('click', bloccaClick, true), 300);
+      }
     }
 
     function bloccaClick(ev) {

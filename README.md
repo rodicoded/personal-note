@@ -140,7 +140,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.5'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.6'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.

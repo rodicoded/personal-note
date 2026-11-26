@@ -138,25 +138,53 @@ test('Note: Modifica sulle voci di checklist e collegamento con To Do nel box "I
   await expect(page.locator('#weekTodo .wk-tag')).toHaveText(['Commissioni']);
 });
 
+// Swipe con il dito (eventi touch veri, come sul telefono)
+async function swipeDito(page, da, a, y) {
+  const cdp = await page.context().newCDPSession(page);
+  const punto = x => [{ x, y, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punto(da) });
+  const passi = 12;
+  for (let i = 1; i <= passi; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: punto(da + (a - da) * i / passi) });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
 test('swipe verso destra apre il menu da qualsiasi sezione, verso sinistra lo chiude', async ({ page }) => {
   await apriApp(page);
   const drawer = page.locator('#drawer');
-  await swipe(page, 60, 300);
+  await swipeDito(page, 60, 300, 520);
   await expect(drawer).toHaveClass(/open/);
-  await swipe(page, 300, 60);
+  await swipeDito(page, 300, 60, 520);
   await expect(drawer).not.toHaveClass(/open/);
 
-  for (const pagina of ['week', 'impostazioni', 'spesa']) {
+  // Da varie sezioni, anche partendo da un campo di testo (es. "Scrivi..." della Week)
+  for (const pagina of ['week', 'impostazioni', 'spesa', 'workout']) {
     await vai(page, pagina);
-    await swipe(page, 60, 300, 140);
-    await expect(drawer).toHaveClass(/open/);
-    await swipe(page, 300, 60);
-    await expect(drawer).not.toHaveClass(/open/);
+    await page.waitForTimeout(300);
+    for (const y of [160, 420]) {
+      await swipeDito(page, 60, 300, y);
+      await expect(drawer).toHaveClass(/open/);
+      await swipeDito(page, 300, 60, y);
+      await expect(drawer).not.toHaveClass(/open/);
+    }
   }
 
-  // Uno swipe corto non apre il menu; uno verticale nemmeno
-  await swipe(page, 60, 90, 140);
+  // Uno swipe corto non apre il menu
+  await swipeDito(page, 60, 90, 420);
+  await page.waitForTimeout(300);
   await expect(drawer).not.toHaveClass(/open/);
+});
+
+test('swipe con il mouse sul computer (fuori dai campi di testo)', async ({ page }) => {
+  await apriApp(page);
+  const drawer = page.locator('#drawer');
+  await swipe(page, 60, 300, 700);
+  await expect(drawer).toHaveClass(/open/);
+  await swipe(page, 300, 60, 700);
+  await expect(drawer).not.toHaveClass(/open/);
+  // Uno swipe verticale non apre il menu
   await page.mouse.move(200, 300);
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) await page.mouse.move(205, 300 + i * 20);
