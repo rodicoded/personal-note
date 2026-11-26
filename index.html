@@ -789,11 +789,11 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'app_contatori_data_v2';
-    const TRASH_KEY = 'app_contatori_cestino';
-    const GOALS_KEY = 'app_contatori_obiettivi';
-    const SPESA_KEY = 'app_contatori_spesa';           // vecchio formato (una sola lista), letto solo per migrazione
-    const SPESA_TABS_KEY = 'app_contatori_spesa_tabs';
+    // Chiavi dei dati nell'archivio (IndexedDB). Il tema resta in localStorage: va letto subito all'apertura.
+    const STORAGE_KEY = 'contatori';
+    const TRASH_KEY = 'cestino';
+    const GOALS_KEY = 'obiettivi';
+    const SPESA_TABS_KEY = 'spesa';
     const THEME_KEY = 'app_contatori_tema';
 
     const ICONA_PUNTINI = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
@@ -984,22 +984,152 @@
     });
 
     // ===================== DATI =====================
-    function leggi(chiave, predefinito) {
-      try { return JSON.parse(localStorage.getItem(chiave)) || predefinito; } catch (e) { return predefinito; }
-    }
+    // Archivio dei dati: IndexedDB come archivio principale, con una copia in memoria (cache) per letture immediate.
+    // - All'avvio legge tutto in memoria; le scritture aggiornano subito la memoria e poi IndexedDB in background.
+    // - Al primo avvio copia i dati dal vecchio localStorage, verifica la copia e solo allora segna la migrazione
+    //   come fatta. I dati in localStorage NON vengono cancellati: restano come riserva.
+    // - Se IndexedDB non è disponibile (o la migrazione fallisce) usa localStorage; se manca anche quello, solo memoria.
+    const Archivio = (() => {
+      const DB_NOME = 'personal-note';
+      const DB_VERSIONE = 1;
+      const STORE = 'dati';
+      const META = '__meta';
+      // Chiave logica → chiave usata in localStorage (le prime quattro sono quelle storiche dell'app)
+      const CHIAVI_LS = {
+        contatori: 'app_contatori_data_v2',
+        obiettivi: 'app_contatori_obiettivi',
+        cestino: 'app_contatori_cestino',
+        spesa: 'app_contatori_spesa_tabs',
+        note: 'pn_note',
+        cartelle: 'pn_cartelle',
+        preferenzeNote: 'pn_preferenze_note'
+      };
+      const chiaveLS = k => CHIAVI_LS[k] || 'pn_' + k;
 
-    let contatori = leggi(STORAGE_KEY, [
-      { id: 1, titolo: 'Flessioni', nota: 'Aggiungi nota o data...', valore: 10 }
-    ]);
-    let obiettivi = leggi(GOALS_KEY, []);
-    let cestino = leggi(TRASH_KEY, []);
+      const cache = {};
+      let db = null;
+      let modo = 'memoria';            // 'indexeddb' | 'localstorage' | 'memoria'
+      let inSospeso = Promise.resolve();
 
-    // Il salvataggio non deve mai bloccare l'aggiornamento della schermata:
-    // se lo storage non è disponibile (es. anteprima, navigazione privata) l'app continua a funzionare in memoria.
-    function scrivi(chiave, valore) {
-      try { localStorage.setItem(chiave, JSON.stringify(valore)); }
-      catch (e) { console.warn('Salvataggio non riuscito:', e.message); }
-    }
+      const richiesta = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+
+      function apriDB() {
+        return new Promise((ok, ko) => {
+          const r = indexedDB.open(DB_NOME, DB_VERSIONE);
+          r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => ko(r.error);
+          r.onblocked = () => ko(new Error('Database bloccato da un\'altra scheda'));
+        });
+      }
+
+      async function leggiTuttoDB() {
+        const store = db.transaction(STORE, 'readonly').objectStore(STORE);
+        const [chiavi, valori] = await Promise.all([richiesta(store.getAllKeys()), richiesta(store.getAll())]);
+        const out = {};
+        chiavi.forEach((k, i) => { out[k] = valori[i]; });
+        return out;
+      }
+
+      function scriviDB(coppie) {
+        return new Promise((ok, ko) => {
+          const tx = db.transaction(STORE, 'readwrite');
+          const store = tx.objectStore(STORE);
+          for (const [k, v] of Object.entries(coppie)) store.put(v, k);
+          tx.oncomplete = () => ok();
+          tx.onerror = () => ko(tx.error);
+          tx.onabort = () => ko(tx.error || new Error('Scrittura annullata'));
+        });
+      }
+
+      // Legge i dati nel vecchio formato localStorage (compresa la lista della spesa a lista singola)
+      function leggiLocalStorage() {
+        const out = {};
+        for (const k of Object.keys(CHIAVI_LS)) {
+          try {
+            const testo = localStorage.getItem(chiaveLS(k));
+            if (testo !== null) out[k] = JSON.parse(testo);
+          } catch (e) {}
+        }
+        if (!out.spesa) {
+          try {
+            const vecchia = JSON.parse(localStorage.getItem('app_contatori_spesa'));
+            if (Array.isArray(vecchia)) out.spesa = { attiva: 1, tabs: [{ id: 1, nome: 'Spesa', righe: vecchia }] };
+          } catch (e) {}
+        }
+        return out;
+      }
+
+      async function migraDaLocalStorage(dati) {
+        const daCopiare = leggiLocalStorage();
+        if (Object.keys(daCopiare).length) await scriviDB(daCopiare);
+        // Verifica: rilegge da IndexedDB e confronta ogni chiave copiata
+        const verifica = await leggiTuttoDB();
+        for (const [k, v] of Object.entries(daCopiare)) {
+          if (JSON.stringify(verifica[k]) !== JSON.stringify(v)) throw new Error('Verifica migrazione fallita per "' + k + '"');
+        }
+        const meta = { ...(verifica[META] || {}), versione: 1, migrazioneLocalStorage: { data: Date.now(), chiavi: Object.keys(daCopiare) } };
+        await scriviDB({ [META]: meta });
+        return { ...verifica, [META]: meta };
+      }
+
+      async function init() {
+        try {
+          if (!('indexedDB' in window) || !window.indexedDB) throw new Error('IndexedDB non disponibile');
+          db = await apriDB();
+          let dati = await leggiTuttoDB();
+          if (!(dati[META] && dati[META].migrazioneLocalStorage)) dati = await migraDaLocalStorage(dati);
+          Object.assign(cache, dati);
+          modo = 'indexeddb';
+        } catch (e) {
+          console.warn('IndexedDB non usabile, uso localStorage:', e && e.message);
+          db = null;
+          try {
+            localStorage.getItem('test');
+            Object.assign(cache, leggiLocalStorage());
+            modo = 'localstorage';
+          } catch (err) {
+            modo = 'memoria';
+          }
+        }
+        return modo;
+      }
+
+      function leggi(chiave, predefinito) {
+        return chiave in cache && cache[chiave] != null ? cache[chiave] : predefinito;
+      }
+
+      // Il salvataggio non blocca mai la schermata: la memoria è aggiornata subito, il disco subito dopo
+      function scrivi(chiave, valore) {
+        cache[chiave] = valore;
+        if (modo === 'indexeddb') {
+          inSospeso = inSospeso
+            .then(() => scriviDB({ [chiave]: valore }))
+            .catch(e => console.warn('Salvataggio non riuscito:', e && e.message));
+        } else if (modo === 'localstorage') {
+          try { localStorage.setItem(chiaveLS(chiave), JSON.stringify(valore)); }
+          catch (e) { console.warn('Salvataggio non riuscito:', e.message); }
+        }
+      }
+
+      return {
+        init,
+        leggi,
+        scrivi,
+        modo: () => modo,
+        // Attende che tutte le scritture siano su disco (usato dai test e prima di operazioni delicate)
+        svuota: () => inSospeso
+      };
+    })();
+    window.Archivio = Archivio;
+
+    const leggi = (chiave, predefinito) => Archivio.leggi(chiave, predefinito);
+    const scrivi = (chiave, valore) => Archivio.scrivi(chiave, valore);
+
+    // Popolati da avvio() dopo il caricamento dell'archivio
+    let contatori = [];
+    let obiettivi = [];
+    let cestino = [];
 
     function salvaStato() { scrivi(STORAGE_KEY, contatori); }
     function salvaObiettivi() { scrivi(GOALS_KEY, obiettivi); }
@@ -1691,12 +1821,12 @@
     function caricaTabSpesa() {
       const dati = leggi(SPESA_TABS_KEY, null);
       if (dati && Array.isArray(dati.tabs) && dati.tabs.length) return dati;
-      // Prima versione: una sola lista salvata come array → diventa la prima tab
-      return { attiva: 1, tabs: [{ id: 1, nome: 'Spesa', righe: leggi(SPESA_KEY, []) }] };
+      return { attiva: 1, tabs: [{ id: 1, nome: 'Spesa', righe: [] }] };
     }
 
-    let spesaDati = caricaTabSpesa();
-    let spesa = tabAttiva().righe;
+    // Popolati da avvio()
+    let spesaDati = null;
+    let spesa = [];
 
     function tabAttiva() {
       return spesaDati.tabs.find(t => t.id === spesaDati.attiva) || spesaDati.tabs[0];
@@ -2017,10 +2147,24 @@
       return text ? String(text).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m])) : '';
     }
 
-    applicaTema();
-    aggiornaBadgeCestino();
-    renderListe();
-    mostraPagina('contatori');
+    // ===================== AVVIO =====================
+    async function avvio() {
+      applicaTema();
+      await Archivio.init();
+      contatori = leggi(STORAGE_KEY, [
+        { id: 1, titolo: 'Flessioni', nota: 'Aggiungi nota o data...', valore: 10 }
+      ]);
+      obiettivi = leggi(GOALS_KEY, []);
+      cestino = leggi(TRASH_KEY, []);
+      spesaDati = caricaTabSpesa();
+      spesa = tabAttiva().righe;
+
+      aggiornaBadgeCestino();
+      renderListe();
+      mostraPagina('contatori');
+      document.body.dataset.pronto = 'true';
+    }
+    avvio();
 
     // REGISTRAZIONE SERVICE WORKER
     if ('serviceWorker' in navigator) {

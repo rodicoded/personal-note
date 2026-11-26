@@ -1,8 +1,14 @@
 import { expect } from '@playwright/test';
 
-// Apre l'app pulita (ogni test ha già uno storage vuoto) e attende il primo render
+// Attende che l'app abbia caricato i dati dall'archivio e disegnato la prima pagina
+export async function attendiPronta(page) {
+  await expect(page.locator('body')).toHaveAttribute('data-pronto', 'true');
+}
+
+// Apre l'app pulita (ogni test ha già uno storage vuoto)
 export async function apriApp(page) {
   await page.goto('/');
+  await attendiPronta(page);
   await expect(page.locator('#titoloPagina')).toHaveText('I Miei Contatori');
 }
 
@@ -18,9 +24,11 @@ export function pulsantePopup(page, indice) {
   return page.locator('#modalActions .btn').nth(indice);
 }
 
+// Ricarica dopo aver atteso che tutte le scritture siano su disco
 export async function ricarica(page) {
+  await page.evaluate(() => window.Archivio && window.Archivio.svuota());
   await page.reload();
-  await expect(page.locator('#titoloPagina')).toBeVisible();
+  await attendiPronta(page);
 }
 
 // Apre il menu ⋮ di una card e sceglie un'azione
