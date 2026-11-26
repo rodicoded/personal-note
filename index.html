@@ -1088,22 +1088,39 @@
       color: var(--primary); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
     }
 
-    /* Impostazioni: ordine del menu */
-    .select {
-      width: 100%; padding: 9px 10px; font: inherit; font-size: 0.9rem;
-      border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text);
-    }
+    /* Impostazioni delle sezioni */
     .ordine-lista { display: flex; flex-direction: column; }
-    .ordine-riga { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-    .ordine-riga + .ordine-riga { border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
-    .ordine-num { width: 18px; text-align: center; font-size: 0.75rem; color: var(--text-muted); }
-    .ordine-nome { flex: 1; font-size: 0.9rem; }
+    .sez-riga {
+      position: relative; display: flex; align-items: center; gap: 6px; min-height: 48px;
+      background: var(--surface); border-radius: 8px;
+    }
+    .sez-riga + .sez-riga { border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
+    .sez-riga.dragging { z-index: 5; box-shadow: var(--shadow-pop); outline: 2px solid var(--primary); border-top-color: transparent; }
+    .sez-riga.dragging + .sez-riga { border-top-color: transparent; }
+    .sez-nome { flex: 1; min-width: 0; font-size: 0.9rem; }
+    .sez-riga.nascosta .sez-nome { opacity: 0.45; text-decoration: line-through; }
+    .sez-btn {
+      width: 36px; height: 36px; flex-shrink: 0; border: none; border-radius: 50%;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sez-btn svg.ico { width: 20px; height: 20px; }
+    .sez-btn:active { background: var(--surface-2); }
+    .sez-occhio.on { color: var(--text); }
+    .sez-avvio { opacity: 0.55; }
+    .sez-avvio.on { opacity: 1; color: var(--primary); }
+    .sez-avvio.on svg.ico { fill: color-mix(in srgb, var(--primary) 35%, transparent); }
+    .sez-handle {
+      width: 32px; height: 40px; margin-right: -6px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); cursor: grab; touch-action: none;
+    }
     .ordine-avvio {
       font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
       color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent);
       border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: middle;
     }
-    .ordine-btn:disabled { opacity: 0.25; cursor: default; }
+    .drawer-item[hidden], .drawer-tree[hidden] { display: none; }
     .modal-actions { flex-wrap: wrap; }
     /* Più scelte: pulsanti uno sotto l'altro a tutta larghezza (Annulla in fondo) */
     .modal-actions.verticale { flex-direction: column-reverse; align-items: stretch; }
@@ -1343,13 +1360,8 @@
     </section>
     <div class="settings-group-title">Menu</div>
     <section class="section">
-      <h3>Sezione all'avvio</h3>
-      <p class="muted zoom-nota">La pagina che si apre quando avvii l'app.</p>
-      <select class="select" id="selPaginaIniziale" aria-label="Sezione all'avvio" onchange="impostaPaginaIniziale(this.value)"></select>
-    </section>
-    <section class="section">
-      <h3>Ordine delle sezioni</h3>
-      <p class="muted zoom-nota">Usa le frecce per cambiare l'ordine nel menu laterale. Impostazioni resta sempre in fondo.</p>
+      <h3>Impostazioni delle sezioni</h3>
+      <p class="muted zoom-nota">Occhio: mostra o nasconde la sezione nel menu. Bandierina: sezione che si apre all'avvio. Tieni premuti i ⋮ e trascina per cambiare l'ordine.</p>
       <div class="ordine-lista" id="ordineMenu"></div>
     </section>
     <div class="settings-group-title">Visualizzazione</div>
@@ -1589,7 +1601,7 @@
     function menuAperto() { return document.getElementById('drawer').classList.contains('open'); }
 
     // Punti da cui lo swipe NON deve aprire il menu (cursori, liste che scorrono di lato, maniglie di trascinamento)
-    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .modal-overlay.open, .pop-menu.open';
+    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .modal-overlay.open, .pop-menu.open';
 
     function swipeInizio(x, y, target, conMouse) {
       if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false, mouse: conMouse }; return; }
@@ -1603,7 +1615,7 @@
     function swipeMovimento(x, y, e) {
       if (!swipe) return;
       // Mentre si trascina una voce o una carta lo swipe del menu non interviene
-      if ((typeof trascina !== 'undefined' && trascina) || (typeof trascinaVoce !== 'undefined' && trascinaVoce && trascinaVoce.attivo)) { swipe = null; return; }
+      if ((typeof trascina !== 'undefined' && trascina) || (typeof trascinaVoce !== 'undefined' && trascinaVoce && trascinaVoce.attivo) || (typeof trascinaSez !== 'undefined' && trascinaSez && trascinaSez.attivo)) { swipe = null; return; }
       const dx = x - swipe.x, dy = y - swipe.y;
       const drawer = document.getElementById('drawer');
       const overlay = document.getElementById('drawerOverlay');
@@ -4480,7 +4492,9 @@
     });
     document.addEventListener('touchmove', e => { if (trascinaVoce && trascinaVoce.attivo) e.preventDefault(); }, { passive: false });
 
-    // ===================== PREFERENZE DELL'APP: ORDINE DEL MENU E SEZIONE ALL'AVVIO =====================
+    // ===================== PREFERENZE DELL'APP: IMPOSTAZIONI DELLE SEZIONI =====================
+    // Per ogni sezione del menu laterale: visibile o nascosta (occhio), sezione all'avvio (bandierina),
+    // posizione (si trascina tenendo premuti i ⋮). Impostazioni resta sempre in fondo e sempre visibile.
     const PREF_APP_KEY = 'preferenzeApp';
     const SEZIONI_MENU = [
       { id: 'week', nome: 'Week' },
@@ -4491,10 +4505,11 @@
       { id: 'spesa', nome: 'Lista della Spesa' },
       { id: 'cestino', nome: 'Cestino' }
     ];
-    const ICONA_SU = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>';
-    const ICONA_GIU = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+    const ICONA_OCCHIO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const ICONA_OCCHIO_NO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20"/></svg>';
+    const ICONA_BANDIERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>';
 
-    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week' };
+    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [] };
 
     function caricaPrefApp() {
       const p = leggi(PREF_APP_KEY, {}) || {};
@@ -4502,53 +4517,136 @@
       // Tiene solo le sezioni esistenti e aggiunge in fondo quelle nuove
       const ordine = (p.ordineMenu || []).filter(id => ids.includes(id));
       ids.forEach(id => { if (!ordine.includes(id)) ordine.push(id); });
-      prefApp = { ordineMenu: ordine, paginaIniziale: ids.includes(p.paginaIniziale) ? p.paginaIniziale : 'week' };
+      const iniziale = ids.includes(p.paginaIniziale) ? p.paginaIniziale : 'week';
+      // La sezione all'avvio è sempre visibile
+      const nascoste = (p.nascoste || []).filter(id => ids.includes(id) && id !== iniziale);
+      prefApp = { ordineMenu: ordine, paginaIniziale: iniziale, nascoste };
     }
     const salvaPrefApp = () => scrivi(PREF_APP_KEY, prefApp);
+    const nomeSezione = id => SEZIONI_MENU.find(s => s.id === id).nome;
 
-    // Dispone le voci del menu laterale nell'ordine scelto (Impostazioni resta sempre in fondo)
+    // Dispone le voci del menu laterale nell'ordine scelto e nasconde quelle con l'occhio chiuso
     function applicaOrdineMenu() {
       const drawer = document.getElementById('drawer');
       const ancora = drawer.querySelector('.drawer-sep');
       prefApp.ordineMenu.forEach(id => {
         const el = drawer.querySelector(`.drawer-item[data-page="${id}"]`);
         if (!el) return;
+        const nascosta = prefApp.nascoste.includes(id);
+        el.hidden = nascosta;
         drawer.insertBefore(el, ancora);
         // L'albero delle cartelle segue sempre la voce Note
-        if (id === 'note') drawer.insertBefore(document.getElementById('drawerCartelle'), ancora);
+        if (id === 'note') {
+          const albero = document.getElementById('drawerCartelle');
+          albero.hidden = nascosta;
+          drawer.insertBefore(albero, ancora);
+        }
       });
-    }
-
-    function spostaSezioneMenu(id, delta) {
-      const o = prefApp.ordineMenu;
-      const i = o.indexOf(id), j = i + delta;
-      if (i === -1 || j < 0 || j >= o.length) return;
-      [o[i], o[j]] = [o[j], o[i]];
-      salvaPrefApp();
-      applicaOrdineMenu();
-      renderPrefApp();
     }
 
     function impostaPaginaIniziale(id) {
       if (!SEZIONI_MENU.some(s => s.id === id)) return;
       prefApp.paginaIniziale = id;
+      // Una sezione nascosta scelta per l'avvio torna visibile
+      prefApp.nascoste = prefApp.nascoste.filter(x => x !== id);
       salvaPrefApp();
+      applicaOrdineMenu();
+      renderPrefApp();
+    }
+
+    function toggleVisibilitaSezione(id) {
+      if (prefApp.nascoste.includes(id)) {
+        prefApp.nascoste = prefApp.nascoste.filter(x => x !== id);
+      } else {
+        if (id === prefApp.paginaIniziale) {
+          mostraToast(`${nomeSezione(id)} si apre all'avvio: scegli un'altra sezione all'avvio prima di nasconderla`);
+          return;
+        }
+        prefApp.nascoste.push(id);
+      }
+      salvaPrefApp();
+      applicaOrdineMenu();
       renderPrefApp();
     }
 
     function renderPrefApp() {
-      const nome = id => SEZIONI_MENU.find(s => s.id === id).nome;
-      document.getElementById('selPaginaIniziale').innerHTML = SEZIONI_MENU.map(s =>
-        `<option value="${s.id}" ${s.id === prefApp.paginaIniziale ? 'selected' : ''}>${s.nome}</option>`).join('');
-      const o = prefApp.ordineMenu;
-      document.getElementById('ordineMenu').innerHTML = o.map((id, i) => `
-        <div class="ordine-riga" data-id="${id}">
-          <span class="ordine-num">${i + 1}</span>
-          <span class="ordine-nome">${nome(id)}${id === prefApp.paginaIniziale ? ' <span class="ordine-avvio">all\'avvio</span>' : ''}</span>
-          <button class="top-icon ordine-btn" aria-label="Sposta su ${nome(id)}" onclick="spostaSezioneMenu('${id}', -1)" ${i === 0 ? 'disabled' : ''}>${ICONA_SU}</button>
-          <button class="top-icon ordine-btn" aria-label="Sposta giù ${nome(id)}" onclick="spostaSezioneMenu('${id}', 1)" ${i === o.length - 1 ? 'disabled' : ''}>${ICONA_GIU}</button>
-        </div>`).join('');
+      document.getElementById('ordineMenu').innerHTML = prefApp.ordineMenu.map(id => {
+        const visibile = !prefApp.nascoste.includes(id);
+        const avvio = id === prefApp.paginaIniziale;
+        const nome = nomeSezione(id);
+        return `
+          <div class="sez-riga ${visibile ? '' : 'nascosta'}" data-id="${id}">
+            <button class="sez-btn sez-occhio ${visibile ? 'on' : ''}" aria-pressed="${visibile}"
+                    aria-label="${visibile ? 'Nascondi' : 'Mostra'} ${nome} nel menu" onclick="toggleVisibilitaSezione('${id}')">${visibile ? ICONA_OCCHIO : ICONA_OCCHIO_NO}</button>
+            <span class="sez-nome">${nome}${avvio ? ' <span class="ordine-avvio">all\'avvio</span>' : ''}</span>
+            <button class="sez-btn sez-avvio ${avvio ? 'on' : ''}" aria-pressed="${avvio}"
+                    aria-label="Apri ${nome} all'avvio" onclick="impostaPaginaIniziale('${id}')">${ICONA_BANDIERA}</button>
+            <span class="sez-handle" role="button" aria-label="Tieni premuto per spostare ${nome}">${ICONA_PUNTINI}</span>
+          </div>`;
+      }).join('');
     }
+
+    // ----- Riordino delle sezioni tenendo premuti i ⋮ -----
+    let trascinaSez = null;
+
+    document.addEventListener('pointerdown', e => {
+      const handle = e.target.closest('.sez-handle');
+      if (!handle || e.button !== 0) return;
+      e.preventDefault();
+      const el = handle.closest('.sez-riga');
+      trascinaSez = {
+        el, x: e.clientX, y: e.clientY, ultimoY: e.clientY, attivo: false,
+        timer: setTimeout(() => {
+          const t = trascinaSez;
+          if (!t) return;
+          t.attivo = true;
+          t.presa = t.y - t.el.getBoundingClientRect().top;
+          t.el.classList.add('dragging');
+          document.body.classList.add('is-dragging');
+          if (navigator.vibrate) navigator.vibrate(15);
+        }, 400)
+      };
+    });
+
+    document.addEventListener('pointermove', e => {
+      const t = trascinaSez;
+      if (!t) return;
+      t.ultimoY = e.clientY;
+      if (!t.attivo) {
+        if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) { clearTimeout(t.timer); trascinaSez = null; }
+        return;
+      }
+      e.preventDefault();
+      const y = e.clientY;
+      const lista = t.el.parentNode;
+      const altre = [...lista.children].filter(c => c !== t.el);
+      const riferimento = altre.find(c => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
+      if (riferimento) { if (t.el.nextElementSibling !== riferimento) lista.insertBefore(t.el, riferimento); }
+      else if (lista.lastElementChild !== t.el) lista.appendChild(t.el);
+      t.el.style.transform = '';
+      t.el.style.transform = `translateY(${y - t.presa - t.el.getBoundingClientRect().top}px)`;
+    });
+
+    function fineTrascinaSez() {
+      const t = trascinaSez;
+      if (!t) return;
+      clearTimeout(t.timer);
+      trascinaSez = null;
+      if (!t.attivo) {
+        mostraToast('Tieni premuto ⋮ e trascina per spostare la sezione');
+        return;
+      }
+      t.el.classList.remove('dragging');
+      t.el.style.transform = '';
+      document.body.classList.remove('is-dragging');
+      prefApp.ordineMenu = [...t.el.parentNode.children].map(c => c.dataset.id);
+      salvaPrefApp();
+      applicaOrdineMenu();
+      renderPrefApp();
+    }
+    document.addEventListener('pointerup', fineTrascinaSez);
+    document.addEventListener('pointercancel', fineTrascinaSez);
+    document.addEventListener('touchmove', e => { if (trascinaSez && trascinaSez.attivo) e.preventDefault(); }, { passive: false });
 
     // ===================== COLLEGAMENTO NOTE ↔ WEEK =====================
     // Una voce di checklist di una nota aggiunta a To Do resta collegata alla sua copia nella Week, anche se

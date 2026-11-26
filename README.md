@@ -54,7 +54,7 @@ Contatori, obiettivi, note e cartelle eliminati finiscono qui: si possono **ripr
 
 ### Impostazioni
 - Tema chiaro, scuro o automatico (segue il sistema) e colore principale dell'app.
-- **Sezione all'avvio** (Week, se non si sceglie altro) e **ordine delle sezioni** nel menu laterale, con le frecce ▲ ▼ (Impostazioni resta sempre in fondo).
+- **Impostazioni delle sezioni**: per ogni sezione del menu laterale un **occhio** (mostra o nasconde la sezione nel menu), una **bandierina** (la sezione che si apre all'avvio, Week se non si sceglie altro) e i **⋮** da tenere premuti per trascinarla e cambiare l'ordine. La sezione all'avvio non si può nascondere; Impostazioni resta sempre in fondo.
 - **Zoom** dell'app: Piccolo, Normale, Grande, Molto grande (ingrandisce testi, pulsanti e spazi in proporzione).
 - Le barre di sistema di Android (in alto e la barra di navigazione in basso) prendono il colore dello sfondo dell'app.
 
@@ -123,7 +123,7 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | `obiettivi` | Obiettivi |
 | `note` | Note |
 | `cartelle` | Cartelle (l'ordine nell'elenco è l'ordine di visualizzazione) |
-| `preferenzeApp` | Ordine del menu laterale e sezione all'avvio |
+| `preferenzeApp` | Ordine del menu laterale, sezioni nascoste e sezione all'avvio |
 | `preferenzeNote` | Vista, ordinamento, preferiti in alto, cartelle aperte nel menu |
 | `workout` | Esercizi per giorno, vista scelta e note |
 | `week` | Checklist dei giorni e To Do (con orario, tag, data di creazione), vista scelta |
@@ -140,7 +140,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.6'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.7'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.

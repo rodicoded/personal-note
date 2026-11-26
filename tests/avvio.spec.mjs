@@ -10,28 +10,64 @@ test('all\'avvio si apre la Week, che è anche la prima voce del menu', async ({
   expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'obiettivi', 'workout', 'spesa', 'cestino', 'impostazioni']);
 });
 
-test('Impostazioni: riordino del menu e sezione all\'avvio restano dopo il riavvio', async ({ page }) => {
+test('Impostazioni delle sezioni: occhio, bandierina all\'avvio e riordino con i ⋮; tutto resta dopo il riavvio', async ({ page }) => {
   await apriApp(page);
   await vai(page, 'impostazioni');
-  const righe = page.locator('#ordineMenu .ordine-riga .ordine-nome');
-  await expect(righe).toHaveText([/Week/, 'I miei contatori', 'Note', 'Obiettivi', 'Workout', 'Lista della Spesa', 'Cestino']);
-  await expect(page.locator('#ordineMenu .ordine-riga').first().locator('.ordine-avvio')).toHaveText("all'avvio");
+  await expect(page.locator('#page-impostazioni h3', { hasText: 'Impostazioni delle sezioni' })).toBeVisible();
+  await expect(page.locator('#page-impostazioni')).not.toContainText("Sezione all'avvio");
+  const nomi = page.locator('#ordineMenu .sez-riga .sez-nome');
+  await expect(nomi).toHaveText([/Week/, 'I miei contatori', 'Note', 'Obiettivi', 'Workout', 'Lista della Spesa', 'Cestino']);
+  const riga = nome => page.locator('#ordineMenu .sez-riga', { has: page.locator('.sez-nome', { hasText: nome }) });
+  await expect(riga('Week').locator('.ordine-avvio')).toHaveText("all'avvio");
+  // Ordine degli elementi della riga: occhio, nome, bandierina, ⋮
+  const ordine = await riga('Note').evaluate(el => [...el.children].map(c => c.classList[1] || c.classList[0]));
+  expect(ordine).toEqual(['sez-occhio', 'sez-nome', 'sez-avvio', 'sez-handle']);
 
-  // Lista della Spesa su di due posti
-  await page.getByRole('button', { name: 'Sposta su Lista della Spesa' }).click();
-  await page.getByRole('button', { name: 'Sposta su Lista della Spesa' }).click();
-  await expect(righe).toHaveText([/Week/, 'I miei contatori', 'Note', 'Lista della Spesa', 'Obiettivi', 'Workout', 'Cestino']);
+  // Riordino: "Lista della Spesa" trascinata sopra "Obiettivi" tenendo premuti i ⋮
+  const h = await riga('Lista della Spesa').locator('.sez-handle').boundingBox();
+  const dest = await riga('Obiettivi').boundingBox();
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(500);
+  for (let i = 1; i <= 10; i++) await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + (dest.y + dest.height * 0.2 - h.y - h.height / 2) * i / 10);
+  await page.mouse.up();
+  await expect(nomi).toHaveText([/Week/, 'I miei contatori', 'Note', 'Lista della Spesa', 'Obiettivi', 'Workout', 'Cestino']);
   expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'spesa', 'obiettivi', 'workout', 'cestino', 'impostazioni']);
-  // L'albero delle cartelle resta subito sotto la voce Note
   expect(await page.evaluate(() => document.querySelector('.drawer-row').nextElementSibling.id)).toBe('drawerCartelle');
 
-  await page.locator('#selPaginaIniziale').selectOption('spesa');
+  // Occhio: nasconde Obiettivi e Note (con il suo albero) dal menu
+  await riga('Obiettivi').locator('.sez-occhio').click();
+  await riga('Note').locator('.sez-occhio').click();
+  await expect(riga('Obiettivi')).toHaveClass(/nascosta/);
+  await page.locator('#btnMenu').click();
+  await expect(page.locator('#drawer .drawer-item[data-page="obiettivi"]')).toBeHidden();
+  await expect(page.locator('#drawer .drawer-item[data-page="note"]')).toBeHidden();
+  await expect(page.locator('#drawerCartelle')).toBeHidden();
+  await expect(page.locator('#drawer .drawer-item[data-page="workout"]')).toBeVisible();
+  await page.locator('#drawerOverlay').click({ position: { x: 380, y: 400 } });
+
+  // La sezione all'avvio non si può nascondere
+  await riga('Week').locator('.sez-occhio').click();
+  await expect(page.locator('#toast')).toContainText("si apre all'avvio");
+  await expect(riga('Week')).not.toHaveClass(/nascosta/);
+
+  // Bandierina: Lista della Spesa all'avvio
+  await riga('Lista della Spesa').locator('.sez-avvio').click();
+  await expect(riga('Lista della Spesa').locator('.ordine-avvio')).toHaveText("all'avvio");
+  await expect(riga('Week').locator('.ordine-avvio')).toHaveCount(0);
+  // Scegliere all'avvio una sezione nascosta la rende di nuovo visibile
+  await riga('Note').locator('.sez-avvio').click();
+  await expect(riga('Note')).not.toHaveClass(/nascosta/);
+  await riga('Lista della Spesa').locator('.sez-avvio').click();
   await page.evaluate(() => window.Archivio.svuota());
 
   await page.goto('/');
   await attendiPronta(page);
   await expect(page.locator('#titoloPagina')).toHaveText('Lista della Spesa');
   expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'spesa', 'obiettivi', 'workout', 'cestino', 'impostazioni']);
+  await page.locator('#btnMenu').click();
+  await expect(page.locator('#drawer .drawer-item[data-page="obiettivi"]')).toBeHidden();
+  await expect(page.locator('#drawer .drawer-item[data-page="note"]')).toBeVisible();
 });
 
 // ----- Collegamento tra una voce di checklist di una nota e la sua copia nella Week -----
