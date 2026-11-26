@@ -637,6 +637,282 @@
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+    /* ===== Menu laterale: voce Note con albero delle cartelle ===== */
+    .drawer { overflow-y: auto; }
+    .drawer-row { padding: 0; gap: 0; }
+    .drawer-main {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px;
+      padding: 12px 0 12px 24px; border: none; background: transparent;
+      color: inherit; font: inherit; text-align: left; cursor: pointer;
+    }
+    .drawer-chevron {
+      width: 40px; height: 40px; margin-right: 4px; border: none; border-radius: 50%;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .drawer-chevron svg.ico { width: 18px; height: 18px; transition: transform 0.2s ease; }
+    .drawer-chevron.open svg.ico { transform: rotate(180deg); }
+    .drawer-tree { display: flex; flex-direction: column; }
+    .drawer-folder {
+      display: flex; align-items: center; width: calc(100% - 12px);
+      border-radius: 0 20px 20px 0; color: var(--text);
+    }
+    .drawer-folder.active { background: color-mix(in srgb, var(--primary) 14%, transparent); font-weight: 600; }
+    .df-main {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+      padding: 9px 4px 9px 0; border: none; background: transparent;
+      color: inherit; font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer;
+    }
+    .df-ico svg.ico { width: 18px; height: 18px; display: block; }
+    .df-nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .df-toggle, .df-toggle-vuoto { width: 32px; height: 32px; flex-shrink: 0; }
+    .df-toggle {
+      border: none; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .df-toggle svg.ico { width: 16px; height: 16px; transition: transform 0.2s ease; }
+    .df-toggle.open svg.ico { transform: rotate(180deg); }
+    .drawer-pill {
+      align-self: center; margin: 10px 0 6px; padding: 9px 22px;
+      border: none; border-radius: 20px; background: var(--surface-2); color: var(--text);
+      font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+
+    /* ===== Barra in alto: azioni della sezione Note ===== */
+    .top-actions { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 2px; }
+    .top-actions[hidden], .top-right[hidden] { display: none; }
+    .top-icon {
+      width: 36px; height: 36px; border: none; border-radius: 50%;
+      background: transparent; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 1rem;
+    }
+    .top-icon:active { background: var(--surface-2); }
+    .top-right { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+    .btn-testo {
+      border: none; background: transparent; color: var(--primary);
+      font: inherit; font-size: 0.9rem; font-weight: 600; padding: 6px 4px; cursor: pointer;
+    }
+    .topbar-largo h2 { padding: 0 84px; }
+    /* Nella pagina Note la barra resta in alto: il titolo piccolo compare quando quello grande esce dallo schermo */
+    .topbar.topbar-note {
+      position: sticky; top: 0; z-index: 6; background: var(--bg);
+      margin-top: -16px; padding-top: 16px; padding-bottom: 6px; margin-bottom: 0;
+    }
+    .topbar.topbar-note h2 { opacity: 0; transition: opacity 0.15s ease; }
+    .topbar.topbar-note.compatta h2 { opacity: 1; }
+    .topbar.topbar-note.compatta { box-shadow: 0 6px 8px -8px rgba(0,0,0,0.35); }
+
+    /* ===== Pagina Note ===== */
+    #page-note { padding-bottom: 90px; }
+    .note-hero { text-align: center; padding: 18px 0 22px; width: 100%; max-width: 400px; }
+    .note-hero h1 { margin: 0; font-size: 1.7rem; word-break: break-word; }
+    .note-hero p { margin: 6px 0 0; color: var(--text-muted); font-size: 0.85rem; }
+    .note-search {
+      width: 100%; max-width: 400px; display: flex; align-items: center; gap: 8px;
+      background: var(--surface); border-radius: 22px; box-shadow: var(--shadow);
+      padding: 4px 6px 4px 14px; margin-bottom: 16px; color: var(--text-muted);
+    }
+    .note-search[hidden] { display: none; }
+    .note-search input {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+      color: var(--text); font: inherit; font-size: 0.92rem; padding: 6px 0;
+      user-select: text; -webkit-user-select: text;
+    }
+    mark { background: color-mix(in srgb, var(--primary) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+    /* Riquadri delle cartelle a forma di cartellina */
+    .folder-grid { width: 100%; max-width: 400px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .folder-grid:not(:empty) { margin-bottom: 22px; }
+    .folder-tile {
+      --fc: #b4b8be;
+      position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; cursor: pointer;
+      background: var(--fc); color: #fff; box-shadow: var(--shadow);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .folder-tile:active { transform: scale(0.97); }
+    .ft-paper {
+      position: absolute; top: 9%; left: 20%; right: 12%; height: 30%;
+      background: #fff; border-radius: 4px; box-shadow: 4px 0 0 -1px rgba(255,255,255,0.7);
+    }
+    .ft-front {
+      position: absolute; left: 0; right: 0; top: 24%; bottom: 0;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 55%, #4a4d52), color-mix(in srgb, var(--fc) 25%, #4a4d52));
+      clip-path: polygon(0 0, 38% 0, 48% 14%, 100% 14%, 100% 100%, 0 100%);
+    }
+    .ft-count { position: absolute; top: 40%; left: 9%; font-size: 0.66rem; opacity: 0.85; }
+    .ft-nome {
+      position: absolute; left: 9%; right: 6%; bottom: 9%;
+      font-size: 0.74rem; font-weight: 700; line-height: 1.2;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+    }
+
+    /* Note */
+    .note-lista { width: 100%; max-width: 400px; }
+    .note-gruppo { font-weight: 700; font-size: 0.92rem; margin: 4px 4px 10px; }
+    .note-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; margin-bottom: 20px; }
+    .vista-griglia-piccola .note-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+    .vista-elenco .note-grid, .vista-elenco-semplice .note-grid { grid-template-columns: 1fr; gap: 8px; }
+    .note-item { cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
+    .note-card {
+      position: relative; height: 150px; overflow: hidden;
+      background: var(--nc, var(--surface)); color: var(--nt, var(--text));
+      border-radius: 14px; box-shadow: var(--shadow); padding: 12px 12px 0;
+      font-size: 0.74rem; line-height: 1.5; word-break: break-word;
+      transition: transform 0.12s ease;
+    }
+    .note-card::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34px;
+      background: linear-gradient(transparent, var(--nc, var(--surface)));
+    }
+    .vista-griglia-piccola .note-card { height: 112px; padding: 9px 9px 0; font-size: 0.66rem; }
+    .note-item:active .note-card, .note-item:active .note-row-card { transform: scale(0.98); }
+    .pv { white-space: pre-wrap; }
+    .pv-box { margin-right: 4px; }
+    .pv.done { text-decoration: line-through; opacity: 0.55; }
+    .note-star { position: absolute; top: 6px; right: 8px; color: #f5a623; font-size: 0.8rem; z-index: 1; }
+    .note-sel {
+      position: absolute; top: 8px; left: 8px; z-index: 2;
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid var(--text-muted); background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; color: var(--on-primary);
+    }
+    .note-sel.on { background: var(--primary); border-color: var(--primary); }
+    .note-item.selected .note-card, .note-item.selected .note-row-card { outline: 3px solid var(--primary); outline-offset: -1px; }
+    .note-meta { text-align: center; margin-top: 7px; padding: 0 4px; }
+    .note-titolo { display: block; font-weight: 700; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .note-data { color: var(--text-muted); font-size: 0.72rem; }
+    .vista-griglia-piccola .note-titolo { font-size: 0.76rem; }
+    .note-row-card {
+      position: relative; display: flex; align-items: center; gap: 10px;
+      background: var(--nc, var(--surface)); color: var(--nt, var(--text));
+      border-radius: 12px; box-shadow: var(--shadow); padding: 10px 12px;
+      transition: transform 0.12s ease;
+    }
+    .note-row-card .note-sel { position: static; flex-shrink: 0; }
+    .note-row-card .note-star { position: static; margin-left: 4px; }
+    .note-row-card .note-data { flex-shrink: 0; color: inherit; opacity: 0.6; }
+    .note-row-testo { flex: 1; min-width: 0; }
+    .note-row-top { display: flex; align-items: center; min-width: 0; }
+    .note-row-top .note-titolo { flex: 1; min-width: 0; text-align: left; }
+    .note-row-prev {
+      font-size: 0.76rem; opacity: 0.75; margin-top: 2px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+    }
+    .note-path { font-size: 0.7rem; opacity: 0.6; margin-top: 1px; }
+
+    /* Pulsante flottante e barre di selezione */
+    .fab {
+      position: fixed; z-index: 9;
+      right: max(18px, calc((100vw - 400px) / 2 + 4px)); bottom: calc(22px + env(safe-area-inset-bottom));
+      width: 58px; height: 58px; border: none; border-radius: 50%;
+      background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-pop); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fab[hidden] { display: none; }
+    .fab svg.ico { width: 24px; height: 24px; }
+    .sel-bar {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 9;
+      width: calc(100% - 24px); max-width: 420px;
+      display: flex; justify-content: space-around; gap: 2px;
+      background: var(--surface); border-radius: 18px; box-shadow: var(--shadow-pop); padding: 6px;
+    }
+    .sel-bar[hidden] { display: none; }
+    .sel-bar button {
+      flex: 1; border: none; background: transparent; color: var(--text);
+      font: inherit; font-size: 0.8rem; font-weight: 600; padding: 10px 4px; border-radius: 12px; cursor: pointer;
+    }
+    .sel-bar button:active { background: var(--surface-2); }
+    .sel-bar button.danger { color: var(--danger); }
+
+    /* Menu a tendina generico */
+    .pop-sep { height: 1px; background: var(--border); margin: 4px 8px; }
+    .pop-item { justify-content: space-between; }
+    .pop-item.checked { color: var(--primary); font-weight: 600; }
+    .pop-check { margin-left: 12px; }
+
+    /* Popup: scelta colore e cartella di destinazione */
+    .swatch-nessuno { background: var(--surface-2) !important; color: var(--text) !important; border: 2px dashed var(--border); }
+    .field-error { color: var(--danger); font-size: 0.78rem; min-height: 1em; margin-top: -6px; }
+    .dest-list { display: flex; flex-direction: column; max-height: 55vh; overflow-y: auto; margin: 0 -6px; }
+    .dest-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border: none; border-radius: 10px; background: transparent; color: var(--text);
+      font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer;
+    }
+    .dest-row:hover, .dest-row:active { background: var(--surface-2); }
+    .dest-ico svg.ico { width: 18px; height: 18px; display: block; }
+    .dest-nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ===== Editor della nota ===== */
+    #page-notaEdit { padding-bottom: 70px; }
+    .editor {
+      width: 100%; max-width: 400px;
+      min-height: calc(100vh - 160px); min-height: calc(100dvh - 160px);
+      background: var(--nc, var(--surface)); color: var(--nt, var(--text));
+      border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 24px;
+      display: flex; flex-direction: column;
+    }
+    .editor-titolo {
+      border: none; outline: none; background: transparent; color: inherit;
+      font: inherit; font-size: 1.25rem; font-weight: 700; padding: 4px 0;
+      user-select: text; -webkit-user-select: text;
+    }
+    .editor-titolo::placeholder, .riga-testo::placeholder { color: inherit; opacity: 0.4; }
+    .editor-meta { font-size: 0.72rem; opacity: 0.55; margin: 2px 0 12px; }
+    .editor-righe { flex: 1; display: flex; flex-direction: column; cursor: text; }
+    .riga-nota { display: flex; align-items: flex-start; gap: 8px; }
+    .riga-nota input[type="checkbox"] { width: 18px; height: 18px; margin: 4px 0 0; flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
+    .riga-testo {
+      flex: 1; min-width: 0; resize: none; overflow: hidden;
+      border: none; outline: none; background: transparent; color: inherit;
+      font: inherit; font-size: 0.95rem; line-height: 1.6; padding: 0;
+      user-select: text; -webkit-user-select: text;
+    }
+    .riga-nota.done .riga-testo { text-decoration: line-through; opacity: 0.5; }
+    .editor-toolbar {
+      position: fixed; z-index: 8; left: 50%; transform: translateX(-50%);
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      display: flex; gap: 8px; padding: 6px; border-radius: 16px;
+      background: var(--surface); box-shadow: var(--shadow-pop);
+    }
+    .editor-toolbar .btn { display: flex; align-items: center; gap: 6px; }
+    .editor-toolbar svg.ico { width: 18px; height: 18px; }
+
+    /* ===== Gestisci cartelle ===== */
+    #page-cartelle { padding-bottom: 90px; }
+    .tree-card { padding: 6px 0; overflow: hidden; }
+    .tree-root, .tree-row, .tree-add {
+      display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px;
+      border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .tree-root { font-weight: 600; }
+    .tree-node { position: relative; background: var(--surface); }
+    .tree-node.dragging { z-index: 5; box-shadow: var(--shadow-pop); }
+    .tree-row.selected { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+    .tree-ico svg.ico { width: 22px; height: 22px; display: block; }
+    .tree-nome { flex: 1; min-width: 0; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tree-count { color: var(--text-muted); font-size: 0.85rem; }
+    .tree-chevron svg.ico { width: 18px; height: 18px; display: block; color: var(--text-muted); transition: transform 0.2s ease; }
+    .tree-chevron.open svg.ico { transform: rotate(180deg); }
+    .tree-handle {
+      width: 34px; height: 40px; margin-right: -6px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); cursor: grab; touch-action: none;
+    }
+    .tree-handle svg.ico { width: 18px; height: 18px; }
+    .tree-check {
+      width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%;
+      border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; color: var(--on-primary);
+    }
+    .tree-check.on { background: var(--primary); border-color: var(--primary); }
+    .tree-add {
+      width: 100%; border: none; border-bottom: none; background: transparent;
+      color: var(--text); font: inherit; font-size: 0.95rem; text-align: left;
+    }
+    .tree-add-plus { width: 22px; text-align: center; color: #34a853; font-size: 1.6rem; font-weight: 300; line-height: 1; }
+
     /* ===== Pagina cestino ===== */
     .trash-bar {
       width: 100%; max-width: 400px; display: flex; align-items: center; justify-content: space-between;
@@ -655,6 +931,18 @@
     <button class="btn-menu" id="btnMenu" aria-label="Apri menu" onclick="onPulsanteSinistro()">☰</button>
     <h2 id="titoloPagina" spellcheck="false" onblur="salvaTitoloDettaglio()" oninput="onInputTitolo()" onkeydown="onTastoTitolo(event)">I Miei Contatori</h2>
     <span class="top-percent" id="topPercent" hidden>0%</span>
+    <div class="top-actions" id="topNoteActions" hidden>
+      <button class="top-icon" aria-label="Cerca nelle note" onclick="apriRicerca()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <button class="top-icon" aria-label="Altre opzioni" onclick="apriMenuNote(this)">
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      </button>
+    </div>
+    <button class="top-icon top-right" id="btnNotaMenu" hidden aria-label="Opzioni nota" onclick="apriMenuEditor(this)">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+    <button class="btn-testo top-right" id="btnSelCartelle" hidden onclick="toggleSelezioneCartelle()">Seleziona</button>
     <button class="btn-condividi" id="btnCondividi" hidden onclick="apriMenuCondividi(this)">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
       Condividi
@@ -672,6 +960,17 @@
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>
       I miei contatori
     </button>
+    <div class="drawer-item drawer-row" data-page="note">
+      <button class="drawer-main" onclick="apriCartella(null)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg>
+        Note
+        <span class="badge" id="badgeNote"></span>
+      </button>
+      <button class="drawer-chevron" id="chevronNote" aria-label="Mostra cartelle" onclick="toggleAlberoDrawer()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="drawer-tree" id="drawerCartelle"></div>
     <button class="drawer-item" data-page="obiettivi" onclick="mostraPagina('obiettivi')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
       Obiettivi
@@ -698,6 +997,42 @@
   <!-- Pagina: I miei contatori -->
   <main class="page" id="page-contatori">
     <div class="list" id="app"></div>
+  </main>
+
+  <!-- Pagina: Note (cartelle e note della cartella aperta) -->
+  <main class="page" id="page-note">
+    <div class="note-hero" id="noteHero">
+      <h1 id="noteHeroTitolo">Note</h1>
+      <p id="noteHeroSub"></p>
+    </div>
+    <div class="note-search" id="noteSearch" hidden>
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="noteSearchInput" placeholder="Cerca nelle note" autocomplete="off" oninput="onRicerca(this.value)" />
+      <button class="top-icon" aria-label="Chiudi ricerca" onclick="chiudiRicerca()">✕</button>
+    </div>
+    <div class="folder-grid" id="folderGrid"></div>
+    <div class="note-lista" id="noteLista"></div>
+  </main>
+
+  <!-- Pagina: editor di una nota -->
+  <main class="page" id="page-notaEdit">
+    <div class="editor" id="editorNota">
+      <input type="text" class="editor-titolo" id="notaTitolo" placeholder="Titolo" maxlength="120" autocomplete="off"
+             oninput="scriviTitoloNota(this.value)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); focusRigaNota(0, 'fine'); }" />
+      <div class="editor-meta" id="notaMeta"></div>
+      <div class="editor-righe" id="notaRighe" onclick="focusFineNota(event)"></div>
+    </div>
+    <div class="editor-toolbar">
+      <button class="btn" onpointerdown="event.preventDefault()" onclick="toggleChecklistRiga()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="m4.5 7 1 1 2-2M13 7h8M3 15h6v6H3zM13 18h8"/></svg>
+        Checklist
+      </button>
+    </div>
+  </main>
+
+  <!-- Pagina: Gestisci cartelle -->
+  <main class="page" id="page-cartelle">
+    <section class="section tree-card" id="gestisciCartelle"></section>
   </main>
 
   <!-- Pagina: Obiettivi -->
@@ -735,6 +1070,31 @@
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
       Condividi Tutto
     </button>
+  </div>
+
+  <!-- Menu a tendina generico (note, cartelle, viste, ordinamento) -->
+  <div class="pop-menu" id="genMenu" role="menu"></div>
+
+  <!-- Pulsante per scrivere una nuova nota -->
+  <button class="fab" id="fabNota" hidden aria-label="Nuova nota" onclick="nuovaNota()">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </button>
+
+  <!-- Barra azioni durante la selezione di note -->
+  <div class="sel-bar" id="barraSelNote" hidden>
+    <button onclick="selezionaTutteNote()">Tutte</button>
+    <button onclick="azioneSelezione('sposta')">Sposta</button>
+    <button onclick="azioneSelezione('colore')">Colore</button>
+    <button onclick="azioneSelezione('preferita')">★</button>
+    <button class="danger" onclick="azioneSelezione('elimina')">Elimina</button>
+    <button onclick="esciSelezioneNote()">Annulla</button>
+  </div>
+
+  <!-- Barra azioni durante la selezione di cartelle -->
+  <div class="sel-bar" id="barraSelCartelle" hidden>
+    <button onclick="azioneSelezioneCartelle('sposta')">Sposta in…</button>
+    <button onclick="azioneSelezioneCartelle('colore')">Colore</button>
+    <button class="danger" onclick="azioneSelezioneCartelle('elimina')">Elimina</button>
   </div>
 
   <!-- Messaggio temporaneo -->
@@ -852,7 +1212,8 @@
       obiettivi: 'Obiettivi',
       spesa: 'Lista della Spesa',
       cestino: 'Cestino',
-      impostazioni: 'Impostazioni'
+      impostazioni: 'Impostazioni',
+      cartelle: 'Gestisci cartelle'
     };
     const ICONA_MENU = '☰';
     const ICONA_INDIETRO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
@@ -869,43 +1230,68 @@
       document.getElementById('drawerOverlay').classList.remove('open');
     }
 
-    // Pulsante in alto a sinistra: menu nelle pagine normali, "indietro" nel dettaglio obiettivo
+    // Pulsante in alto a sinistra: menu nelle pagine principali, "indietro" nelle pagine interne
     function onPulsanteSinistro() {
       if (paginaCorrente === 'obiettivo') tornaAgliObiettivi();
+      else if (paginaCorrente === 'notaEdit') tornaDaEditor();
+      else if (paginaCorrente === 'cartelle') apriCartella(cartellaCorrente);
+      else if (paginaCorrente === 'note' && cartellaCorrente !== null) apriCartella((trovaCartella(cartellaCorrente) || {}).parentId ?? null);
       else apriMenu();
     }
 
     function mostraPagina(nome) {
       // Uscendo dal dettaglio, conferma il titolo (se lasciato vuoto torna quello precedente)
       if (paginaCorrente === 'obiettivo') salvaTitoloDettaglio();
+      // Uscendo dall'editor, una nota vuota viene scartata
+      if (paginaCorrente === 'notaEdit' && nome !== 'notaEdit') chiudiNotaCorrente();
+      if (paginaCorrente === 'note' && nome !== 'note') { esciSelezioneNote(false); chiudiRicerca(false); }
+      if (nome !== 'cartelle') selezioneCartelle = null;
       fineSposta();
       paginaCorrente = nome;
       const dettaglio = nome === 'obiettivo';
+      const inNote = nome === 'note' || nome === 'notaEdit' || nome === 'cartelle';
+      const indietro = dettaglio || nome === 'notaEdit' || nome === 'cartelle' || (nome === 'note' && cartellaCorrente !== null);
       // Il titolo in alto è modificabile solo nel dettaglio di un obiettivo
       const titolo = document.getElementById('titoloPagina');
       titolo.contentEditable = dettaglio ? 'true' : 'false';
       titolo.classList.toggle('editable', dettaglio);
-      const voceMenu = dettaglio ? 'obiettivi' : nome;
+      const voceMenu = dettaglio ? 'obiettivi' : (inNote ? 'note' : nome);
 
       document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + nome));
       document.querySelectorAll('.drawer-item').forEach(b => b.classList.toggle('active', b.dataset.page === voceMenu));
 
       const btnSx = document.getElementById('btnMenu');
-      btnSx.innerHTML = dettaglio ? ICONA_INDIETRO : ICONA_MENU;
-      btnSx.setAttribute('aria-label', dettaglio ? 'Torna agli obiettivi' : 'Apri menu');
+      btnSx.innerHTML = indietro ? ICONA_INDIETRO : ICONA_MENU;
+      btnSx.setAttribute('aria-label', indietro ? 'Indietro' : 'Apri menu');
 
       document.getElementById('btnNuovo').hidden = !(nome === 'contatori' || nome === 'obiettivi');
       document.getElementById('btnCondividi').hidden = nome !== 'spesa';
       document.getElementById('tabSpesa').hidden = nome !== 'spesa';
       document.getElementById('topPercent').hidden = !dettaglio;
-      document.querySelector('.topbar').classList.toggle('topbar-dettaglio', dettaglio);
+      document.getElementById('topNoteActions').hidden = nome !== 'note';
+      document.getElementById('btnNotaMenu').hidden = nome !== 'notaEdit';
+      document.getElementById('btnSelCartelle').hidden = nome !== 'cartelle';
+      const topbar = document.querySelector('.topbar');
+      topbar.classList.toggle('topbar-dettaglio', dettaglio);
+      topbar.classList.toggle('topbar-note', nome === 'note');
+      topbar.classList.toggle('topbar-largo', nome === 'note' || nome === 'cartelle');
+      topbar.classList.remove('compatta');
+      if (osservaHero) {
+        osservaHero.disconnect();
+        if (nome === 'note') osservaHero.observe(document.getElementById('noteHero'));
+      }
 
       if (dettaglio) renderDettaglio();
+      else if (nome === 'note') renderNote();
+      else if (nome === 'notaEdit') renderEditor();
+      else if (nome === 'cartelle') renderGestisci();
       else document.getElementById('titoloPagina').textContent = TITOLI[nome];
 
       if (nome === 'obiettivi') renderObiettivi();
       if (nome === 'cestino') renderCestino();
       if (nome === 'spesa') renderSpesa();
+      aggiornaBarreSelezione();
+      renderDrawerCartelle();
       chiudiMenu();
       window.scrollTo(0, 0);
     }
@@ -981,6 +1367,8 @@
       chiudiAzioni();
       chiudiModale();
       fineSposta();
+      esciSelezioneNote();
+      chiudiRicerca();
     });
 
     // ===================== DATI =====================
@@ -1141,7 +1529,8 @@
     // Le operazioni comuni (sposta, elimina, ripristina) funzionano su entrambe le liste
     const LISTE = {
       contatore: { get: () => contatori, salva: () => salvaStato(),     render: () => render() },
-      obiettivo: { get: () => obiettivi, salva: () => salvaObiettivi(), render: () => renderObiettivi() }
+      obiettivo: { get: () => obiettivi, salva: () => salvaObiettivi(), render: () => renderObiettivi() },
+      cartella:  { get: () => cartelle,  salva: () => salvaCartelle(),  render: () => renderTutteLeCartelle() }
     };
 
     function renderListe() {
@@ -1478,6 +1867,7 @@
 
     window.addEventListener('popstate', () => {
       if (paginaCorrente === 'obiettivo') mostraPagina('obiettivi');
+      else if (paginaCorrente === 'notaEdit') mostraPagina('note');
     });
 
     function renderDettaglio() {
@@ -1580,6 +1970,7 @@
     function chiudiAzioni() {
       document.getElementById('popMenu').classList.remove('open');
       document.getElementById('shareMenu').classList.remove('open');
+      document.getElementById('genMenu').classList.remove('open');
       document.getElementById('popOverlay').classList.remove('open');
       document.querySelectorAll('.btn-more.open').forEach(b => b.classList.remove('open'));
     }
@@ -1644,6 +2035,7 @@
     let pressione = null;         // pressione prolungata in attesa
     let trascina = null;          // trascinamento in corso
     let ultimoTrascinamento = 0;  // per non aprire un obiettivo appena rilasciato
+    let ultimoIdTrascinato = null;
 
     function iniziaSposta(id) {
       spostaId = id;
@@ -1739,13 +2131,15 @@
       const { card } = trascina;
       trascina = null;
       ultimoTrascinamento = Date.now();
+      ultimoIdTrascinato = Number(card.dataset.id);
       card.classList.remove('dragging');
       card.style.transform = '';
       document.body.classList.remove('is-dragging');
 
       // Nuovo ordine = ordine delle card nel DOM
       const tipo = card.dataset.tipo;
-      const ordine = [...card.parentNode.querySelectorAll('.card')].map(el => Number(el.dataset.id));
+      // Solo gli elementi fratelli (nelle cartelle ogni livello ha il suo contenitore)
+      const ordine = [...card.parentNode.children].filter(el => el.dataset.id).map(el => Number(el.dataset.id));
       LISTE[tipo].get().sort((a, b) => ordine.indexOf(a.id) - ordine.indexOf(b.id));
       LISTE[tipo].salva();
       LISTE[tipo].render();
@@ -2067,6 +2461,1108 @@
       renderSpesa(i + ultimo, righe[ultimo].length);
     }
 
+    // ===================== NOTE E CARTELLE =====================
+    // Note libere organizzate in cartelle annidate (livelli illimitati).
+    // Cartella: { id, nome, parentId (null = primo livello), colore, creataIl } — l'ordine nell'array è l'ordine di visualizzazione.
+    // Nota: { id, titolo, righe: [{ id, testo, check }], cartellaId, colore, preferita, creataIl, modificataIl }
+    //       check: null = riga di testo, true/false = riga di checklist.
+    const NOTE_KEY = 'note';
+    const CARTELLE_KEY = 'cartelle';
+    const PREF_NOTE_KEY = 'preferenzeNote';
+
+    const COLORI_CARTELLA = [
+      { id: 'rosso', nome: 'Rosso', colore: '#ef5350' },
+      { id: 'azzurro', nome: 'Azzurro', colore: '#29b6f6' },
+      { id: 'arancio', nome: 'Arancio', colore: '#ff9800' },
+      { id: 'verde', nome: 'Verde', colore: '#8bc34a' },
+      { id: 'giallo', nome: 'Giallo', colore: '#fdd835' },
+      { id: 'viola', nome: 'Viola', colore: '#ab47bc' },
+      { id: 'rosa', nome: 'Rosa', colore: '#ec407a' }
+    ];
+    const COLORI_NOTA = [
+      { id: 'giallo', nome: 'Giallo', colore: '#fff1a8' },
+      { id: 'arancio', nome: 'Arancio', colore: '#ffd3a8' },
+      { id: 'verde', nome: 'Verde', colore: '#c6e9cb' },
+      { id: 'azzurro', nome: 'Azzurro', colore: '#c6e5f8' },
+      { id: 'viola', nome: 'Viola', colore: '#ddd0f6' },
+      { id: 'rosa', nome: 'Rosa', colore: '#f8cddf' },
+      { id: 'grigio', nome: 'Grigio', colore: '#e6e6e6' }
+    ];
+    const PREF_NOTE_DEFAULT = {
+      vista: 'griglia-grande',                       // griglia-grande | griglia-piccola | elenco | elenco-semplice
+      ordinamento: { campo: 'modificataIl', dir: 'desc' }, // campo: modificataIl | creataIl | titolo
+      preferitiInAlto: true,
+      alberoAperto: true,                            // albero delle cartelle nel menu laterale
+      espanse: []                                    // cartelle con le sottocartelle visibili nel menu
+    };
+
+    const ICONA_CARTELLA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+    const ICONA_CARTELLA_PIENA = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+    const ICONA_CHEVRON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+    const ICONA_MANIGLIA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg>';
+
+    let note = [];
+    let cartelle = [];
+    let prefNote = { ...PREF_NOTE_DEFAULT };
+    let cartellaCorrente = null;   // cartella aperta nella pagina Note (null = radice)
+    let notaAperta = null;         // nota nell'editor
+    let selezioneNote = null;      // Set di id durante la selezione multipla, altrimenti null
+    let ricercaAttiva = false;
+    let ricercaNote = '';
+    let rigaAttiva = 0;            // riga dell'editor con il cursore
+    let gestisciChiuso = false;    // radice compressa in "Gestisci cartelle"
+    let selezioneCartelle = null;  // Set di id in "Gestisci cartelle" → Seleziona
+
+    function salvaNote() { scrivi(NOTE_KEY, note); }
+    function salvaCartelle() { scrivi(CARTELLE_KEY, cartelle); }
+    function salvaPrefNote() { scrivi(PREF_NOTE_KEY, prefNote); }
+
+    let ultimoId = 0;
+    // Id numerico unico anche per elementi creati nello stesso millisecondo
+    function nuovoId() {
+      ultimoId = Math.max(Date.now() * 1000, ultimoId + 1);
+      return ultimoId;
+    }
+
+    // ----- Albero delle cartelle -----
+    const trovaCartella = id => cartelle.find(c => c.id === id);
+    const trovaNota = id => note.find(n => n.id === id);
+    const figlieDi = pid => cartelle.filter(c => (c.parentId ?? null) === (pid ?? null));
+
+    function discendenti(id) {
+      const out = [];
+      const visita = pid => figlieDi(pid).forEach(c => { out.push(c); visita(c.id); });
+      visita(id);
+      return out;
+    }
+
+    // Note della cartella e di tutte le sue sottocartelle
+    function contaNoteCartella(id) {
+      const ids = new Set([id, ...discendenti(id).map(c => c.id)]);
+      return note.filter(n => ids.has(n.cartellaId)).length;
+    }
+
+    // Conteggio della radice: cartelle di primo livello + note fuori dalle cartelle
+    function contaRadice() {
+      return figlieDi(null).length + note.filter(n => n.cartellaId == null).length;
+    }
+
+    function percorsoCartella(id) {
+      const nomi = [];
+      let c = trovaCartella(id);
+      while (c) { nomi.unshift(c.nome); c = trovaCartella(c.parentId); }
+      return nomi.join(' › ');
+    }
+
+    const stessoNome = (a, b) => a.trim().toLocaleLowerCase('it') === b.trim().toLocaleLowerCase('it');
+
+    function nomeLibero(nome, pid, escludiId = null) {
+      return !figlieDi(pid).some(c => c.id !== escludiId && stessoNome(c.nome, nome));
+    }
+
+    function nomeUnico(nome, pid, escludiId = null) {
+      if (nomeLibero(nome, pid, escludiId)) return nome;
+      let n = 2;
+      while (!nomeLibero(`${nome} (${n})`, pid, escludiId)) n++;
+      return `${nome} (${n})`;
+    }
+
+    // ----- Testo delle note -----
+    const nuovaRigaNota = (testo = '', check = null) => ({ id: nuovoId(), testo, check });
+    const testoNota = n => (n.righe || []).map(r => r.testo).join('\n');
+
+    function titoloVisibile(n) {
+      if (n.titolo && n.titolo.trim()) return n.titolo.trim();
+      const prima = (n.righe || []).find(r => r.testo.trim());
+      return prima ? prima.testo.trim() : 'Nota senza titolo';
+    }
+
+    const notaVuota = n => !(n.titolo && n.titolo.trim()) && !(n.righe || []).some(r => r.testo.trim());
+
+    function tocca(n) {
+      n.modificataIl = Date.now();
+      salvaNote();
+    }
+
+    // ----- Date -----
+    function stessoGiorno(a, b) {
+      return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
+    function etichettaGruppo(ts) {
+      const d = new Date(ts), oggi = new Date();
+      const ieri = new Date(); ieri.setDate(oggi.getDate() - 1);
+      if (stessoGiorno(d, oggi)) return 'Oggi';
+      if (stessoGiorno(d, ieri)) return 'Ieri';
+      const mese = d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
+      return d.getFullYear() === oggi.getFullYear() ? mese : `${mese} ${d.getFullYear()}`;
+    }
+
+    function dataBreve(ts) {
+      const d = new Date(ts), oggi = new Date();
+      if (stessoGiorno(d, oggi)) return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      const opz = { day: 'numeric', month: 'short' };
+      if (d.getFullYear() !== oggi.getFullYear()) opz.year = 'numeric';
+      return d.toLocaleDateString('it-IT', opz).replace('.', '');
+    }
+
+    // ----- Ordinamento e gruppi -----
+    function ordinaNote(lista) {
+      const { campo, dir } = prefNote.ordinamento;
+      const segno = dir === 'asc' ? 1 : -1;
+      return [...lista].sort((a, b) => {
+        if (campo === 'titolo') return segno * titoloVisibile(a).localeCompare(titoloVisibile(b), 'it', { sensitivity: 'base' });
+        return segno * ((a[campo] || 0) - (b[campo] || 0));
+      });
+    }
+
+    function gruppiNote(lista) {
+      const ordinate = ordinaNote(lista);
+      const gruppi = [];
+      let resto = ordinate;
+      if (prefNote.preferitiInAlto) {
+        const pref = ordinate.filter(n => n.preferita);
+        if (pref.length) gruppi.push({ titolo: 'Preferiti', note: pref });
+        resto = ordinate.filter(n => !n.preferita);
+      }
+      const campo = prefNote.ordinamento.campo;
+      if (campo === 'titolo') {
+        if (resto.length) gruppi.push({ titolo: gruppi.length ? 'Altre note' : '', note: resto });
+        return gruppi;
+      }
+      for (const n of resto) {
+        const etichetta = etichettaGruppo(n[campo] || n.creataIl);
+        const ultimo = gruppi[gruppi.length - 1];
+        if (ultimo && ultimo.titolo === etichetta && ultimo.data) ultimo.note.push(n);
+        else gruppi.push({ titolo: etichetta, note: [n], data: true });
+      }
+      return gruppi;
+    }
+
+    // ----- Pressione prolungata (per menu cartella e selezione note) -----
+    let pressioneLunga = null;
+    let ultimaPressioneLunga = { el: null, quando: 0 };
+
+    function collegaPressioneLunga(el, onLunga) {
+      const scatta = () => {
+        ultimaPressioneLunga = { el, quando: Date.now() };
+        onLunga(el);
+      };
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        const x = e.clientX, y = e.clientY;
+        const timer = setTimeout(() => {
+          pressioneLunga = null;
+          if (navigator.vibrate) navigator.vibrate(15);
+          scatta();
+        }, 500);
+        pressioneLunga = { timer, x, y };
+      });
+      el.addEventListener('contextmenu', e => { e.preventDefault(); scatta(); });
+    }
+
+    function annullaPressioneLunga(e) {
+      if (!pressioneLunga) return;
+      if (e && e.type === 'pointermove' && Math.hypot(e.clientX - pressioneLunga.x, e.clientY - pressioneLunga.y) < 8) return;
+      clearTimeout(pressioneLunga.timer);
+      pressioneLunga = null;
+    }
+    document.addEventListener('pointermove', annullaPressioneLunga);
+    document.addEventListener('pointerup', annullaPressioneLunga);
+    document.addEventListener('pointercancel', annullaPressioneLunga);
+
+    // Il dito che si alza dopo una pressione prolungata non deve anche "aprire" lo stesso elemento
+    const appenaPremutoALungo = el => ultimaPressioneLunga.el === el && Date.now() - ultimaPressioneLunga.quando < 600;
+
+    // ----- Menu a tendina generico -----
+    let vociMenu = [];
+
+    function posizionaMenu(menu, ancora) {
+      const r = ancora.getBoundingClientRect();
+      menu.classList.add('open');
+      const h = menu.offsetHeight;
+      const sotto = r.bottom + 4 + h <= window.innerHeight - 8;
+      menu.style.top = (sotto ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + 'px';
+      menu.style.left = Math.min(window.innerWidth - menu.offsetWidth - 8, Math.max(8, r.right - menu.offsetWidth)) + 'px';
+      menu.style.transformOrigin = sotto ? 'top right' : 'bottom right';
+      document.getElementById('popOverlay').classList.add('open');
+    }
+
+    // voci: [{ testo, onClick, danger, attivo }] oppure { separatore: true }
+    function apriMenuGenerico(ancora, voci) {
+      vociMenu = voci;
+      const menu = document.getElementById('genMenu');
+      menu.innerHTML = voci.map((v, i) => v.separatore
+        ? '<div class="pop-sep"></div>'
+        : `<button class="pop-item ${v.danger ? 'danger' : ''} ${v.attivo ? 'checked' : ''}" role="menuitem" onclick="sceltaMenu(${i})">
+             <span>${escapeHtml(v.testo)}</span>${v.attivo ? '<span class="pop-check">✓</span>' : ''}
+           </button>`).join('');
+      posizionaMenu(menu, ancora);
+      ultimaAncoraMenu = ancora;
+    }
+    let ultimaAncoraMenu = null;
+
+    function sceltaMenu(i) {
+      const v = vociMenu[i];
+      chiudiAzioni();
+      if (v && v.onClick) v.onClick();
+    }
+
+    // ----- Popup di scelta -----
+    let callbackScelta = null;
+
+    function scegliColore(titolo, colori, attuale, onScegli) {
+      callbackScelta = onScegli;
+      apriModale(titolo, `
+        <div class="palette-grid">
+          ${colori.map(c => `
+            <button class="swatch ${attuale === c.id ? 'selected' : ''}" onclick="eseguiScelta('${c.id}')">
+              <span class="swatch-dot" style="background:${c.colore};color:#222">${attuale === c.id ? '✓' : ''}</span>${c.nome}
+            </button>`).join('')}
+          <button class="swatch ${!attuale ? 'selected' : ''}" onclick="eseguiScelta(null)">
+            <span class="swatch-dot swatch-nessuno">${!attuale ? '✓' : ''}</span>Nessuno
+          </button>
+        </div>`);
+      document.getElementById('modalBody').style.minHeight = '0';
+    }
+
+    function eseguiScelta(valore) {
+      const cb = callbackScelta;
+      callbackScelta = null;
+      chiudiModale();
+      if (cb) cb(valore);
+    }
+
+    // Elenco ad albero per scegliere una cartella di destinazione
+    function scegliCartella(titolo, testoRadice, escludi, onScegli) {
+      callbackScelta = onScegli;
+      const escluse = new Set();
+      escludi.forEach(id => { escluse.add(id); discendenti(id).forEach(c => escluse.add(c.id)); });
+      const righe = [];
+      const visita = (pid, livello) => figlieDi(pid).forEach(c => {
+        if (escluse.has(c.id)) return;
+        righe.push(`<button class="dest-row" style="padding-left:${12 + Math.min(livello, 8) * 16}px" onclick="eseguiScelta(${c.id})">
+            <span class="dest-ico" style="color:${coloreCartella(c) || 'var(--text-muted)'}">${ICONA_CARTELLA_PIENA}</span>
+            <span class="dest-nome">${escapeHtml(c.nome)}</span></button>`);
+        visita(c.id, livello + 1);
+      });
+      visita(null, 1);
+      apriModale(titolo, `
+        <div class="dest-list">
+          <button class="dest-row" onclick="eseguiScelta(null)"><span class="dest-ico">${ICONA_CARTELLA}</span><span class="dest-nome">${escapeHtml(testoRadice)}</span></button>
+          ${righe.join('')}
+        </div>`);
+      document.getElementById('modalBody').style.minHeight = '0';
+    }
+
+    const coloreCartella = c => (COLORI_CARTELLA.find(x => x.id === c.colore) || {}).colore || null;
+    const coloreNota = n => (COLORI_NOTA.find(x => x.id === n.colore) || {}).colore || null;
+
+    // ----- Cartelle: crea, rinomina, colore, sposta, elimina -----
+    function apriFormCartella({ id = null, parentId = null } = {}) {
+      const c = id !== null ? trovaCartella(id) : null;
+      const pid = c ? (c.parentId ?? null) : parentId;
+      const titolo = c ? 'Rinomina cartella' : (pid !== null ? 'Nuova sottocartella' : 'Nuova cartella');
+      apriModale(titolo, `
+        <form class="form" onsubmit="event.preventDefault(); if (salvaFormCartella(${id}, ${pid})) chiudiModale();">
+          ${pid !== null && !c ? `<p class="muted">Dentro: ${escapeHtml(percorsoCartella(pid))}</p>` : ''}
+          <label class="field">
+            <span>Nome</span>
+            <input type="text" id="formCartella" maxlength="40" autocomplete="off" placeholder="Es. Workout" value="${escapeHtml(c ? c.nome : '')}" oninput="this.classList.remove('invalid'); document.getElementById('erroreCartella').textContent = ''" />
+          </label>
+          <div class="field-error" id="erroreCartella"></div>
+          <button type="submit" hidden></button>
+        </form>`, [
+        { testo: 'Annulla' },
+        { testo: c ? 'Salva' : 'Crea', classe: 'primary', onClick: () => salvaFormCartella(id, pid) }
+      ], { divisi: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+      setTimeout(() => { const i = document.getElementById('formCartella'); i.focus(); i.select(); }, 50);
+    }
+
+    function salvaFormCartella(id, pid) {
+      const input = document.getElementById('formCartella');
+      const errore = document.getElementById('erroreCartella');
+      const nome = input.value.replace(/\s+/g, ' ').trim();
+      const segnala = msg => { input.classList.add('invalid'); errore.textContent = msg; input.focus(); return false; };
+      if (!nome) return segnala('Inserisci un nome');
+      if (!nomeLibero(nome, pid, id)) return segnala('Esiste già una cartella con questo nome qui');
+      if (id !== null) {
+        const c = trovaCartella(id);
+        if (c) c.nome = nome;
+      } else {
+        cartelle.push({ id: nuovoId(), nome, parentId: pid, colore: null, creataIl: Date.now() });
+        if (pid !== null) espandiInMenu(pid);
+      }
+      salvaCartelle();
+      renderTutteLeCartelle();
+      return true;
+    }
+
+    function cambiaColoreCartelle(ids) {
+      const attuale = ids.length === 1 ? (trovaCartella(ids[0]) || {}).colore : undefined;
+      scegliColore('Colore cartella', COLORI_CARTELLA, attuale, colore => {
+        ids.forEach(id => { const c = trovaCartella(id); if (c) c.colore = colore; });
+        salvaCartelle();
+        renderTutteLeCartelle();
+      });
+    }
+
+    // Tiene solo le cartelle selezionate che non stanno già dentro un'altra selezionata
+    function piuEsterne(ids) {
+      const set = new Set(ids);
+      return ids.filter(id => {
+        let c = trovaCartella((trovaCartella(id) || {}).parentId);
+        while (c) { if (set.has(c.id)) return false; c = trovaCartella(c.parentId); }
+        return true;
+      });
+    }
+
+    function spostaCartelle(ids, onFatto) {
+      const esterne = piuEsterne(ids);
+      scegliCartella('Sposta in', 'Cartelle (primo livello)', esterne, destinazione => {
+        esterne.forEach(id => {
+          const c = trovaCartella(id);
+          if (!c) return;
+          c.parentId = destinazione;
+          c.nome = nomeUnico(c.nome, destinazione, c.id);
+          cartelle.splice(cartelle.indexOf(c), 1);
+          cartelle.push(c);
+        });
+        if (destinazione !== null) espandiInMenu(destinazione);
+        salvaCartelle();
+        if (onFatto) onFatto();
+        renderTutteLeCartelle();
+        mostraToast(esterne.length === 1 ? 'Cartella spostata' : `${esterne.length} cartelle spostate`);
+      });
+    }
+
+    // Sposta la cartella (con sottocartelle e note) nel Cestino, ripristinabile con la sua struttura
+    function eliminaCartellaNelCestino(id) {
+      const c = trovaCartella(id);
+      if (!c) return;
+      const sotto = discendenti(id);
+      const ids = new Set([id, ...sotto.map(x => x.id)]);
+      const noteDentro = note.filter(n => ids.has(n.cartellaId));
+      cestino.unshift({
+        id: c.id,
+        tipo: 'cartella',
+        titolo: c.nome,
+        cartella: { ...c },
+        sottocartelle: sotto.map(x => ({ ...x })),
+        note: noteDentro.map(n => ({ ...n })),
+        posizione: cartelle.indexOf(c),
+        eliminatoIl: Date.now()
+      });
+      cartelle = cartelle.filter(x => !ids.has(x.id));
+      note = note.filter(n => !ids.has(n.cartellaId));
+      if (ids.has(cartellaCorrente)) cartellaCorrente = trovaCartella(c.parentId) ? c.parentId : null;
+    }
+
+    function descrizioneContenuto(ids) {
+      let sotto = 0, nn = 0;
+      ids.forEach(id => {
+        const d = discendenti(id);
+        sotto += d.length;
+        const tutte = new Set([id, ...d.map(x => x.id)]);
+        nn += note.filter(n => tutte.has(n.cartellaId)).length;
+      });
+      const parti = [];
+      if (sotto) parti.push(`${sotto} ${sotto === 1 ? 'sottocartella' : 'sottocartelle'}`);
+      if (nn) parti.push(`${nn} ${nn === 1 ? 'nota' : 'note'}`);
+      return parti.length ? ` con ${parti.join(' e ')}` : '';
+    }
+
+    function eliminaCartelle(ids, onFatto) {
+      const esterne = piuEsterne(ids);
+      if (!esterne.length) return;
+      const soggetto = esterne.length === 1 ? `La cartella "${escapeHtml(trovaCartella(esterne[0]).nome)}"` : `${esterne.length} cartelle`;
+      conferma('Elimina cartella', `${soggetto}${descrizioneContenuto(esterne)} ${esterne.length === 1 ? 'andrà' : 'andranno'} nel Cestino. Potrai ripristinarle con tutto il contenuto.`, 'Elimina', () => {
+        esterne.forEach(eliminaCartellaNelCestino);
+        salvaCartelle();
+        salvaNote();
+        salvaCestino();
+        if (onFatto) onFatto();
+        renderTutteLeCartelle();
+      });
+    }
+
+    function vociMenuCartella(id) {
+      return [
+        { testo: 'Crea sottocartella', onClick: () => apriFormCartella({ parentId: id }) },
+        { testo: 'Rinomina', onClick: () => apriFormCartella({ id }) },
+        { testo: 'Elimina', danger: true, onClick: () => eliminaCartelle([id]) },
+        { testo: 'Cambia colore cartella', onClick: () => cambiaColoreCartelle([id]) }
+      ];
+    }
+
+    function espandiInMenu(id) {
+      if (!prefNote.espanse.includes(id)) { prefNote.espanse.push(id); salvaPrefNote(); }
+    }
+
+    // ----- Navigazione nella sezione Note -----
+    function apriCartella(id) {
+      cartellaCorrente = id;
+      esciSelezioneNote(false);
+      chiudiRicerca(false);
+      mostraPagina('note');
+    }
+
+    function apriGestisciCartelle() {
+      selezioneCartelle = null;
+      mostraPagina('cartelle');
+    }
+
+    function renderTutteLeCartelle() {
+      renderDrawerCartelle();
+      if (paginaCorrente === 'note') renderNote();
+      if (paginaCorrente === 'cartelle') renderGestisci();
+    }
+
+    // ----- Albero nel menu laterale -----
+    function toggleAlberoDrawer() {
+      prefNote.alberoAperto = !prefNote.alberoAperto;
+      salvaPrefNote();
+      renderDrawerCartelle();
+    }
+
+    function toggleEspansaDrawer(id) {
+      const i = prefNote.espanse.indexOf(id);
+      if (i === -1) prefNote.espanse.push(id); else prefNote.espanse.splice(i, 1);
+      salvaPrefNote();
+      renderDrawerCartelle();
+    }
+
+    function renderDrawerCartelle() {
+      const box = document.getElementById('drawerCartelle');
+      if (!box) return;
+      document.getElementById('badgeNote').textContent = contaRadice() || '';
+      document.getElementById('chevronNote').classList.toggle('open', prefNote.alberoAperto);
+      if (!prefNote.alberoAperto) { box.innerHTML = ''; return; }
+      const inNote = ['note', 'notaEdit'].includes(paginaCorrente);
+      const righe = [];
+      const visita = (pid, livello) => figlieDi(pid).forEach(c => {
+        const figlie = figlieDi(c.id).length > 0;
+        const espansa = prefNote.espanse.includes(c.id);
+        const attiva = inNote && cartellaCorrente === c.id;
+        righe.push(`
+          <div class="drawer-folder ${attiva ? 'active' : ''}" style="padding-left:${28 + Math.min(livello, 6) * 14}px">
+            <button class="df-main" onclick="apriCartella(${c.id})">
+              <span class="df-ico" style="color:${coloreCartella(c) || 'inherit'}">${attiva ? ICONA_CARTELLA_PIENA : ICONA_CARTELLA}</span>
+              <span class="df-nome">${escapeHtml(c.nome)}</span>
+              <span class="badge">${contaNoteCartella(c.id) || ''}</span>
+            </button>
+            ${figlie ? `<button class="df-toggle ${espansa ? 'open' : ''}" aria-label="Mostra sottocartelle" onclick="toggleEspansaDrawer(${c.id})">${ICONA_CHEVRON}</button>` : '<span class="df-toggle-vuoto"></span>'}
+          </div>`);
+        if (figlie && espansa) visita(c.id, livello + 1);
+      });
+      visita(null, 0);
+      box.innerHTML = righe.join('') + '<button class="drawer-pill" onclick="apriGestisciCartelle()">Gestisci cartelle</button>';
+    }
+
+    // ----- Pagina Note: cartelle + note -----
+    const ANTEPRIMA_RIGHE = { 'griglia-grande': 9, 'griglia-piccola': 6 };
+
+    function anteprimaNota(n, max) {
+      return (n.righe || []).slice(0, max).map(r => r.check != null
+        ? `<div class="pv ${r.check ? 'done' : ''}"><span class="pv-box">${r.check ? '☑' : '☐'}</span>${escapeHtml(r.testo)}</div>`
+        : `<div class="pv">${escapeHtml(r.testo) || '&nbsp;'}</div>`).join('');
+    }
+
+    function stileNota(n) {
+      const c = coloreNota(n);
+      return c ? `style="--nc:${c};--nt:#232323"` : '';
+    }
+
+    function htmlNota(n) {
+      const sel = selezioneNote && selezioneNote.has(n.id);
+      const data = dataBreve(prefNote.ordinamento.campo === 'creataIl' ? n.creataIl : n.modificataIl);
+      const stella = n.preferita ? '<span class="note-star" aria-label="Preferita">★</span>' : '';
+      const spunta = selezioneNote ? `<span class="note-sel ${sel ? 'on' : ''}">${sel ? '✓' : ''}</span>` : '';
+      const vista = prefNote.vista;
+      if (vista === 'elenco' || vista === 'elenco-semplice') {
+        const prev = vista === 'elenco' ? `<div class="note-row-prev">${escapeHtml(testoNota(n).replace(/\s*\n\s*/g, ' · ')) || '&nbsp;'}</div>` : '';
+        return `
+          <div class="note-item note-row ${sel ? 'selected' : ''}" data-id="${n.id}">
+            <div class="note-row-card" ${stileNota(n)}>
+              ${spunta}
+              <div class="note-row-testo">
+                <div class="note-row-top"><span class="note-titolo">${escapeHtml(titoloVisibile(n))}</span>${stella}</div>
+                ${prev}
+              </div>
+              <span class="note-data">${data}</span>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="note-item ${sel ? 'selected' : ''}" data-id="${n.id}">
+          <div class="note-card" ${stileNota(n)}>${anteprimaNota(n, ANTEPRIMA_RIGHE[vista])}${stella}${spunta}</div>
+          <div class="note-meta">
+            <div class="note-titolo">${escapeHtml(titoloVisibile(n))}</div>
+            <div class="note-data">${data}</div>
+          </div>
+        </div>`;
+    }
+
+    function renderNote() {
+      if (cartellaCorrente !== null && !trovaCartella(cartellaCorrente)) cartellaCorrente = null;
+      const c = cartellaCorrente !== null ? trovaCartella(cartellaCorrente) : null;
+      const titolo = c ? c.nome : 'Note';
+      const sottoCartelle = figlieDi(cartellaCorrente);
+      const noteQui = note.filter(n => (n.cartellaId ?? null) === cartellaCorrente);
+
+      document.getElementById('titoloPagina').textContent = selezioneNote ? `${selezioneNote.size} selezionate` : titolo;
+      document.getElementById('noteHeroTitolo').textContent = titolo;
+      document.getElementById('noteHeroSub').textContent =
+        `${sottoCartelle.length} ${sottoCartelle.length === 1 ? 'cartella' : 'cartelle'}, ${noteQui.length} ${noteQui.length === 1 ? 'nota' : 'note'}`;
+      const pagina = document.getElementById('page-note');
+      VISTE.forEach(v => pagina.classList.toggle('vista-' + v.id, v.id === prefNote.vista));
+
+      const griglia = document.getElementById('folderGrid');
+      const lista = document.getElementById('noteLista');
+
+      if (ricercaAttiva && ricercaNote.trim()) {
+        griglia.innerHTML = '';
+        renderRisultatiRicerca(lista);
+        return;
+      }
+
+      griglia.innerHTML = sottoCartelle.map(f => `
+        <div class="folder-tile" data-id="${f.id}" role="button" tabindex="0" style="${coloreCartella(f) ? `--fc:${coloreCartella(f)}` : ''}">
+          <span class="ft-paper"></span><span class="ft-front"></span>
+          <span class="ft-count">${contaNoteCartella(f.id)}</span>
+          <span class="ft-nome">${escapeHtml(f.nome)}</span>
+        </div>`).join('');
+      griglia.querySelectorAll('.folder-tile').forEach(el => {
+        const id = Number(el.dataset.id);
+        el.addEventListener('click', () => { if (!appenaPremutoALungo(el)) apriCartella(id); });
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') apriCartella(id); });
+        collegaPressioneLunga(el, t => apriMenuGenerico(t, vociMenuCartella(id)));
+      });
+
+      if (!sottoCartelle.length && !noteQui.length) {
+        lista.innerHTML = `<p class="empty">${c ? 'Questa cartella è vuota.' : 'Nessuna nota.'} Premi ✎ per scriverne una.</p>`;
+        return;
+      }
+      lista.innerHTML = gruppiNote(noteQui).map(g => `
+        ${g.titolo ? `<div class="note-gruppo">${escapeHtml(g.titolo)}</div>` : ''}
+        <div class="note-grid">${g.note.map(htmlNota).join('')}</div>`).join('');
+      collegaEventiNote(lista);
+    }
+
+    function collegaEventiNote(contenitore) {
+      contenitore.querySelectorAll('.note-item').forEach(el => {
+        const id = Number(el.dataset.id);
+        el.addEventListener('click', () => {
+          if (appenaPremutoALungo(el)) return;
+          if (selezioneNote) toggleSelezioneNota(id); else apriNota(id);
+        });
+        collegaPressioneLunga(el, () => { if (!selezioneNote) attivaSelezioneNote(id); });
+      });
+    }
+
+    // Titolo piccolo nella barra in alto: compare quando il titolo grande esce dallo schermo
+    const osservaHero = 'IntersectionObserver' in window ? new IntersectionObserver(([voce]) => {
+      document.querySelector('.topbar').classList.toggle('compatta', !voce.isIntersecting);
+    }) : null;
+
+    // ----- Selezione multipla delle note -----
+    function attivaSelezioneNote(id = null) {
+      selezioneNote = new Set(id !== null ? [id] : []);
+      aggiornaBarreSelezione();
+      renderNote();
+    }
+
+    function toggleSelezioneNota(id) {
+      if (selezioneNote.has(id)) selezioneNote.delete(id); else selezioneNote.add(id);
+      renderNote();
+    }
+
+    function esciSelezioneNote(ridisegna = true) {
+      if (!selezioneNote) return;
+      selezioneNote = null;
+      aggiornaBarreSelezione();
+      if (ridisegna && paginaCorrente === 'note') renderNote();
+    }
+
+    function selezionaTutteNote() {
+      note.filter(n => (n.cartellaId ?? null) === cartellaCorrente).forEach(n => selezioneNote.add(n.id));
+      renderNote();
+    }
+
+    const noteSelezionate = () => note.filter(n => selezioneNote && selezioneNote.has(n.id));
+
+    function azioneSelezione(tipo) {
+      const scelte = noteSelezionate();
+      if (!scelte.length) { mostraToast('Nessuna nota selezionata'); return; }
+      if (tipo === 'sposta') {
+        scegliCartella('Sposta in', 'Note (nessuna cartella)', [], dest => {
+          scelte.forEach(n => { n.cartellaId = dest; });
+          salvaNote();
+          esciSelezioneNote();
+          renderDrawerCartelle();
+          mostraToast(scelte.length === 1 ? 'Nota spostata' : `${scelte.length} note spostate`);
+        });
+      } else if (tipo === 'colore') {
+        scegliColore('Colore nota', COLORI_NOTA, scelte.length === 1 ? scelte[0].colore : undefined, colore => {
+          scelte.forEach(n => { n.colore = colore; });
+          salvaNote();
+          esciSelezioneNote();
+        });
+      } else if (tipo === 'preferita') {
+        const tutte = scelte.every(n => n.preferita);
+        scelte.forEach(n => { n.preferita = !tutte; });
+        salvaNote();
+        esciSelezioneNote();
+      } else if (tipo === 'elimina') {
+        eliminaNote(scelte.map(n => n.id));
+        esciSelezioneNote();
+      }
+    }
+
+    function eliminaNote(ids) {
+      const set = new Set(ids);
+      note.filter(n => set.has(n.id)).forEach(n => {
+        cestino.unshift({ ...n, tipo: 'nota', eliminatoIl: Date.now() });
+      });
+      note = note.filter(n => !set.has(n.id));
+      salvaNote();
+      salvaCestino();
+      renderTutteLeCartelle();
+      mostraToast(ids.length === 1 ? 'Nota spostata nel Cestino' : `${ids.length} note spostate nel Cestino`);
+    }
+
+    function aggiornaBarreSelezione() {
+      const inNote = paginaCorrente === 'note';
+      document.getElementById('barraSelNote').hidden = !(inNote && selezioneNote);
+      document.getElementById('fabNota').hidden = !(inNote && !selezioneNote);
+      document.getElementById('barraSelCartelle').hidden = !(paginaCorrente === 'cartelle' && selezioneCartelle);
+    }
+
+    // ----- Menu ⋮ della pagina Note -----
+    const VISTE = [
+      { id: 'griglia-grande', nome: 'Griglia (grande)' },
+      { id: 'griglia-piccola', nome: 'Griglia (piccola)' },
+      { id: 'elenco', nome: 'Elenco' },
+      { id: 'elenco-semplice', nome: 'Elenco semplice' }
+    ];
+    const ORDINAMENTI = [
+      { id: 'modificataIl', nome: 'Data di modifica' },
+      { id: 'creataIl', nome: 'Data di creazione' },
+      { id: 'titolo', nome: 'Titolo' }
+    ];
+
+    function apriMenuNote(ancora) {
+      apriMenuGenerico(ancora, [
+        { testo: 'Seleziona', onClick: () => attivaSelezioneNote() },
+        { testo: 'Vedi', onClick: () => apriMenuVista(ancora) },
+        { testo: 'Ordina', onClick: () => apriMenuOrdina(ancora) },
+        { testo: 'Crea cartella', onClick: () => apriFormCartella({ parentId: cartellaCorrente }) },
+        { testo: 'Gestisci cartelle', onClick: apriGestisciCartelle },
+        { testo: 'Blocca preferiti in alto', attivo: prefNote.preferitiInAlto, onClick: () => impostaPrefNote({ preferitiInAlto: !prefNote.preferitiInAlto }) }
+      ]);
+    }
+
+    function apriMenuVista(ancora) {
+      apriMenuGenerico(ancora, VISTE.map(v => ({
+        testo: v.nome, attivo: prefNote.vista === v.id, onClick: () => impostaPrefNote({ vista: v.id })
+      })));
+    }
+
+    function apriMenuOrdina(ancora) {
+      const o = prefNote.ordinamento;
+      apriMenuGenerico(ancora, [
+        ...ORDINAMENTI.map(v => ({ testo: v.nome, attivo: o.campo === v.id, onClick: () => impostaPrefNote({ ordinamento: { ...o, campo: v.id } }) })),
+        { separatore: true },
+        { testo: o.campo === 'titolo' ? 'A → Z' : 'Dal più vecchio', attivo: o.dir === 'asc', onClick: () => impostaPrefNote({ ordinamento: { ...o, dir: 'asc' } }) },
+        { testo: o.campo === 'titolo' ? 'Z → A' : 'Dal più recente', attivo: o.dir === 'desc', onClick: () => impostaPrefNote({ ordinamento: { ...o, dir: 'desc' } }) }
+      ]);
+    }
+
+    function impostaPrefNote(modifiche) {
+      Object.assign(prefNote, modifiche);
+      salvaPrefNote();
+      renderNote();
+    }
+
+    // ----- Ricerca -----
+    function apriRicerca() {
+      ricercaAttiva = true;
+      document.getElementById('noteSearch').hidden = false;
+      const input = document.getElementById('noteSearchInput');
+      input.value = ricercaNote;
+      input.focus();
+    }
+
+    function chiudiRicerca(ridisegna = true) {
+      if (!ricercaAttiva) return;
+      ricercaAttiva = false;
+      ricercaNote = '';
+      document.getElementById('noteSearch').hidden = true;
+      if (ridisegna && paginaCorrente === 'note') renderNote();
+    }
+
+    function onRicerca(valore) {
+      ricercaNote = valore;
+      renderNote();
+    }
+
+    // Minuscole e senza accenti, carattere per carattere (così gli indici restano allineati al testo originale)
+    function normalizzaPezzi(testo) {
+      return [...testo].map(ch => ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('it'));
+    }
+    const normalizza = testo => normalizzaPezzi(testo).join('');
+
+    // Evidenzia la parola cercata ignorando maiuscole e accenti
+    function evidenzia(testo, q) {
+      const pezzi = normalizzaPezzi(testo);
+      const caratteri = [...testo];
+      const norm = pezzi.join('');
+      const nq = normalizza(q);
+      if (!nq) return escapeHtml(testo);
+      // Mappa indice normalizzato → indice del carattere originale
+      const mappa = [];
+      pezzi.forEach((p, i) => { for (let k = 0; k < p.length; k++) mappa.push(i); });
+      let out = '', da = 0, pos = norm.indexOf(nq);
+      while (pos !== -1) {
+        const inizio = mappa[pos], fine = mappa[pos + nq.length - 1] + 1;
+        out += escapeHtml(caratteri.slice(da, inizio).join('')) + '<mark>' + escapeHtml(caratteri.slice(inizio, fine).join('')) + '</mark>';
+        da = fine;
+        pos = norm.indexOf(nq, pos + nq.length);
+      }
+      return out + escapeHtml(caratteri.slice(da).join(''));
+    }
+
+    function renderRisultatiRicerca(lista) {
+      const q = ricercaNote.trim();
+      const nq = normalizza(q);
+      const trovate = ordinaNote(note.filter(n => normalizza((n.titolo || '') + '\n' + testoNota(n)).includes(nq)));
+      if (!trovate.length) { lista.innerHTML = '<p class="empty">Nessuna nota trovata.</p>'; return; }
+      lista.innerHTML = `<div class="note-gruppo">${trovate.length} ${trovate.length === 1 ? 'risultato' : 'risultati'}</div>` +
+        trovate.map(n => {
+          const riga = (n.righe || []).find(r => normalizza(r.testo).includes(nq));
+          return `
+            <div class="note-item note-row" data-id="${n.id}">
+              <div class="note-row-card" ${stileNota(n)}>
+                <div class="note-row-testo">
+                  <div class="note-row-top"><span class="note-titolo">${evidenzia(titoloVisibile(n), q)}</span></div>
+                  <div class="note-path">${escapeHtml(n.cartellaId != null ? percorsoCartella(n.cartellaId) : 'Note')}</div>
+                  ${riga ? `<div class="note-row-prev">${evidenzia(riga.testo, q)}</div>` : ''}
+                </div>
+                <span class="note-data">${dataBreve(n.modificataIl)}</span>
+              </div>
+            </div>`;
+        }).join('');
+      collegaEventiNote(lista);
+    }
+
+    // ----- Editor della nota -----
+    function nuovaNota() {
+      const ora = Date.now();
+      const n = {
+        id: nuovoId(), titolo: '', righe: [nuovaRigaNota()],
+        cartellaId: cartellaCorrente, colore: null, preferita: false, creataIl: ora, modificataIl: ora
+      };
+      note.push(n);
+      apriNota(n.id, true);
+    }
+
+    function apriNota(id, nuova = false) {
+      notaAperta = id;
+      mostraPagina('notaEdit');
+      try { history.pushState({ nota: id }, ''); } catch (e) {}
+      setTimeout(() => {
+        if (nuova) document.getElementById('notaTitolo').focus();
+      }, 50);
+    }
+
+    // Uscendo dall'editor una nota rimasta vuota viene scartata (non finisce nel Cestino)
+    function chiudiNotaCorrente() {
+      const n = trovaNota(notaAperta);
+      if (n && notaVuota(n)) {
+        note = note.filter(x => x.id !== n.id);
+        salvaNote();
+      }
+      notaAperta = null;
+    }
+
+    function tornaDaEditor() {
+      let indietro = false;
+      try { indietro = !!(history.state && history.state.nota); } catch (e) {}
+      if (indietro) history.back();
+      else mostraPagina('note');
+    }
+
+    function renderEditor() {
+      const n = trovaNota(notaAperta);
+      if (!n) { mostraPagina('note'); return; }
+      document.getElementById('titoloPagina').textContent = n.cartellaId != null ? percorsoCartella(n.cartellaId) : 'Note';
+      document.getElementById('notaTitolo').value = n.titolo || '';
+      const c = coloreNota(n);
+      const ed = document.getElementById('editorNota');
+      ed.style.setProperty('--nc', c || 'var(--surface)');
+      ed.style.setProperty('--nt', c ? '#232323' : 'var(--text)');
+      ed.classList.toggle('colorata', !!c);
+      aggiornaMetaEditor(n);
+      renderRigheNota();
+    }
+
+    function aggiornaMetaEditor(n) {
+      document.getElementById('notaMeta').textContent =
+        (n.preferita ? '★ Preferita · ' : '') + 'Modificata ' + dataBreve(n.modificataIl);
+    }
+
+    function adattaAltezza(el) {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+
+    function renderRigheNota(focusIndex = null, caret = 0) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      if (!n.righe || !n.righe.length) n.righe = [nuovaRigaNota()];
+      const box = document.getElementById('notaRighe');
+      box.innerHTML = n.righe.map((r, i) => `
+        <div class="riga-nota ${r.check != null ? 'lista' : ''} ${r.check ? 'done' : ''}">
+          ${r.check != null ? `<input type="checkbox" ${r.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaRigaNota(${i}, this.checked)" />` : ''}
+          <textarea rows="1" class="riga-testo" data-i="${i}" spellcheck="true"
+            placeholder="${i === 0 && n.righe.length === 1 ? 'Scrivi qui...' : ''}"
+            oninput="scriviRigaNota(${i}, this)" onkeydown="tastoRigaNota(event, ${i})"
+            onfocus="rigaAttiva = ${i}" onpaste="incollaRigheNota(event, ${i})">${escapeHtml(r.testo)}</textarea>
+        </div>`).join('');
+      box.querySelectorAll('.riga-testo').forEach(adattaAltezza);
+      if (focusIndex !== null) focusRigaNota(focusIndex, caret);
+    }
+
+    function focusRigaNota(i, caret) {
+      const el = document.querySelector(`#notaRighe .riga-testo[data-i="${i}"]`);
+      if (!el) return;
+      el.focus();
+      const pos = caret === 'fine' ? el.value.length : caret;
+      el.setSelectionRange(pos, pos);
+      rigaAttiva = i;
+    }
+
+    function scriviTitoloNota(valore) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      n.titolo = valore;
+      tocca(n);
+    }
+
+    function scriviRigaNota(i, el) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      n.righe[i].testo = el.value;
+      adattaAltezza(el);
+      tocca(n);
+    }
+
+    function spuntaRigaNota(i, valore) {
+      const n = trovaNota(notaAperta);
+      n.righe[i].check = valore;
+      tocca(n);
+      document.querySelectorAll('#notaRighe .riga-nota')[i].classList.toggle('done', valore);
+    }
+
+    function tastoRigaNota(e, i) {
+      const n = trovaNota(notaAperta);
+      const el = e.target;
+      const inizio = el.selectionStart, fine = el.selectionEnd;
+      const riga = n.righe[i];
+
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        // Invio su una voce di checklist vuota: torna testo normale
+        if (riga.check != null && !el.value) { riga.check = null; tocca(n); renderRigheNota(i, 0); return; }
+        const prima = el.value.slice(0, inizio), dopo = el.value.slice(fine);
+        riga.testo = prima;
+        n.righe.splice(i + 1, 0, nuovaRigaNota(dopo, riga.check != null ? false : null));
+        tocca(n);
+        renderRigheNota(i + 1, 0);
+      } else if (e.key === 'Backspace' && inizio === 0 && fine === 0) {
+        if (riga.check != null) { e.preventDefault(); riga.check = null; tocca(n); renderRigheNota(i, 0); return; }
+        if (i === 0) return;
+        e.preventDefault();
+        const pos = n.righe[i - 1].testo.length;
+        n.righe[i - 1].testo += riga.testo;
+        n.righe.splice(i, 1);
+        tocca(n);
+        renderRigheNota(i - 1, pos);
+      } else if (e.key === 'ArrowUp' && inizio === 0 && i > 0) {
+        e.preventDefault();
+        focusRigaNota(i - 1, 'fine');
+      } else if (e.key === 'ArrowDown' && fine === el.value.length && i < n.righe.length - 1) {
+        e.preventDefault();
+        focusRigaNota(i + 1, 0);
+      }
+    }
+
+    function incollaRigheNota(e, i) {
+      const testo = (e.clipboardData || window.clipboardData).getData('text');
+      if (!testo || !/[\r\n]/.test(testo)) return;
+      e.preventDefault();
+      const n = trovaNota(notaAperta);
+      const el = e.target;
+      const prima = el.value.slice(0, el.selectionStart), dopo = el.value.slice(el.selectionEnd);
+      const righe = testo.replace(/\r/g, '').split('\n');
+      const ultimo = righe.length - 1;
+      const check = n.righe[i].check != null ? false : null;
+      n.righe[i].testo = prima + righe[0];
+      const nuove = righe.slice(1).map((t, k) => nuovaRigaNota(k === ultimo - 1 ? t + dopo : t, check));
+      n.righe.splice(i + 1, 0, ...nuove);
+      tocca(n);
+      renderRigheNota(i + ultimo, righe[ultimo].length);
+    }
+
+    // Trasforma la riga col cursore in voce di checklist (o di nuovo in testo)
+    function toggleChecklistRiga() {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      const i = Math.min(rigaAttiva, n.righe.length - 1);
+      const el = document.querySelector(`#notaRighe .riga-testo[data-i="${i}"]`);
+      const caret = el ? el.selectionStart : 0;
+      n.righe[i].check = n.righe[i].check == null ? false : null;
+      tocca(n);
+      renderRigheNota(i, caret);
+    }
+
+    function focusFineNota(e) {
+      if (e.target.id !== 'notaRighe') return;
+      const n = trovaNota(notaAperta);
+      if (n) focusRigaNota(n.righe.length - 1, 'fine');
+    }
+
+    function testoCondivisoNota(n) {
+      const righe = (n.righe || []).map(r => r.check != null ? `${r.check ? '☑' : '☐'} ${r.testo}` : r.testo);
+      return [n.titolo && n.titolo.trim(), ...righe].filter(x => x != null).join('\n').trim();
+    }
+
+    function apriMenuEditor(ancora) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      apriMenuGenerico(ancora, [
+        { testo: 'Sposta in cartella', onClick: () => scegliCartella('Sposta in', 'Note (nessuna cartella)', [], dest => {
+          n.cartellaId = dest;
+          salvaNote();
+          renderEditor();
+          renderDrawerCartelle();
+          mostraToast('Nota spostata in ' + (dest != null ? percorsoCartella(dest) : 'Note'));
+        }) },
+        { testo: 'Colore nota', onClick: () => scegliColore('Colore nota', COLORI_NOTA, n.colore, colore => {
+          n.colore = colore;
+          salvaNote();
+          renderEditor();
+        }) },
+        { testo: n.preferita ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', onClick: () => {
+          n.preferita = !n.preferita;
+          salvaNote();
+          aggiornaMetaEditor(n);
+        } },
+        { testo: 'Copia testo', onClick: async () => {
+          const ok = await copiaNegliAppunti(testoCondivisoNota(n));
+          mostraToast(ok ? 'Nota copiata negli appunti' : 'Impossibile copiare negli appunti');
+        } },
+        { testo: 'Elimina', danger: true, onClick: () => {
+          const id = n.id;
+          tornaDaEditor();
+          setTimeout(() => { if (trovaNota(id)) eliminaNote([id]); }, 0);
+        } }
+      ]);
+    }
+
+    // ----- Pagina "Gestisci cartelle" -----
+    function renderGestisci() {
+      const nodo = (c, livello) => {
+        const sel = selezioneCartelle && selezioneCartelle.has(c.id);
+        return `
+          <div class="tree-node" data-id="${c.id}" data-tipo="cartella">
+            <div class="tree-row ${sel ? 'selected' : ''}" style="padding-left:${14 + Math.min(livello, 8) * 18}px" onclick="onTapRigaCartella(event, ${c.id})">
+              ${selezioneCartelle ? `<span class="tree-check ${sel ? 'on' : ''}">${sel ? '✓' : ''}</span>` : ''}
+              <span class="tree-ico" style="color:${coloreCartella(c) || 'inherit'}">${ICONA_CARTELLA}</span>
+              <span class="tree-nome">${escapeHtml(c.nome)}</span>
+              <span class="tree-count">${contaNoteCartella(c.id)}</span>
+              ${selezioneCartelle ? '' : `<span class="tree-handle" aria-label="Trascina per riordinare" onpointerdown="iniziaTrascinaCartella(event)">${ICONA_MANIGLIA}</span>`}
+            </div>
+            <div class="tree-children">${figlieDi(c.id).map(f => nodo(f, livello + 1)).join('')}</div>
+          </div>`;
+      };
+      document.getElementById('gestisciCartelle').innerHTML = `
+        <div class="tree-root" onclick="gestisciChiuso = !gestisciChiuso; renderGestisci()">
+          <span class="tree-ico">${ICONA_CARTELLA}</span>
+          <span class="tree-nome">Cartelle</span>
+          <span class="tree-count">${contaRadice()}</span>
+          <span class="tree-chevron ${gestisciChiuso ? '' : 'open'}">${ICONA_CHEVRON}</span>
+        </div>
+        <div class="tree-children" id="treeCartelle">${gestisciChiuso ? '' : figlieDi(null).map(c => nodo(c, 1)).join('')}</div>
+        <button class="tree-add" onclick="apriFormCartella()"><span class="tree-add-plus">+</span>Crea cartella</button>`;
+      document.getElementById('btnSelCartelle').textContent = selezioneCartelle ? 'Annulla' : 'Seleziona';
+      document.getElementById('titoloPagina').textContent = selezioneCartelle ? `${selezioneCartelle.size} selezionate` : 'Gestisci cartelle';
+      aggiornaBarreSelezione();
+    }
+
+    function onTapRigaCartella(e, id) {
+      // Ignora il "clic" generato alla fine del trascinamento della stessa cartella
+      if (e.target.closest('.tree-handle') || (ultimoIdTrascinato === id && Date.now() - ultimoTrascinamento < 400)) return;
+      if (selezioneCartelle) {
+        if (selezioneCartelle.has(id)) selezioneCartelle.delete(id); else selezioneCartelle.add(id);
+        renderGestisci();
+        return;
+      }
+      const riga = e.currentTarget;
+      apriMenuGenerico(riga.querySelector('.tree-count') || riga, vociMenuCartella(id));
+    }
+
+    function iniziaTrascinaCartella(e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      avviaTrascinamento(e.target.closest('.tree-node'), e.clientY);
+    }
+
+    function toggleSelezioneCartelle() {
+      selezioneCartelle = selezioneCartelle ? null : new Set();
+      renderGestisci();
+    }
+
+    function azioneSelezioneCartelle(tipo) {
+      const ids = selezioneCartelle ? [...selezioneCartelle] : [];
+      if (!ids.length) { mostraToast('Nessuna cartella selezionata'); return; }
+      const fine = () => { selezioneCartelle = null; };
+      if (tipo === 'sposta') spostaCartelle(ids, fine);
+      if (tipo === 'colore') { cambiaColoreCartelle(ids); fine(); }
+      if (tipo === 'elimina') eliminaCartelle(ids, fine);
+    }
+
+    // ----- Cestino: note e cartelle -----
+    function ripristinaNota(voce) {
+      const { tipo, eliminatoIl, posizione, ...n } = voce;
+      if (n.cartellaId != null && !trovaCartella(n.cartellaId)) {
+        n.cartellaId = null;
+        mostraToast('La cartella originale non esiste più: nota ripristinata in Note');
+      }
+      note.push(n);
+      salvaNote();
+    }
+
+    function ripristinaCartella(voce) {
+      const radice = { ...voce.cartella };
+      if (radice.parentId != null && !trovaCartella(radice.parentId)) {
+        radice.parentId = null;
+        mostraToast('La cartella che la conteneva non esiste più: ripristinata al primo livello');
+      }
+      radice.nome = nomeUnico(radice.nome, radice.parentId ?? null);
+      cartelle.splice(Math.min(voce.posizione ?? cartelle.length, cartelle.length), 0, radice);
+      cartelle.push(...voce.sottocartelle.map(c => ({ ...c })));
+      note.push(...voce.note.map(n => ({ ...n })));
+      salvaCartelle();
+      salvaNote();
+    }
+
+    function titoloCestino(c) {
+      return c.tipo === 'nota' ? titoloVisibile(c) : c.titolo;
+    }
+
     // ===================== CESTINO =====================
     function aggiornaBadgeCestino() {
       document.getElementById('badgeCestino').textContent = cestino.length || '';
@@ -2075,6 +3571,15 @@
     function ripristina(id) {
       const i = cestino.findIndex(c => c.id === id);
       if (i === -1) return;
+      const voce = cestino[i];
+      if (voce.tipo === 'nota' || voce.tipo === 'cartella') {
+        cestino.splice(i, 1);
+        if (voce.tipo === 'nota') ripristinaNota(voce); else ripristinaCartella(voce);
+        salvaCestino();
+        renderTutteLeCartelle();
+        renderCestino();
+        return;
+      }
       const [{ posizione, eliminatoIl, tipo = 'contatore', ...elemento }] = cestino.splice(i, 1);
       const lista = LISTE[tipo].get();
       // Torna nella posizione originale (o in fondo se la lista ora è più corta)
@@ -2088,7 +3593,7 @@
     function eliminaDefinitivo(id) {
       const el = cestino.find(c => c.id === id);
       if (!el) return;
-      conferma('Elimina definitivamente', `"${escapeHtml(el.titolo)}" verrà eliminato per sempre. L'operazione non si può annullare.`, 'Elimina', () => {
+      conferma('Elimina definitivamente', `"${escapeHtml(titoloCestino(el))}"${el.tipo === 'cartella' ? ' e tutto il suo contenuto' : ''} verrà eliminato per sempre. L'operazione non si può annullare.`, 'Elimina', () => {
         cestino = cestino.filter(c => c.id !== id);
         salvaCestino();
         renderCestino();
@@ -2109,6 +3614,14 @@
     }
 
     function dettagliCestino(c) {
+      if (c.tipo === 'nota') {
+        const testo = testoNota(c).replace(/\s*\n\s*/g, ' · ').slice(0, 80);
+        return 'Nota' + (testo ? ` · ${escapeHtml(testo)}` : '');
+      }
+      if (c.tipo === 'cartella') {
+        const s = c.sottocartelle.length, n = c.note.length;
+        return `Cartella · ${s} ${s === 1 ? 'sottocartella' : 'sottocartelle'} · ${n} ${n === 1 ? 'nota' : 'note'}`;
+      }
       if (c.tipo === 'obiettivo') {
         return `Obiettivo · ${c.percentuale || 0}%` + (c.descrizione ? ` · ${escapeHtml(c.descrizione)}` : '');
       }
@@ -2132,7 +3645,7 @@
       list.innerHTML = cestino.map(c => `
         <div class="card trash-item">
           <div class="card-info">
-            <span class="card-title">${escapeHtml(c.titolo)}</span>
+            <span class="card-title">${escapeHtml(titoloCestino(c))}</span>
             <span class="trash-meta">${dettagliCestino(c)}</span>
             <span class="trash-meta">Eliminato il ${formattaData(c.eliminatoIl)}</span>
           </div>
@@ -2158,6 +3671,9 @@
       cestino = leggi(TRASH_KEY, []);
       spesaDati = caricaTabSpesa();
       spesa = tabAttiva().righe;
+      note = leggi(NOTE_KEY, []);
+      cartelle = leggi(CARTELLE_KEY, []);
+      prefNote = { ...PREF_NOTE_DEFAULT, ...leggi(PREF_NOTE_KEY, {}) };
 
       aggiornaBadgeCestino();
       renderListe();

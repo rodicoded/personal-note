@@ -1,6 +1,6 @@
 # Personal Note
 
-App personale per tenere sotto controllo i piccoli numeri e le liste di tutti i giorni: contatori, obiettivi e lista della spesa, in un'unica pagina. È una Progressive Web App: funziona offline, si installa sulla schermata Home del telefono e salva tutto sul dispositivo. Niente server, niente account, niente dipendenze.
+App personale per tenere sotto controllo i piccoli numeri e le liste di tutti i giorni: contatori, note in cartelle, obiettivi e lista della spesa, in un'unica pagina. È una Progressive Web App: funziona offline, si installa sulla schermata Home del telefono e salva tutto sul dispositivo. Niente server, niente account, nessuna dipendenza per l'app (Node serve solo per i test).
 
 ## Sezioni
 
@@ -13,6 +13,17 @@ Il menu ☰ in alto a sinistra (si chiude anche con uno swipe verso sinistra) po
 - **⋮** apre le azioni: *Modifica*, *Sposta*, *Elimina*.
 - **Formule** (popup → *Avanzate* → *Inserisci formula*): calcoli in stile Excel sul valore, il cui risultato compare sotto il numero della carta. Si possono usare `Valore`, numeri, `+ - * / ^` e parentesi, es. `=Valore*3`, `=Valore^2`, `=Valore^(1/2)`.
 
+### Note
+- Note libere organizzate in **cartelle e sottocartelle** (livelli illimitati), con un colore per cartella.
+- Nel menu, la voce **Note** apre la pagina principale; la freccetta mostra l'albero delle cartelle (ogni livello si apre e chiude) e **Gestisci cartelle**.
+- Nella pagina: riquadri delle cartelle con il numero di note, poi le note raggruppate per data (Oggi, Ieri, mese). Il titolo grande diventa una barra compatta scorrendo.
+- **✎** in basso a destra crea una nota nella cartella aperta; una nota lasciata vuota viene scartata.
+- **Editor**: titolo, testo su più righe, pulsante **Checklist** per trasformare una riga in voce spuntabile. Dal menu ⋮: sposta in cartella, colore, preferita, copia testo, elimina.
+- **Pressione prolungata** su una cartella: crea sottocartella, rinomina, elimina, cambia colore. Su una nota: selezione multipla (sposta, colore, preferita, elimina).
+- **⋮ della pagina**: Seleziona, Vedi (griglia grande/piccola, elenco, elenco semplice), Ordina (data di modifica, di creazione, titolo), Crea cartella, Gestisci cartelle, Blocca preferiti in alto.
+- **Cerca** (lente): cerca in titoli e testo di tutte le note ignorando maiuscole e accenti, e mostra in che cartella si trova ogni risultato.
+- **Gestisci cartelle**: albero completo, riordino trascinando la maniglia ⌃⌄, *Seleziona* per spostare, colorare o eliminare più cartelle insieme. Una cartella non può essere spostata dentro sé stessa.
+
 ### Obiettivi
 - Carte con un indicatore circolare della percentuale di completamento.
 - Toccando una carta si apre il dettaglio: titolo modificabile, descrizione, uno slider per la percentuale e uno spazio libero per le note.
@@ -24,7 +35,7 @@ Il menu ☰ in alto a sinistra (si chiude anche con uno swipe verso sinistra) po
 - **Condividi** copia negli appunti solo le voci spuntate (della tab corrente o di tutte), pronte da incollare in un'app di messaggi.
 
 ### Cestino
-Contatori e obiettivi eliminati finiscono qui: si possono **ripristinare** nella posizione originale o eliminare definitivamente.
+Contatori, obiettivi, note e cartelle eliminati finiscono qui: si possono **ripristinare** o eliminare definitivamente. Una cartella si ripristina con tutte le sottocartelle e le note; se la cartella che conteneva un elemento non esiste più, l'elemento torna al primo livello.
 
 ### Impostazioni
 Tema chiaro, scuro o automatico (segue il sistema) e colore principale dell'app.
@@ -39,7 +50,9 @@ personal-note/
 ├── index.html      # Interfaccia, stile e logica dell'app (tutto in un file)
 ├── manifest.json   # Manifest PWA (nome, colori, icona)
 ├── sw.js           # Service worker: cache dei file per l'uso offline
-└── icone/          # Icona dell'app: icona.svg (sorgente) e PNG per Android/iOS
+├── icone/          # Icona dell'app: icona.svg (sorgente) e PNG per Android/iOS
+├── tests/          # Test automatici (Playwright) e server statico per eseguirli
+└── package.json    # Solo per i test: l'app non ha dipendenze
 ```
 
 Per cambiare l'icona modifica `icone/icona.svg` e rigenera i PNG alle stesse dimensioni (192, 512, 512 maskable a sfondo pieno, 180 per iOS).
@@ -54,6 +67,23 @@ python -m http.server 8000
 
 Poi apri <http://localhost:8000>.
 
+## Test automatici
+
+Servono [Node.js](https://nodejs.org). La prima volta:
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+Poi, a ogni modifica:
+
+```bash
+npm test
+```
+
+I test aprono l'app in un telefono emulato e provano contatori, formule, obiettivi, note e cartelle, lista della spesa, cestino, tema e la migrazione dei dati.
+
 ## Installazione sul telefono
 
 1. Pubblica la cartella su un hosting statico con HTTPS (es. GitHub Pages, Netlify, Vercel).
@@ -63,32 +93,38 @@ Poi apri <http://localhost:8000>.
 
 ## Dati
 
-Tutto è salvato nel `localStorage` del browser, quindi:
+I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, archivio `dati`), quindi:
 
-- i dati restano **solo su quel dispositivo e quel browser** (nessuna sincronizzazione);
+- restano **solo su quel dispositivo e quel browser** (nessuna sincronizzazione, per ora);
 - cancellare i dati del sito **cancella anche il contenuto dell'app**;
-- se lo storage non è disponibile (es. navigazione privata) l'app funziona lo stesso, ma non conserva nulla alla chiusura.
+- se IndexedDB non è disponibile l'app usa `localStorage`; se manca anche quello funziona solo finché resta aperta.
 
 | Chiave | Contenuto |
 | --- | --- |
-| `app_contatori_data_v2` | Contatori |
-| `app_contatori_obiettivi` | Obiettivi |
-| `app_contatori_spesa_tabs` | Tab e righe della lista della spesa |
-| `app_contatori_cestino` | Elementi nel cestino |
-| `app_contatori_tema` | Tema e colore scelti |
+| `contatori` | Contatori |
+| `obiettivi` | Obiettivi |
+| `note` | Note |
+| `cartelle` | Cartelle (l'ordine nell'elenco è l'ordine di visualizzazione) |
+| `preferenzeNote` | Vista, ordinamento, preferiti in alto, cartelle aperte nel menu |
+| `spesa` | Tab e righe della lista della spesa |
+| `cestino` | Elementi nel cestino |
+| `__meta` | Versione dei dati e data della migrazione |
 
-> I nomi delle chiavi non vanno cambiati: chi usa già l'app perderebbe i propri dati.
+Il tema resta in `localStorage` (chiave `app_contatori_tema`) perché va letto subito all'apertura, prima di disegnare la pagina.
+
+**Migrazione dalla versione precedente**: al primo avvio l'app copia i vecchi dati da `localStorage` (chiavi `app_contatori_*`) in IndexedDB, controlla che la copia sia identica e solo allora la segna come fatta. I vecchi dati in `localStorage` non vengono cancellati e restano come riserva.
 
 ## Pubblicare un aggiornamento
 
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v1.9'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.0'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
 
 ## Limitazioni note
 
-- Nessuna funzione di esportazione/backup dei dati.
+- Nessuna funzione di esportazione/backup dei dati (prevista insieme alla sincronizzazione tra dispositivi).
+- Le note condivise e l'importazione di PDF non sono disponibili.
