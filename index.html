@@ -913,6 +913,67 @@
     }
     .tree-add-plus { width: 22px; text-align: center; color: #34a853; font-size: 1.6rem; font-weight: 300; line-height: 1; }
 
+    /* ===== Workout e Week ===== */
+    #page-workout, #page-week { padding-bottom: 40px; }
+    .wo-giorni, .wk-giorni { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .wo-day, .wk-day {
+      background: var(--surface); border-radius: 12px; box-shadow: var(--shadow);
+      padding: 10px 14px 12px; border-left: 4px solid transparent;
+    }
+    .wo-day.oggi, .wk-day.oggi { border-left-color: var(--primary); }
+    .day-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .day-badge {
+      font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--on-primary); background: var(--primary); border-radius: 8px; padding: 2px 7px;
+    }
+    .wo-testo, .wo-note {
+      width: 100%; min-height: 3.2em; resize: none; overflow: hidden;
+      border: none; outline: none; background: transparent; color: var(--text);
+      font: inherit; font-size: 0.9rem; line-height: 1.55; padding: 0;
+      user-select: text; -webkit-user-select: text;
+    }
+    .wo-note { min-height: 6em; }
+    .wo-testo::placeholder, .wo-note::placeholder { color: var(--text-muted); opacity: 0.7; }
+    /* Vista griglia tipo calendario: riquadri piccoli a due colonne, testo che scorre dentro */
+    .vista-griglia .wo-giorni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .vista-griglia .wo-day { padding: 8px 10px; border-left-width: 0; border-top: 4px solid transparent; }
+    .vista-griglia .wo-day.oggi { border-top-color: var(--primary); }
+    .vista-griglia .wo-day:last-child { grid-column: 1 / -1; }
+    .vista-griglia .day-head { font-size: 0.8rem; margin-bottom: 4px; }
+    .vista-griglia .day-badge { font-size: 0.58rem; padding: 1px 5px; }
+    .vista-griglia .wo-testo { height: 92px !important; min-height: 0; overflow-y: auto; font-size: 0.76rem; line-height: 1.4; }
+    .blocco-note h3 { margin-bottom: 8px; }
+
+    /* Checklist della Week */
+    .wk-list { min-height: 6px; display: flex; flex-direction: column; }
+    .wk-item {
+      position: relative; display: flex; align-items: center; gap: 8px; min-height: 38px;
+      background: var(--surface); border-radius: 8px;
+    }
+    .wk-item + .wk-item { border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent); }
+    .wk-item input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
+    .wk-testo {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text);
+      font: inherit; font-size: 0.9rem; padding: 6px 0;
+      user-select: text; -webkit-user-select: text;
+    }
+    .wk-item.done .wk-testo { text-decoration: line-through; opacity: 0.5; }
+    .wk-handle {
+      width: 32px; height: 34px; margin-right: -6px; flex-shrink: 0;
+      border: none; border-radius: 8px; background: transparent; color: var(--text-muted);
+      display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none;
+    }
+    .wk-handle:active { background: var(--surface-2); }
+    .wk-item.dragging {
+      z-index: 20; box-shadow: var(--shadow-pop); outline: 2px solid var(--primary);
+      border-top-color: transparent; transition: none;
+    }
+    .wk-item.dragging + .wk-item { border-top-color: transparent; }
+    .wk-add {
+      align-self: flex-start; margin-top: 4px; padding: 6px 2px; border: none; background: transparent;
+      color: var(--primary); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+
     /* ===== Pagina cestino ===== */
     .trash-bar {
       width: 100%; max-width: 400px; display: flex; align-items: center; justify-content: space-between;
@@ -943,6 +1004,7 @@
       <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
     </button>
     <button class="btn-testo top-right" id="btnSelCartelle" hidden onclick="toggleSelezioneCartelle()">Seleziona</button>
+    <button class="top-icon top-right" id="btnVistaWorkout" hidden aria-label="Vista griglia" onclick="toggleVistaWorkout()"></button>
     <button class="btn-condividi" id="btnCondividi" hidden onclick="apriMenuCondividi(this)">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
       Condividi
@@ -974,6 +1036,14 @@
     <button class="drawer-item" data-page="obiettivi" onclick="mostraPagina('obiettivi')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
       Obiettivi
+    </button>
+    <button class="drawer-item" data-page="workout" onclick="mostraPagina('workout')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
+      Workout
+    </button>
+    <button class="drawer-item" data-page="week" onclick="mostraPagina('week')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14l2 2 4-4"/></svg>
+      Week
     </button>
     <button class="drawer-item" data-page="spesa" onclick="mostraPagina('spesa')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
@@ -1033,6 +1103,24 @@
   <!-- Pagina: Gestisci cartelle -->
   <main class="page" id="page-cartelle">
     <section class="section tree-card" id="gestisciCartelle"></section>
+  </main>
+
+  <!-- Pagina: Workout -->
+  <main class="page" id="page-workout">
+    <div class="wo-giorni" id="workoutGiorni"></div>
+    <section class="section blocco-note">
+      <h3>Note</h3>
+      <textarea class="wo-note" id="workoutNote" placeholder="Scrivi qui le tue note..." oninput="scriviNoteWorkout(this)"></textarea>
+    </section>
+  </main>
+
+  <!-- Pagina: Week -->
+  <main class="page" id="page-week">
+    <div class="wk-giorni" id="weekGiorni"></div>
+    <section class="section blocco-note">
+      <h3>To Do</h3>
+      <div id="weekTodo"></div>
+    </section>
   </main>
 
   <!-- Pagina: Obiettivi -->
@@ -1213,7 +1301,9 @@
       spesa: 'Lista della Spesa',
       cestino: 'Cestino',
       impostazioni: 'Impostazioni',
-      cartelle: 'Gestisci cartelle'
+      cartelle: 'Gestisci cartelle',
+      workout: 'Workout',
+      week: 'Week'
     };
     const ICONA_MENU = '☰';
     const ICONA_INDIETRO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
@@ -1271,6 +1361,7 @@
       document.getElementById('topNoteActions').hidden = nome !== 'note';
       document.getElementById('btnNotaMenu').hidden = nome !== 'notaEdit';
       document.getElementById('btnSelCartelle').hidden = nome !== 'cartelle';
+      document.getElementById('btnVistaWorkout').hidden = nome !== 'workout';
       const topbar = document.querySelector('.topbar');
       topbar.classList.toggle('topbar-dettaglio', dettaglio);
       topbar.classList.toggle('topbar-note', nome === 'note');
@@ -1290,6 +1381,8 @@
       if (nome === 'obiettivi') renderObiettivi();
       if (nome === 'cestino') renderCestino();
       if (nome === 'spesa') renderSpesa();
+      if (nome === 'workout') renderWorkout();
+      if (nome === 'week') renderWeek();
       aggiornaBarreSelezione();
       renderDrawerCartelle();
       chiudiMenu();
@@ -1390,7 +1483,9 @@
         spesa: 'app_contatori_spesa_tabs',
         note: 'pn_note',
         cartelle: 'pn_cartelle',
-        preferenzeNote: 'pn_preferenze_note'
+        preferenzeNote: 'pn_preferenze_note',
+        workout: 'pn_workout',
+        week: 'pn_week'
       };
       const chiaveLS = k => CHIAVI_LS[k] || 'pn_' + k;
 
@@ -3271,9 +3366,8 @@
       notaAperta = id;
       mostraPagina('notaEdit');
       try { history.pushState({ nota: id }, ''); } catch (e) {}
-      setTimeout(() => {
-        if (nuova) document.getElementById('notaTitolo').focus();
-      }, 50);
+      // Subito, non in ritardo: altrimenti potrebbe riportare il cursore nel titolo mentre si scrive già il testo
+      if (nuova) document.getElementById('notaTitolo').focus();
     }
 
     // Uscendo dall'editor una nota rimasta vuota viene scartata (non finisce nel Cestino)
@@ -3563,6 +3657,324 @@
       return c.tipo === 'nota' ? titoloVisibile(c) : c.titolo;
     }
 
+    // ===================== WORKOUT E WEEK =====================
+    // Workout: per ogni giorno un testo libero con gli esercizi, vista a griglia (tipo calendario) o a taccuino, e note in fondo.
+    // Week: per ogni giorno una checklist, più una lista "To Do". Le voci si riordinano tenendo premuti i ⋮
+    //       (anche da un giorno all'altro); un tocco sui ⋮ apre il menu Elimina / Sposta.
+    const WORKOUT_KEY = 'workout';
+    const WEEK_KEY = 'week';
+    const GIORNI = [
+      { id: 'lun', nome: 'Lunedì' },
+      { id: 'mar', nome: 'Martedì' },
+      { id: 'mer', nome: 'Mercoledì' },
+      { id: 'gio', nome: 'Giovedì' },
+      { id: 'ven', nome: 'Venerdì' },
+      { id: 'sab', nome: 'Sabato' },
+      { id: 'dom', nome: 'Domenica' }
+    ];
+    const ICONA_GRIGLIA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+    const ICONA_TACCUINO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="5" rx="1.5"/><rect x="4" y="10" width="16" height="5" rx="1.5"/><rect x="4" y="17" width="16" height="4" rx="1.5"/></svg>';
+
+    let workout = null;
+    let week = null;
+
+    function datiWorkoutVuoti() {
+      return { vista: 'taccuino', giorni: Object.fromEntries(GIORNI.map(g => [g.id, ''])), note: '' };
+    }
+    function datiWeekVuoti() {
+      return { giorni: Object.fromEntries(GIORNI.map(g => [g.id, []])), todo: [] };
+    }
+    function caricaWorkoutWeek() {
+      const w = leggi(WORKOUT_KEY, null) || {};
+      const vuoto = datiWorkoutVuoti();
+      workout = { ...vuoto, ...w, giorni: { ...vuoto.giorni, ...(w.giorni || {}) } };
+      const k = leggi(WEEK_KEY, null) || {};
+      const vuotoK = datiWeekVuoti();
+      week = { ...vuotoK, ...k, giorni: { ...vuotoK.giorni, ...(k.giorni || {}) }, todo: k.todo || [] };
+    }
+    const salvaWorkout = () => scrivi(WORKOUT_KEY, workout);
+    const salvaWeek = () => scrivi(WEEK_KEY, week);
+
+    // Giorno di oggi nella settimana che inizia di lunedì
+    const idOggi = () => GIORNI[(new Date().getDay() + 6) % 7].id;
+
+    // ----- Workout -----
+    function renderWorkout() {
+      const oggi = idOggi();
+      const griglia = workout.vista === 'griglia';
+      const pagina = document.getElementById('page-workout');
+      pagina.classList.toggle('vista-griglia', griglia);
+      const btn = document.getElementById('btnVistaWorkout');
+      btn.innerHTML = griglia ? ICONA_TACCUINO : ICONA_GRIGLIA;
+      btn.setAttribute('aria-label', griglia ? 'Vista taccuino' : 'Vista griglia');
+      document.getElementById('workoutGiorni').innerHTML = GIORNI.map(g => `
+        <section class="wo-day ${g.id === oggi ? 'oggi' : ''}" data-g="${g.id}">
+          <div class="day-head"><span>${g.nome}</span>${g.id === oggi ? '<span class="day-badge">Oggi</span>' : ''}</div>
+          <textarea class="wo-testo" data-g="${g.id}" placeholder="Esercizi..." oninput="scriviWorkout('${g.id}', this)">${escapeHtml(workout.giorni[g.id] || '')}</textarea>
+        </section>`).join('');
+      const note = document.getElementById('workoutNote');
+      note.value = workout.note || '';
+      if (!griglia) document.querySelectorAll('#workoutGiorni .wo-testo').forEach(adattaAltezza);
+      adattaAltezza(note);
+    }
+
+    function scriviWorkout(giorno, el) {
+      workout.giorni[giorno] = el.value;
+      if (workout.vista !== 'griglia') adattaAltezza(el);
+      salvaWorkout();
+    }
+
+    function scriviNoteWorkout(el) {
+      workout.note = el.value;
+      adattaAltezza(el);
+      salvaWorkout();
+    }
+
+    function toggleVistaWorkout() {
+      workout.vista = workout.vista === 'griglia' ? 'taccuino' : 'griglia';
+      salvaWorkout();
+      renderWorkout();
+    }
+
+    // ----- Week: dati -----
+    // Restituisce { lista, indice, chiave } della voce (chiave = id del giorno o 'todo')
+    function trovaVoce(id) {
+      for (const g of GIORNI) {
+        const i = week.giorni[g.id].findIndex(v => v.id === id);
+        if (i !== -1) return { lista: week.giorni[g.id], indice: i, chiave: g.id };
+      }
+      const i = week.todo.findIndex(v => v.id === id);
+      return i !== -1 ? { lista: week.todo, indice: i, chiave: 'todo' } : null;
+    }
+    const listaWeek = chiave => chiave === 'todo' ? week.todo : week.giorni[chiave];
+
+    // ----- Week: disegno -----
+    function htmlVoce(v) {
+      return `
+        <div class="wk-item ${v.check ? 'done' : ''}" data-id="${v.id}">
+          <input type="checkbox" ${v.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaVoce(${v.id}, this.checked)" />
+          <input type="text" class="wk-testo" value="${escapeHtml(v.testo)}" placeholder="Scrivi..." autocomplete="off"
+                 oninput="scriviVoce(${v.id}, this.value)" onkeydown="tastoVoce(event, ${v.id})" />
+          <button class="wk-handle" data-id="${v.id}" aria-label="Opzioni (tieni premuto per spostare)">${ICONA_PUNTINI}</button>
+        </div>`;
+    }
+
+    function htmlListaWeek(chiave, scope) {
+      return `
+        <div class="wk-list" data-key="${chiave}" data-scope="${scope}">${listaWeek(chiave).map(htmlVoce).join('')}</div>
+        <button class="wk-add" onclick="aggiungiVoce('${chiave}')">+ Aggiungi</button>`;
+    }
+
+    function renderWeek(focusId = null, caret = 'fine') {
+      const oggi = idOggi();
+      document.getElementById('weekGiorni').innerHTML = GIORNI.map(g => `
+        <section class="wk-day ${g.id === oggi ? 'oggi' : ''}">
+          <div class="day-head"><span>${g.nome}</span>${g.id === oggi ? '<span class="day-badge">Oggi</span>' : ''}</div>
+          ${htmlListaWeek(g.id, 'settimana')}
+        </section>`).join('');
+      document.getElementById('weekTodo').innerHTML = htmlListaWeek('todo', 'todo');
+      if (focusId !== null) focusVoce(focusId, caret);
+    }
+
+    function focusVoce(id, caret = 'fine') {
+      const el = document.querySelector(`.wk-item[data-id="${id}"] .wk-testo`);
+      if (!el) return;
+      el.focus();
+      const pos = caret === 'fine' ? el.value.length : caret;
+      el.setSelectionRange(pos, pos);
+    }
+
+    // ----- Week: modifica delle voci -----
+    function aggiungiVoce(chiave) {
+      const v = { id: nuovoId(), testo: '', check: false };
+      listaWeek(chiave).push(v);
+      salvaWeek();
+      renderWeek(v.id);
+    }
+
+    function scriviVoce(id, testo) {
+      const t = trovaVoce(id);
+      if (!t) return;
+      t.lista[t.indice].testo = testo;
+      salvaWeek();
+    }
+
+    function spuntaVoce(id, valore) {
+      const t = trovaVoce(id);
+      if (!t) return;
+      t.lista[t.indice].check = valore;
+      salvaWeek();
+      const el = document.querySelector(`.wk-item[data-id="${id}"]`);
+      if (el) el.classList.toggle('done', valore);
+    }
+
+    function tastoVoce(e, id) {
+      const t = trovaVoce(id);
+      if (!t) return;
+      const input = e.target;
+      if (e.key === 'Enter') {
+        // Divide la voce nel punto del cursore e crea la successiva nello stesso giorno
+        e.preventDefault();
+        const prima = input.value.slice(0, input.selectionStart), dopo = input.value.slice(input.selectionEnd);
+        t.lista[t.indice].testo = prima;
+        const nuova = { id: nuovoId(), testo: dopo, check: false };
+        t.lista.splice(t.indice + 1, 0, nuova);
+        salvaWeek();
+        renderWeek(nuova.id, 0);
+      } else if (e.key === 'Backspace' && input.selectionStart === 0 && input.selectionEnd === 0 && !input.value) {
+        // Voce vuota: la elimina e torna alla precedente
+        e.preventDefault();
+        const precedente = t.lista[t.indice - 1];
+        t.lista.splice(t.indice, 1);
+        salvaWeek();
+        renderWeek(precedente ? precedente.id : null);
+      }
+    }
+
+    function eliminaVoce(id) {
+      const t = trovaVoce(id);
+      if (!t) return;
+      t.lista.splice(t.indice, 1);
+      salvaWeek();
+      renderWeek();
+    }
+
+    function spostaVoceIn(id, chiave) {
+      const t = trovaVoce(id);
+      if (!t) return;
+      const [v] = t.lista.splice(t.indice, 1);
+      listaWeek(chiave).push(v);
+      salvaWeek();
+      renderWeek();
+      mostraToast(chiave === 'todo' ? 'Spostata in To Do' : 'Spostata a ' + GIORNI.find(g => g.id === chiave).nome);
+    }
+
+    function apriMenuVoce(id, ancora) {
+      const t = trovaVoce(id);
+      if (!t) return;
+      if (t.chiave === 'todo') {
+        apriMenuGenerico(ancora, [
+          { testo: 'Elimina', danger: true, onClick: () => eliminaVoce(id) },
+          { testo: 'Sposta nella settimana', onClick: () => apriMenuGenerico(ancora, GIORNI.map(g => ({
+            testo: g.nome, onClick: () => spostaVoceIn(id, g.id)
+          }))) }
+        ]);
+      } else {
+        apriMenuGenerico(ancora, [
+          { testo: 'Elimina', danger: true, onClick: () => eliminaVoce(id) },
+          { testo: 'Sposta in To Do', onClick: () => spostaVoceIn(id, 'todo') }
+        ]);
+      }
+    }
+
+    // ----- Week: trascinamento fluido (anche tra un giorno e l'altro) -----
+    // Tocco breve sui ⋮ = menu; pressione prolungata = la voce si stacca e segue il dito.
+    // Le voci della settimana si muovono fra tutti i giorni, quelle di To Do solo dentro To Do.
+    let trascinaVoce = null;
+
+    document.addEventListener('pointerdown', e => {
+      const handle = e.target.closest('.wk-handle');
+      if (!handle || e.button !== 0) return;
+      e.preventDefault();
+      const el = handle.closest('.wk-item');
+      trascinaVoce = {
+        el, handle, id: Number(handle.dataset.id),
+        scope: el.parentNode.dataset.scope,
+        x: e.clientX, y: e.clientY, ultimoY: e.clientY,
+        attivo: false, annullato: false,
+        timer: setTimeout(avviaTrascinaVoce, 400)
+      };
+    });
+
+    function avviaTrascinaVoce() {
+      const t = trascinaVoce;
+      if (!t || t.annullato) return;
+      t.attivo = true;
+      t.presa = t.y - t.el.getBoundingClientRect().top;
+      t.el.classList.add('dragging');
+      document.body.classList.add('is-dragging');
+      if (navigator.vibrate) navigator.vibrate(15);
+      const ciclo = () => {
+        if (!trascinaVoce || !trascinaVoce.attivo) return;
+        // Scorrimento automatico vicino ai bordi dello schermo
+        const margine = 80, y = trascinaVoce.ultimoY;
+        if (y < margine) window.scrollBy(0, -Math.ceil((margine - y) / 6));
+        else if (y > window.innerHeight - margine) window.scrollBy(0, Math.ceil((y - window.innerHeight + margine) / 6));
+        posizionaVoce();
+        requestAnimationFrame(ciclo);
+      };
+      requestAnimationFrame(ciclo);
+    }
+
+    function posizionaVoce() {
+      const t = trascinaVoce;
+      const y = t.ultimoY;
+      const pagina = t.scope === 'todo' ? '#weekTodo' : '#weekGiorni';
+      const liste = [...document.querySelectorAll(`${pagina} .wk-list[data-scope="${t.scope}"]`)];
+      // Lista di destinazione: quella sotto il dito, altrimenti la più vicina
+      let lista = null, distanza = Infinity;
+      for (const l of liste) {
+        const r = l.getBoundingClientRect();
+        const d = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+        if (d < distanza) { distanza = d; lista = l; }
+      }
+      if (!lista) return;
+      const altre = [...lista.children].filter(c => c !== t.el);
+      const riferimento = altre.find(c => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
+      if (riferimento) {
+        if (t.el.nextElementSibling !== riferimento || t.el.parentNode !== lista) lista.insertBefore(t.el, riferimento);
+      } else if (t.el.parentNode !== lista || lista.lastElementChild !== t.el) {
+        lista.appendChild(t.el);
+      }
+      t.el.style.transform = '';
+      const top = t.el.getBoundingClientRect().top;
+      t.el.style.transform = `translateY(${y - t.presa - top}px)`;
+    }
+
+    function fineTrascinaVoce() {
+      const t = trascinaVoce;
+      trascinaVoce = null;
+      t.el.classList.remove('dragging');
+      t.el.style.transform = '';
+      document.body.classList.remove('is-dragging');
+      // Il nuovo ordine è quello delle voci nel DOM
+      const tutte = new Map();
+      [...GIORNI.map(g => week.giorni[g.id]), week.todo].flat().forEach(v => tutte.set(v.id, v));
+      document.querySelectorAll(`.wk-list[data-scope="${t.scope}"]`).forEach(l => {
+        const voci = [...l.children].map(c => tutte.get(Number(c.dataset.id))).filter(Boolean);
+        if (l.dataset.key === 'todo') week.todo = voci; else week.giorni[l.dataset.key] = voci;
+      });
+      salvaWeek();
+      renderWeek();
+    }
+
+    document.addEventListener('pointermove', e => {
+      const t = trascinaVoce;
+      if (!t) return;
+      t.ultimoY = e.clientY;
+      if (!t.attivo) {
+        if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) { clearTimeout(t.timer); t.annullato = true; trascinaVoce = null; }
+        return;
+      }
+      e.preventDefault();
+    });
+
+    function rilascioVoce() {
+      const t = trascinaVoce;
+      if (!t) return;
+      clearTimeout(t.timer);
+      if (t.attivo) fineTrascinaVoce();
+      else { trascinaVoce = null; apriMenuVoce(t.id, t.handle); }
+    }
+    document.addEventListener('pointerup', rilascioVoce);
+    document.addEventListener('pointercancel', () => {
+      const t = trascinaVoce;
+      if (!t) return;
+      clearTimeout(t.timer);
+      if (t.attivo) fineTrascinaVoce(); else trascinaVoce = null;
+    });
+    document.addEventListener('touchmove', e => { if (trascinaVoce && trascinaVoce.attivo) e.preventDefault(); }, { passive: false });
+
     // ===================== CESTINO =====================
     function aggiornaBadgeCestino() {
       document.getElementById('badgeCestino').textContent = cestino.length || '';
@@ -3674,6 +4086,7 @@
       note = leggi(NOTE_KEY, []);
       cartelle = leggi(CARTELLE_KEY, []);
       prefNote = { ...PREF_NOTE_DEFAULT, ...leggi(PREF_NOTE_KEY, {}) };
+      caricaWorkoutWeek();
 
       aggiornaBadgeCestino();
       renderListe();

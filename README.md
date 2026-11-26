@@ -1,6 +1,6 @@
 # Personal Note
 
-App personale per tenere sotto controllo i piccoli numeri e le liste di tutti i giorni: contatori, note in cartelle, obiettivi e lista della spesa, in un'unica pagina. È una Progressive Web App: funziona offline, si installa sulla schermata Home del telefono e salva tutto sul dispositivo. Niente server, niente account, nessuna dipendenza per l'app (Node serve solo per i test).
+App personale per tenere sotto controllo i piccoli numeri e le liste di tutti i giorni: contatori, note in cartelle, obiettivi, workout, settimana e lista della spesa, in un'unica pagina. È una Progressive Web App: funziona offline, si installa sulla schermata Home del telefono e salva tutto sul dispositivo. Niente server, niente account, nessuna dipendenza per l'app (Node serve solo per i test).
 
 ## Sezioni
 
@@ -27,6 +27,16 @@ Il menu ☰ in alto a sinistra (si chiude anche con uno swipe verso sinistra) po
 ### Obiettivi
 - Carte con un indicatore circolare della percentuale di completamento.
 - Toccando una carta si apre il dettaglio: titolo modificabile, descrizione, uno slider per la percentuale e uno spazio libero per le note.
+
+### Workout
+- I 7 giorni della settimana, ognuno con uno spazio per scrivere gli esercizi; il giorno di oggi è evidenziato.
+- Il pulsante in alto a destra passa dalla vista **taccuino** (giorni uno sotto l'altro) alla vista **griglia** (riquadri piccoli tipo calendario) e viceversa.
+- In fondo, uno spazio **Note** libero.
+
+### Week
+- I 7 giorni come checklist (**+ Aggiungi**, Invio per la voce successiva, Backspace su una voce vuota per eliminarla) e in fondo la lista **To Do**.
+- **⋮ a destra di ogni voce**: un tocco apre il menu (*Elimina* / *Sposta in To Do*, oppure per le voci di To Do *Elimina* / *Sposta nella settimana* → giorno); tenendo premuto si trascina la voce per riordinarla.
+- Le voci dei giorni si trascinano anche da un giorno all'altro; quelle di To Do si riordinano dentro To Do. Vicino ai bordi dello schermo la pagina scorre da sola.
 
 ### Lista della Spesa
 - Blocco note con una casella a inizio riga: **spuntata** = da comprare (testo in evidenza), **non spuntata** = non serve o è già nel carrello (testo opaco).
@@ -82,7 +92,7 @@ Poi, a ogni modifica:
 npm test
 ```
 
-I test aprono l'app in un telefono emulato e provano contatori, formule, obiettivi, note e cartelle, lista della spesa, cestino, tema e la migrazione dei dati.
+I test aprono l'app in un telefono emulato e provano contatori, formule, obiettivi, note e cartelle, workout, week (compreso il trascinamento tra i giorni), lista della spesa, cestino, tema e la migrazione dei dati.
 
 ## Installazione sul telefono
 
@@ -106,6 +116,8 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | `note` | Note |
 | `cartelle` | Cartelle (l'ordine nell'elenco è l'ordine di visualizzazione) |
 | `preferenzeNote` | Vista, ordinamento, preferiti in alto, cartelle aperte nel menu |
+| `workout` | Esercizi per giorno, vista scelta e note |
+| `week` | Checklist dei giorni e To Do |
 | `spesa` | Tab e righe della lista della spesa |
 | `cestino` | Elementi nel cestino |
 | `__meta` | Versione dei dati e data della migrazione |
@@ -119,7 +131,7 @@ Il tema resta in `localStorage` (chiave `app_contatori_tema`) perché va letto s
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.0'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.1'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
