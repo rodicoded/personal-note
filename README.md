@@ -19,6 +19,7 @@ Il menu ☰ in alto a sinistra (si chiude anche con uno swipe verso sinistra) po
 - Nella pagina: riquadri delle cartelle con il numero di note, poi le note raggruppate per data (Oggi, Ieri, mese). Il titolo grande diventa una barra compatta scorrendo.
 - **✎** in basso a destra crea una nota nella cartella aperta; una nota lasciata vuota viene scartata.
 - **Editor**: titolo, testo su più righe, pulsante **Checklist** per trasformare una riga in voce spuntabile. Dal menu ⋮: sposta in cartella, colore, preferita, copia testo, elimina.
+- Ogni voce di checklist di una nota ha i suoi **⋮** con *Aggiungi a To Do*, che la copia nella lista To Do della Week.
 - **Pressione prolungata** su una cartella: crea sottocartella, rinomina, elimina, cambia colore. Su una nota: selezione multipla (sposta, colore, preferita, elimina).
 - **⋮ della pagina**: Seleziona, Vedi (griglia grande/piccola, elenco, elenco semplice), Ordina (data di modifica, di creazione, titolo), Crea cartella, Gestisci cartelle, Blocca preferiti in alto.
 - **Cerca** (lente): cerca in titoli e testo di tutte le note ignorando maiuscole e accenti, e mostra in che cartella si trova ogni risultato.
@@ -135,7 +136,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.2'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.3'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
