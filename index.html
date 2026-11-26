@@ -1030,6 +1030,22 @@
     /* Nella griglia i tag diventano pallini colorati */
     #page-week.vista-griglia .wk-giorni .wk-tag { width: 8px; height: 8px; padding: 0; font-size: 0; background: var(--tc); }
     #page-week.vista-griglia .wk-giorni .wk-tag-piu { display: none; }
+    /* Filtro per tag in cima a To Do */
+    .tag-filtro { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -2px 0 10px; padding-bottom: 2px; }
+    .tag-filtro[hidden] { display: none; }
+    .tag-filtro::-webkit-scrollbar { display: none; }
+    .filtro-chip {
+      --tc: var(--text-muted);
+      flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); border-radius: 14px;
+      background: transparent; color: color-mix(in srgb, var(--tc) 80%, var(--text));
+      font: inherit; font-size: 0.76rem; font-weight: 600; padding: 4px 11px; cursor: pointer;
+    }
+    .filtro-chip.on { background: color-mix(in srgb, var(--tc) 22%, transparent); border-color: var(--tc); }
+    .filtro-chip:first-child.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    .wk-item.nascosta { display: none; }
+    /* Orario e tag sulle voci di checklist delle note */
+    .riga-ora { margin-top: 3px; }
+    .riga-nota .wk-tags { margin-top: 3px; }
     /* Popup Modifica della voce */
     .mv-ora { display: flex; gap: 8px; align-items: center; }
     .mv-ora input {
@@ -1217,6 +1233,7 @@
     <div class="wk-giorni" id="weekGiorni"></div>
     <section class="section blocco-note">
       <h3>To Do</h3>
+      <div class="tag-filtro" id="weekFiltro" hidden></div>
       <div id="weekTodo" onclick="tocoAreaLista(event, 'todo')"></div>
     </section>
   </main>
@@ -1530,46 +1547,73 @@
       else apriFormContatore();
     }
 
-    // Chiusura del menu con swipe da destra verso sinistra, partendo da qualsiasi punto dello schermo.
-    // Il menu segue il dito; se lo trascini abbastanza a sinistra si chiude, altrimenti torna al suo posto.
+    // Menu laterale con lo swipe, partendo da qualsiasi punto dello schermo:
+    // - menu chiuso: swipe verso destra → il menu segue il dito e si apre;
+    // - menu aperto: swipe verso sinistra → il menu segue il dito e si chiude.
+    // Se il dito non va abbastanza lontano, il menu torna com'era.
     let swipe = null;
 
     function menuAperto() { return document.getElementById('drawer').classList.contains('open'); }
 
-    function swipeInizio(x, y) {
-      if (!menuAperto()) return;
-      swipe = { x, y, dx: 0, attivo: false };
+    // Punti da cui lo swipe NON deve aprire il menu (cursori, liste che scorrono di lato, maniglie di trascinamento)
+    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .modal-overlay.open, .pop-menu.open';
+
+    function swipeInizio(x, y, target, conMouse) {
+      if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false }; return; }
+      if (document.getElementById('modalOverlay').classList.contains('open')) return;
+      if (target && target.closest && target.closest(ZONE_SENZA_SWIPE)) return;
+      // Con il mouse non parte dai campi di testo, per non disturbare la selezione del testo
+      if (conMouse && target && target.closest && target.closest('input, textarea, [contenteditable="true"]')) return;
+      swipe = { x, y, dx: 0, attivo: false, apri: true };
     }
 
     function swipeMovimento(x, y, e) {
       if (!swipe) return;
+      // Mentre si trascina una voce o una carta lo swipe del menu non interviene
+      if ((typeof trascina !== 'undefined' && trascina) || (typeof trascinaVoce !== 'undefined' && trascinaVoce && trascinaVoce.attivo)) { swipe = null; return; }
       const dx = x - swipe.x, dy = y - swipe.y;
+      const drawer = document.getElementById('drawer');
+      const overlay = document.getElementById('drawerOverlay');
       if (!swipe.attivo) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        // Solo gesti orizzontali verso sinistra
-        if (dx >= 0 || Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        // Solo gesti orizzontali, nella direzione giusta
+        const giusto = swipe.apri ? dx > 0 : dx < 0;
+        if (!giusto || Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }
         swipe.attivo = true;
-        document.getElementById('drawer').style.transition = 'none';
+        drawer.style.transition = 'none';
+        overlay.style.transition = 'none';
+        if (swipe.apri) overlay.classList.add('open');
       }
       if (e && e.cancelable) e.preventDefault();
-      swipe.dx = Math.min(0, dx);
-      const drawer = document.getElementById('drawer');
-      drawer.style.transform = `translateX(${swipe.dx}px)`;
-      document.getElementById('drawerOverlay').style.opacity = String(Math.max(0, 1 + swipe.dx / drawer.offsetWidth));
+      // Gli spostamenti del dito sono in pixel dello schermo: si dividono per lo zoom dell'app
+      const zoom = Number(tema.zoom) || 1;
+      const w = drawer.offsetWidth;
+      if (swipe.apri) {
+        swipe.dx = Math.max(0, Math.min(w, dx / zoom));
+        drawer.style.transform = `translateX(${swipe.dx - w}px)`;
+        overlay.style.opacity = String(swipe.dx / w);
+      } else {
+        swipe.dx = Math.min(0, dx / zoom);
+        drawer.style.transform = `translateX(${swipe.dx}px)`;
+        overlay.style.opacity = String(Math.max(0, 1 + swipe.dx / w));
+      }
     }
 
     function swipeFine() {
       if (!swipe) return;
-      const { attivo, dx } = swipe;
+      const { attivo, dx, apri } = swipe;
       swipe = null;
       if (!attivo) return;
       const drawer = document.getElementById('drawer');
       const overlay = document.getElementById('drawerOverlay');
       drawer.style.transition = '';
       drawer.style.transform = '';
+      overlay.style.transition = '';
       overlay.style.opacity = '';
-      if (dx < -Math.min(60, drawer.offsetWidth * 0.25)) chiudiMenu();
-      // Evita che il rilascio dello swipe venga letto come un tocco su una voce del menu
+      const soglia = Math.min(60, drawer.offsetWidth * 0.25);
+      if (apri) { if (dx > soglia) apriMenu(); else chiudiMenu(); }
+      else if (dx < -soglia) chiudiMenu();
+      // Evita che il rilascio dello swipe venga letto come un tocco sull'elemento sotto il dito
       window.addEventListener('click', bloccaClick, true);
       setTimeout(() => window.removeEventListener('click', bloccaClick, true), 300);
     }
@@ -1580,12 +1624,12 @@
       window.removeEventListener('click', bloccaClick, true);
     }
 
-    document.addEventListener('touchstart', e => swipeInizio(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    document.addEventListener('touchstart', e => swipeInizio(e.touches[0].clientX, e.touches[0].clientY, e.target, false), { passive: true });
     document.addEventListener('touchmove', e => swipeMovimento(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
     document.addEventListener('touchend', swipeFine);
     document.addEventListener('touchcancel', swipeFine);
     // Anche con il mouse (utile sul computer)
-    document.addEventListener('mousedown', e => swipeInizio(e.clientX, e.clientY));
+    document.addEventListener('mousedown', e => { if (e.button === 0) swipeInizio(e.clientX, e.clientY, e.target, true); });
     document.addEventListener('mousemove', e => swipeMovimento(e.clientX, e.clientY, null));
     document.addEventListener('mouseup', swipeFine);
 
@@ -2802,7 +2846,7 @@
     }
 
     // ----- Testo delle note -----
-    const nuovaRigaNota = (testo = '', check = null) => ({ id: nuovoId(), testo, check });
+    const nuovaRigaNota = (testo = '', check = null) => ({ id: nuovoId(), testo, check, ora: '', tag: [], creataIl: Date.now() });
     const testoNota = n => (n.righe || []).map(r => r.testo).join('\n');
 
     function titoloVisibile(n) {
@@ -3559,10 +3603,12 @@
       box.innerHTML = n.righe.map((r, i) => `
         <div class="riga-nota ${r.check != null ? 'lista' : ''} ${r.check ? 'done' : ''}">
           ${r.check != null ? `<input type="checkbox" ${r.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaRigaNota(${i}, this.checked)" />` : ''}
+          ${r.check != null && r.ora ? `<span class="wk-ora riga-ora">${escapeHtml(r.ora)}</span>` : ''}
           <textarea rows="1" class="riga-testo" data-i="${i}" spellcheck="true"
             placeholder="${i === 0 && n.righe.length === 1 ? 'Scrivi qui...' : ''}"
             oninput="scriviRigaNota(${i}, this)" onkeydown="tastoRigaNota(event, ${i})"
             onfocus="rigaAttiva = ${i}" onpaste="incollaRigheNota(event, ${i})">${escapeHtml(r.testo)}</textarea>
+          ${r.check != null ? htmlTagVoce(r.tag) : ''}
           ${r.check != null ? `<button class="riga-menu" aria-label="Opzioni voce" onpointerdown="event.preventDefault()" onclick="apriMenuRigaNota(${i}, this)">${ICONA_PUNTINI}</button>` : ''}
         </div>`).join('');
       box.querySelectorAll('.riga-testo').forEach(adattaAltezza);
@@ -3655,6 +3701,7 @@
       const n = trovaNota(notaAperta);
       if (!n || !n.righe[i]) return;
       apriMenuGenerico(ancora, [
+        { testo: 'Modifica', onClick: () => apriModificaRigaNota(i) },
         { testo: 'Aggiungi a To Do', onClick: () => aggiungiRigaNotaAToDo(i) }
       ]);
     }
@@ -3664,7 +3711,14 @@
       const riga = n && n.righe[i];
       if (!riga) return;
       if (!riga.testo.trim()) { mostraToast('La voce è vuota'); return; }
-      week.todo.push(nuovaVoce(riga.testo.trim()));
+      // La copia in To Do ricorda da quale nota arriva, e la riga della nota ricorda la sua copia
+      const voce = nuovaVoce(riga.testo.trim());
+      voce.ora = riga.ora || '';
+      voce.tag = [...(riga.tag || [])];
+      voce.daNota = n.id;
+      week.todo.push(voce);
+      riga.inToDo = voce.id;
+      tocca(n);
       salvaWeek();
       mostraToast('Aggiunta a To Do della Week');
     }
@@ -3920,6 +3974,10 @@
     }
     const listaWeek = chiave => chiave === 'todo' ? week.todo : week.giorni[chiave];
     const tutteLeVoci = () => [...GIORNI.map(g => week.giorni[g.id]), week.todo].flat();
+    const conTagFiltro = (v, chiave) => {
+      if (chiave === 'todo' && filtroTagToDo) v.tag = [filtroTagToDo];
+      return v;
+    };
 
     function toggleVistaWeek() {
       week.vista = week.vista === 'griglia' ? 'taccuino' : 'griglia';
@@ -3938,7 +3996,7 @@
     // Tutti i tag già usati (senza doppioni, ignorando maiuscole)
     function tuttiITag() {
       const visti = new Map();
-      tutteLeVoci().forEach(v => (v.tag || []).forEach(t => {
+      [...tutteLeVoci(), ...note.flatMap(n => n.righe || [])].forEach(v => (v.tag || []).forEach(t => {
         const k = t.toLocaleLowerCase('it');
         if (!visti.has(k)) visti.set(k, t);
       }));
@@ -3952,9 +4010,9 @@
     }
 
     // ----- Week: disegno -----
-    function htmlVoce(v) {
+    function htmlVoce(v, nascosta = false) {
       return `
-        <div class="wk-item ${v.check ? 'done' : ''}" data-id="${v.id}">
+        <div class="wk-item ${v.check ? 'done' : ''} ${nascosta ? 'nascosta' : ''}" data-id="${v.id}">
           <input type="checkbox" class="chk" ${v.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaVoce(${v.id}, this.checked)" />
           ${v.ora ? `<span class="wk-ora">${escapeHtml(v.ora)}</span>` : ''}
           <input type="text" class="wk-testo" value="${escapeHtml(v.testo)}" placeholder="Scrivi..." autocomplete="off"
@@ -3967,9 +4025,11 @@
     // Lista di voci; se è vuota c'è una riga su cui scrivere direttamente (come nel Workout)
     function htmlListaWeek(chiave, scope) {
       const lista = listaWeek(chiave);
+      const filtra = chiave === 'todo';
+      const visibili = filtra ? lista.filter(passaFiltroToDo) : lista;
       return `
-        <div class="wk-list" data-key="${chiave}" data-scope="${scope}">${lista.map(htmlVoce).join('')}</div>
-        ${lista.length ? '' : `<input type="text" class="wk-ghost" data-key="${chiave}" placeholder="Scrivi..." autocomplete="off" oninput="scriviDaVuoto('${chiave}', this)" />`}`;
+        <div class="wk-list" data-key="${chiave}" data-scope="${scope}">${lista.map(v => htmlVoce(v, filtra && !passaFiltroToDo(v))).join('')}</div>
+        ${visibili.length ? '' : `<input type="text" class="wk-ghost" data-key="${chiave}" placeholder="Scrivi..." autocomplete="off" oninput="scriviDaVuoto('${chiave}', this)" />`}`;
     }
 
     function renderWeek(focusId = null, caret = 'fine') {
@@ -3982,6 +4042,7 @@
           <div class="day-head"><span>${g.nome}</span>${g.id === oggi ? '<span class="day-badge">Oggi</span>' : ''}</div>
           ${htmlListaWeek(g.id, 'settimana')}
         </section>`).join('');
+      renderFiltroToDo();
       document.getElementById('weekTodo').innerHTML = htmlListaWeek('todo', 'todo');
       if (focusId !== null) focusVoce(focusId, caret);
     }
@@ -3997,7 +4058,7 @@
     // Tocco sullo spazio libero di un giorno (o di To Do): si continua a scrivere in fondo alla lista
     function tocoAreaLista(e, chiave) {
       if (e.target.closest('input, button, .wk-item, textarea')) return;
-      const lista = listaWeek(chiave);
+      const lista = chiave === 'todo' ? listaWeek(chiave).filter(passaFiltroToDo) : listaWeek(chiave);
       if (!lista.length) {
         const vuoto = document.querySelector(`.wk-ghost[data-key="${chiave}"]`);
         if (vuoto) vuoto.focus();
@@ -4009,7 +4070,7 @@
 
     // ----- Week: modifica delle voci -----
     function aggiungiVoce(chiave) {
-      const v = nuovaVoce();
+      const v = conTagFiltro(nuovaVoce(), chiave);
       listaWeek(chiave).push(v);
       salvaWeek();
       renderWeek(v.id);
@@ -4018,7 +4079,7 @@
     // Prima lettera scritta su un giorno vuoto: diventa la prima voce
     function scriviDaVuoto(chiave, el) {
       if (!el.value) return;
-      const v = nuovaVoce(el.value);
+      const v = conTagFiltro(nuovaVoce(el.value), chiave);
       listaWeek(chiave).push(v);
       salvaWeek();
       renderWeek(v.id);
@@ -4049,7 +4110,7 @@
         e.preventDefault();
         const prima = input.value.slice(0, input.selectionStart), dopo = input.value.slice(input.selectionEnd);
         t.lista[t.indice].testo = prima;
-        const nuova = nuovaVoce(dopo);
+        const nuova = conTagFiltro(nuovaVoce(dopo), t.chiave);
         t.lista.splice(t.indice + 1, 0, nuova);
         salvaWeek();
         renderWeek(nuova.id, 0);
@@ -4106,9 +4167,9 @@
       }
     }
 
-    // ----- Week: popup "Modifica" (testo, orario, tag, data di creazione) -----
+    // ----- Popup "Modifica" (testo, orario, tag, data di creazione): comune a Week e alle checklist delle note -----
     let tagInModifica = [];
-    let voceInModifica = null;
+    let salvataggioModifica = null; // funzione che applica le modifiche all'elemento aperto
 
     function dataCreazioneVoce(v) {
       if (!v.creataIl) return 'non disponibile (voce creata prima di questa versione)';
@@ -4118,13 +4179,19 @@
       return `${giorno} alle ${ora}`;
     }
 
-    function apriModificaVoce(id) {
-      const t = trovaVoce(id);
-      if (!t) return;
-      const v = t.lista[t.indice];
-      voceInModifica = id;
+    // dove: elenco dei posti in cui si trova la voce (es. ["To Do", "Nota «Commissioni»"])
+    function apriModificaMeta(v, dove, onSalva) {
       tagInModifica = [...(v.tag || [])];
-      const dove = t.chiave === 'todo' ? 'To Do' : GIORNI.find(g => g.id === t.chiave).nome;
+      salvataggioModifica = () => {
+        // Un tag scritto ma non ancora confermato con Invio viene aggiunto comunque
+        const inSospeso = document.getElementById('mvNuovoTag').value;
+        if (inSospeso.trim()) aggiungiTagModifica(inSospeso);
+        v.testo = document.getElementById('mvTesto').value;
+        v.ora = document.getElementById('mvOra').value || '';
+        v.tag = [...tagInModifica];
+        onSalva();
+        return true;
+      };
       apriModale('Modifica', `
         <form class="form" onsubmit="event.preventDefault(); if (salvaModificaVoce()) chiudiModale();">
           <label class="field">
@@ -4147,7 +4214,7 @@
           </div>
           <div class="mv-info">
             <div><b>Creato:</b> ${dataCreazioneVoce(v)}</div>
-            <div><b>In:</b> ${dove}</div>
+            ${dove.map(d => `<div><b>In:</b> ${escapeHtml(d)}</div>`).join('')}
           </div>
           <button type="submit" hidden></button>
         </form>`, [
@@ -4156,6 +4223,31 @@
       ], { divisi: true });
       document.getElementById('modalBody').style.minHeight = '0';
       renderTagModifica();
+    }
+
+    function salvaModificaVoce() {
+      return salvataggioModifica ? salvataggioModifica() : true;
+    }
+
+    // Voce della Week: dove si trova e, se arriva da una nota, anche il nome della nota
+    function apriModificaVoce(id) {
+      const t = trovaVoce(id);
+      if (!t) return;
+      const v = t.lista[t.indice];
+      const dove = [t.chiave === 'todo' ? 'To Do' : GIORNI.find(g => g.id === t.chiave).nome];
+      const nota = v.daNota != null ? trovaNota(v.daNota) : null;
+      if (nota) dove.push(`Nota «${titoloVisibile(nota)}»`);
+      apriModificaMeta(v, dove, () => { salvaWeek(); renderWeek(); });
+    }
+
+    // Voce di checklist di una nota: il nome della nota e, se è stata aggiunta a To Do, anche To Do
+    function apriModificaRigaNota(i) {
+      const n = trovaNota(notaAperta);
+      const riga = n && n.righe[i];
+      if (!riga) return;
+      const dove = [`Nota «${titoloVisibile(n)}»`];
+      if (riga.inToDo != null && trovaVoce(riga.inToDo)) dove.push('To Do');
+      apriModificaMeta(riga, dove, () => { tocca(n); renderRigheNota(); });
     }
 
     function renderTagModifica() {
@@ -4183,19 +4275,29 @@
       renderTagModifica();
     }
 
-    function salvaModificaVoce() {
-      const t = trovaVoce(voceInModifica);
-      if (!t) return true;
-      const v = t.lista[t.indice];
-      // Un tag scritto ma non ancora confermato con Invio viene aggiunto comunque
-      const inSospeso = document.getElementById('mvNuovoTag').value;
-      if (inSospeso.trim()) aggiungiTagModifica(inSospeso);
-      v.testo = document.getElementById('mvTesto').value;
-      v.ora = document.getElementById('mvOra').value || '';
-      v.tag = [...tagInModifica];
-      salvaWeek();
+    // ----- Filtro per tag della lista To Do -----
+    let filtroTagToDo = null;
+
+    const passaFiltroToDo = v => !filtroTagToDo || (v.tag || []).some(t => stessoNome(t, filtroTagToDo));
+
+    function impostaFiltroToDo(nome) {
+      filtroTagToDo = nome && !(filtroTagToDo && stessoNome(filtroTagToDo, nome)) ? nome : null;
       renderWeek();
-      return true;
+    }
+
+    function renderFiltroToDo() {
+      const box = document.getElementById('weekFiltro');
+      const tag = [...new Set(week.todo.flatMap(v => v.tag || []).map(t => t))]
+        .filter((t, i, a) => a.findIndex(x => stessoNome(x, t)) === i)
+        .sort((a, b) => a.localeCompare(b, 'it'));
+      if (filtroTagToDo && !tag.some(t => stessoNome(t, filtroTagToDo))) filtroTagToDo = null;
+      if (!tag.length) { box.innerHTML = ''; box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = `
+        <button type="button" class="filtro-chip ${!filtroTagToDo ? 'on' : ''}" onclick="impostaFiltroToDo(null)">Tutti</button>
+        ${tag.map(t => `
+          <button type="button" class="filtro-chip ${filtroTagToDo && stessoNome(filtroTagToDo, t) ? 'on' : ''}" style="--tc:${coloreTag(t)}"
+                  onclick='impostaFiltroToDo(${JSON.stringify(t).replace(/'/g, '&#39;')})'>${escapeHtml(t)}</button>`).join('')}`;
     }
 
     // ----- Week: trascinamento fluido (anche tra un giorno e l'altro) -----
