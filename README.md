@@ -52,6 +52,11 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 ### Cestino
 Contatori, obiettivi, note e cartelle eliminati finiscono qui: si possono **ripristinare** o eliminare definitivamente. Una cartella si ripristina con tutte le sottocartelle e le note; se la cartella che conteneva un elemento non esiste più, l'elemento torna al primo livello.
 
+### Esporta/Importa backup
+Voce del menu subito sopra Impostazioni.
+- **Esporta backup** salva sul telefono un file `personal-note-backup_AAAA-MM-GG_hh-mm.json` con tutti i dati (contatori, note e cartelle, obiettivi, workout, week, lista della spesa, cestino, tema e impostazioni). La pagina mostra cosa contiene e quando è stato fatto l'ultimo backup.
+- **Importa backup** legge un file esportato in precedenza, mostra data e contenuto e, dopo conferma, **sostituisce** i dati attuali. I dati di prima dell'importazione restano comunque salvati nell'archivio (chiave `__primaDellImport`). Un file che non è un backup di Personal Note viene rifiutato senza toccare niente.
+
 ### Impostazioni
 - Tema chiaro, scuro o automatico (segue il sistema) e colore principale dell'app.
 - **Impostazioni delle sezioni**: per ogni sezione del menu laterale un **occhio** (mostra o nasconde la sezione nel menu), una **bandierina** (la sezione che si apre all'avvio, Week se non si sceglie altro) e i **⋮** da tenere premuti per trascinarla e cambiare l'ordine. La sezione all'avvio non si può nascondere; Impostazioni resta sempre in fondo.
@@ -130,6 +135,8 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | `spesa` | Tab e righe della lista della spesa |
 | `cestino` | Elementi nel cestino |
 | `__meta` | Versione dei dati e data della migrazione |
+| `__ultimoBackup` | Data dell'ultimo backup esportato |
+| `__primaDellImport` | Copia dei dati di prima dell'ultima importazione di un backup |
 
 Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perché va letto subito all'apertura, prima di disegnare la pagina.
 
@@ -140,12 +147,12 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.7'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.8'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
 
 ## Limitazioni note
 
-- Nessuna funzione di esportazione/backup dei dati (prevista insieme alla sincronizzazione tra dispositivi).
+- Nessuna sincronizzazione automatica tra dispositivi: per spostare i dati si esporta il backup su un telefono e lo si importa sull'altro.
 - Le note condivise e l'importazione di PDF non sono disponibili.

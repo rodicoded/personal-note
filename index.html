@@ -1126,6 +1126,10 @@
     .modal-actions.verticale { flex-direction: column-reverse; align-items: stretch; }
     .modal-actions.verticale .btn { width: 100%; padding: 11px 14px; }
 
+    /* Pagina Backup */
+    .backup-btn { width: 100%; padding: 11px 14px; margin: 4px 0 8px; font-size: 0.9rem; }
+    .backup-info { font-size: 0.78rem; margin: 0 0 8px; }
+
     /* ===== Pagina cestino ===== */
     .trash-bar {
       width: 100%; max-width: var(--larghezza); display: flex; align-items: center; justify-content: space-between;
@@ -1210,6 +1214,10 @@
 
     <div class="drawer-spacer"></div>
     <div class="drawer-sep"></div>
+    <button class="drawer-item" data-page="backup" onclick="mostraPagina('backup')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      Esporta/Importa backup
+    </button>
     <button class="drawer-item" data-page="impostazioni" onclick="mostraPagina('impostazioni')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       Impostazioni
@@ -1345,6 +1353,23 @@
   <main class="page" id="page-cestino">
     <div class="trash-bar" id="trashBar"></div>
     <div class="list" id="trashList"></div>
+  </main>
+
+  <!-- Pagina: Esporta/Importa backup -->
+  <main class="page" id="page-backup">
+    <section class="section">
+      <h3>Esporta backup</h3>
+      <p class="muted zoom-nota">Salva sul telefono un file con tutti i tuoi dati: contatori, note e cartelle, obiettivi, workout, week, lista della spesa, cestino, tema e impostazioni.</p>
+      <p class="muted backup-info" id="contenutoBackup"></p>
+      <button class="btn primary backup-btn" onclick="esportaBackup()">Esporta backup</button>
+      <p class="muted backup-info" id="ultimoBackup"></p>
+    </section>
+    <section class="section">
+      <h3>Importa backup</h3>
+      <p class="muted zoom-nota">Ripristina i dati da un file di backup esportato in precedenza. I dati attuali vengono sostituiti.</p>
+      <button class="btn backup-btn" onclick="scegliFileBackup()">Scegli il file di backup…</button>
+      <input type="file" id="fileBackup" accept="application/json,.json" hidden onchange="onFileBackup(this)" />
+    </section>
   </main>
 
   <!-- Pagina: Impostazioni -->
@@ -1498,6 +1523,7 @@
       cestino: 'Cestino',
       impostazioni: 'Impostazioni',
       cartelle: 'Gestisci cartelle',
+      backup: 'Backup',
       workout: 'Workout',
       week: 'Week'
     };
@@ -1579,6 +1605,7 @@
       if (nome === 'spesa') renderSpesa();
       if (nome === 'workout') renderWorkout();
       if (nome === 'impostazioni') renderPrefApp();
+      if (nome === 'backup') renderBackup();
       if (nome === 'week') renderWeek();
       aggiornaBarreSelezione();
       renderDrawerCartelle();
@@ -1823,10 +1850,44 @@
         }
       }
 
+      // Tutti i dati dell'utente (senza le chiavi tecniche che iniziano con "__"), copiati
+      function esporta() {
+        const out = {};
+        for (const [k, v] of Object.entries(cache)) if (!k.startsWith('__') && v != null) out[k] = v;
+        return JSON.parse(JSON.stringify(out));
+      }
+
+      // Sostituisce tutti i dati con quelli di un backup; i dati di prima restano in "__primaDellImport"
+      async function sostituisci(nuovi) {
+        await inSospeso;
+        const precedenti = esporta();
+        const vecchieChiavi = Object.keys(precedenti);
+        for (const k of vecchieChiavi) delete cache[k];
+        Object.assign(cache, JSON.parse(JSON.stringify(nuovi)));
+        cache.__primaDellImport = { salvatoIl: Date.now(), dati: precedenti };
+        if (modo === 'indexeddb') {
+          await new Promise((ok, ko) => {
+            const tx = db.transaction(STORE, 'readwrite');
+            const store = tx.objectStore(STORE);
+            for (const k of vecchieChiavi) if (!(k in nuovi)) store.delete(k);
+            for (const [k, v] of Object.entries(nuovi)) store.put(v, k);
+            store.put(cache.__primaDellImport, '__primaDellImport');
+            tx.oncomplete = () => ok();
+            tx.onerror = () => ko(tx.error);
+            tx.onabort = () => ko(tx.error || new Error('Importazione annullata'));
+          });
+        } else if (modo === 'localstorage') {
+          for (const k of vecchieChiavi) { try { localStorage.removeItem(chiaveLS(k)); } catch (e) {} }
+          for (const [k, v] of Object.entries(nuovi)) { try { localStorage.setItem(chiaveLS(k), JSON.stringify(v)); } catch (e) {} }
+        }
+      }
+
       return {
         init,
         leggi,
         scrivi,
+        esporta,
+        sostituisci,
         modo: () => modo,
         // Attende che tutte le scritture siano su disco (usato dai test e prima di operazioni delicate)
         svuota: () => inSospeso
@@ -4725,6 +4786,130 @@
       document.getElementById('modalBody').style.minHeight = '0';
     }
 
+    // ===================== BACKUP: ESPORTA E IMPORTA =====================
+    // Il file di backup è un JSON con tutti i dati dell'archivio (contatori, note, cartelle, obiettivi,
+    // workout, week, spesa, cestino, preferenze) e il tema. Importarlo sostituisce i dati attuali;
+    // quelli di prima restano salvati nell'archivio sotto "__primaDellImport" per sicurezza.
+    const FORMATO_BACKUP = 'personal-note-backup';
+    const VERSIONE_BACKUP = 1;
+    const ULTIMO_BACKUP_KEY = '__ultimoBackup';
+
+    function dataPerNomeFile(d = new Date()) {
+      const z = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}`;
+    }
+
+    // Scrive nell'archivio lo stato attuale di tutte le sezioni (anche i dati iniziali mai modificati),
+    // così il backup contiene davvero tutto quello che si vede nell'app
+    function salvaTutto() {
+      salvaStato(); salvaObiettivi(); salvaCestino(); salvaSpesa(); salvaNote(); salvaCartelle();
+      salvaPrefNote(); salvaWorkout(); salvaWeek(); salvaPrefApp();
+    }
+
+    function creaBackup() {
+      salvaTutto();
+      let temaSalvato = null;
+      try { temaSalvato = JSON.parse(localStorage.getItem(THEME_KEY)); } catch (e) {}
+      return {
+        formato: FORMATO_BACKUP,
+        versione: VERSIONE_BACKUP,
+        esportatoIl: new Date().toISOString(),
+        dati: Archivio.esporta(),
+        tema: temaSalvato
+      };
+    }
+
+    // Numeri principali, per far capire cosa contiene un backup
+    function riepilogoDati(dati) {
+      const n = x => Array.isArray(x) ? x.length : 0;
+      const w = dati.week || {};
+      const vociWeek = Object.values(w.giorni || {}).reduce((t, l) => t + n(l), 0) + n(w.todo);
+      const tabSpesa = (dati.spesa && Array.isArray(dati.spesa.tabs)) ? dati.spesa.tabs : [];
+      const parti = [
+        [n(dati.contatori), 'contatore', 'contatori'],
+        [n(dati.note), 'nota', 'note'],
+        [n(dati.cartelle), 'cartella', 'cartelle'],
+        [n(dati.obiettivi), 'obiettivo', 'obiettivi'],
+        [vociWeek, 'attività nella Week', 'attività nella Week'],
+        [tabSpesa.reduce((t, tab) => t + n(tab.righe), 0), 'voce della spesa', 'voci della spesa'],
+        [n(dati.cestino), 'elemento nel cestino', 'elementi nel cestino']
+      ];
+      return parti.filter(([q]) => q > 0).map(([q, uno, tanti]) => `${q} ${q === 1 ? uno : tanti}`).join(', ') || 'nessun dato';
+    }
+
+    async function esportaBackup() {
+      await Archivio.svuota();
+      const backup = creaBackup();
+      const testo = JSON.stringify(backup, null, 2);
+      const nome = `personal-note-backup_${dataPerNomeFile()}.json`;
+      const blob = new Blob([testo], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      scrivi(ULTIMO_BACKUP_KEY, Date.now());
+      renderBackup();
+      mostraToast('Backup salvato: ' + nome);
+    }
+
+    function scegliFileBackup() {
+      const input = document.getElementById('fileBackup');
+      input.value = '';
+      input.click();
+    }
+
+    // Legge il file scelto, lo controlla e chiede conferma prima di sostituire i dati
+    async function onFileBackup(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      let backup;
+      try {
+        const testo = await file.text();
+        // Svuota il campo: così si può scegliere di nuovo lo stesso file (es. dopo aver annullato)
+        input.value = '';
+        backup = JSON.parse(testo);
+      } catch (e) {
+        input.value = '';
+        apriModale('File non valido', '<p style="margin:0">Il file scelto non è un backup di Personal Note leggibile.</p>', [{ testo: 'Ok', classe: 'primary' }]);
+        document.getElementById('modalBody').style.minHeight = '0';
+        return;
+      }
+      if (!backup || backup.formato !== FORMATO_BACKUP || typeof backup.dati !== 'object' || !backup.dati) {
+        apriModale('File non valido', '<p style="margin:0">Questo file non è un backup di Personal Note.</p>', [{ testo: 'Ok', classe: 'primary' }]);
+        document.getElementById('modalBody').style.minHeight = '0';
+        return;
+      }
+      const quando = backup.esportatoIl ? formattaData(new Date(backup.esportatoIl).getTime()) : 'data sconosciuta';
+      apriModale('Importa backup', `
+        <p style="margin:0 0 10px">Backup del <b>${escapeHtml(quando)}</b> con ${escapeHtml(riepilogoDati(backup.dati))}.</p>
+        <p style="margin:0">I dati attuali dell'app verranno <b>sostituiti</b> da quelli del backup.</p>`, [
+        { testo: 'Annulla' },
+        { testo: 'Sostituisci i dati', classe: 'danger', onClick: () => { importaBackup(backup); } }
+      ], { divisi: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+    }
+
+    async function importaBackup(backup) {
+      await Archivio.sostituisci(backup.dati);
+      if (backup.tema && typeof backup.tema === 'object') {
+        try { localStorage.setItem(THEME_KEY, JSON.stringify(backup.tema)); } catch (e) {}
+      }
+      await Archivio.svuota();
+      // Ricarica l'app per rileggere tutto dall'archivio
+      location.replace(location.pathname + '?pagina=backup&importato=1');
+    }
+
+    function renderBackup() {
+      const ultimo = leggi(ULTIMO_BACKUP_KEY, null);
+      document.getElementById('ultimoBackup').textContent = ultimo ? 'Ultimo backup esportato: ' + formattaData(ultimo) : 'Non hai ancora esportato nessun backup.';
+      salvaTutto();
+      document.getElementById('contenutoBackup').textContent = 'Contiene: ' + riepilogoDati(Archivio.esporta()) + ', più tema e impostazioni.';
+    }
+
     // ===================== CESTINO =====================
     function aggiornaBadgeCestino() {
       document.getElementById('badgeCestino').textContent = cestino.length || '';
@@ -4843,9 +5028,14 @@
       aggiornaBadgeCestino();
       renderListe();
       const richiesta = new URLSearchParams(location.search).get('pagina');
-      const valide = [...SEZIONI_MENU.map(x => x.id), 'impostazioni'];
+      const valide = [...SEZIONI_MENU.map(x => x.id), 'impostazioni', 'backup'];
       mostraPagina(valide.includes(richiesta) ? richiesta : prefApp.paginaIniziale);
       document.body.dataset.pronto = 'true';
+      // Dopo un'importazione: messaggio di conferma e indirizzo ripulito
+      if (new URLSearchParams(location.search).get('importato')) {
+        mostraToast('Backup importato');
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      }
     }
     avvio();
 

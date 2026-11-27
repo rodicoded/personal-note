@@ -7,7 +7,7 @@ test('all\'avvio si apre la Week, che è anche la prima voce del menu', async ({
   await page.goto('/');
   await attendiPronta(page);
   await expect(page.locator('#titoloPagina')).toHaveText('Week');
-  expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'obiettivi', 'workout', 'spesa', 'cestino', 'impostazioni']);
+  expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'obiettivi', 'workout', 'spesa', 'cestino', 'backup', 'impostazioni']);
 });
 
 test('Impostazioni delle sezioni: occhio, bandierina all\'avvio e riordino con i ⋮; tutto resta dopo il riavvio', async ({ page }) => {
@@ -32,7 +32,7 @@ test('Impostazioni delle sezioni: occhio, bandierina all\'avvio e riordino con i
   for (let i = 1; i <= 10; i++) await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2 + (dest.y + dest.height * 0.2 - h.y - h.height / 2) * i / 10);
   await page.mouse.up();
   await expect(nomi).toHaveText([/Week/, 'I miei contatori', 'Note', 'Lista della Spesa', 'Obiettivi', 'Workout', 'Cestino']);
-  expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'spesa', 'obiettivi', 'workout', 'cestino', 'impostazioni']);
+  expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'spesa', 'obiettivi', 'workout', 'cestino', 'backup', 'impostazioni']);
   expect(await page.evaluate(() => document.querySelector('.drawer-row').nextElementSibling.id)).toBe('drawerCartelle');
 
   // Occhio: nasconde Obiettivi e Note (con il suo albero) dal menu
@@ -64,7 +64,7 @@ test('Impostazioni delle sezioni: occhio, bandierina all\'avvio e riordino con i
   await page.goto('/');
   await attendiPronta(page);
   await expect(page.locator('#titoloPagina')).toHaveText('Lista della Spesa');
-  expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'spesa', 'obiettivi', 'workout', 'cestino', 'impostazioni']);
+  expect(await vociMenu(page)).toEqual(['week', 'contatori', 'note', 'spesa', 'obiettivi', 'workout', 'cestino', 'backup', 'impostazioni']);
   await page.locator('#btnMenu').click();
   await expect(page.locator('#drawer .drawer-item[data-page="obiettivi"]')).toBeHidden();
   await expect(page.locator('#drawer .drawer-item[data-page="note"]')).toBeVisible();
