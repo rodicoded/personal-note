@@ -885,6 +885,23 @@
     .dest-row:hover, .dest-row:active { background: var(--surface-2); }
     .dest-ico svg.ico { width: 18px; height: 18px; display: block; }
     .dest-nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Esplora cartelle (Sposta) */
+    .esplora-barra { display: flex; align-items: center; gap: 6px; margin: 0 -2px 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .esplora-su {
+      flex-shrink: 0; width: 34px; height: 34px; border: none; border-radius: 50%;
+      background: var(--surface-2); color: var(--text); font-size: 1.4rem; line-height: 1; cursor: pointer;
+    }
+    .esplora-su:disabled { opacity: 0.35; cursor: default; }
+    .esplora-percorso { display: flex; align-items: center; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+    .esplora-percorso::-webkit-scrollbar { display: none; }
+    .esplora-tappa { border: none; background: transparent; color: var(--text-muted); font: inherit; font-size: 0.85rem; padding: 4px 3px; cursor: pointer; }
+    .esplora-tappa.qui { color: var(--text); font-weight: 700; }
+    .esplora-sep { color: var(--text-muted); font-size: 0.85rem; }
+    .esplora-lista { min-height: 120px; max-height: 45vh; }
+    .esplora-conta { font-size: 0.75rem; color: var(--text-muted); }
+    .esplora-entra { color: var(--text-muted); font-size: 1.2rem; line-height: 1; }
+    .esplora-vuota { text-align: center; margin: 28px 0; font-size: 0.85rem; }
+    .esplora-aiuto { font-size: 0.75rem; margin: 8px 0 0; text-align: center; }
 
     /* ===== Editor della nota ===== */
     #page-notaEdit { padding-bottom: 70px; }
@@ -3503,9 +3520,71 @@
       });
     }
 
+    // ----- Esplora cartelle: si entra nelle cartelle come in "Esplora risorse" e si sceglie "Sposta qui" -----
+    let esplora = null; // { qui, escluse, onScegli }
+
+    function esploraCartelle(titolo, escludi, partenza, onScegli) {
+      const escluse = new Set();
+      escludi.forEach(id => { escluse.add(id); discendenti(id).forEach(c => escluse.add(c.id)); });
+      if (partenza !== null && (escluse.has(partenza) || !trovaCartella(partenza))) partenza = null;
+      esplora = { qui: partenza, escluse, onScegli };
+      apriModale(titolo, '<div id="esploraCorpo"></div>', [
+        { testo: 'Annulla', onClick: () => { esplora = null; } },
+        { testo: 'Sposta qui', classe: 'primary', onClick: () => {
+          const { qui, onScegli: cb } = esplora;
+          esplora = null;
+          cb(qui);
+        } }
+      ], { divisi: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+      renderEsplora();
+    }
+
+    function esploraVai(id) {
+      if (!esplora) return;
+      esplora.qui = id;
+      renderEsplora();
+    }
+
+    function renderEsplora() {
+      const corpo = document.getElementById('esploraCorpo');
+      if (!esplora || !corpo) return;
+      const { qui, escluse } = esplora;
+      // Percorso cliccabile: Cartelle › Lavoro › Progetti
+      const catena = [];
+      for (let c = trovaCartella(qui); c; c = trovaCartella(c.parentId)) catena.unshift(c);
+      const pezzi = [`<button class="esplora-tappa ${qui === null ? 'qui' : ''}" onclick="esploraVai(null)">Cartelle</button>`]
+        .concat(catena.map((c, i) => `<span class="esplora-sep">›</span><button class="esplora-tappa ${i === catena.length - 1 ? 'qui' : ''}" onclick="esploraVai(${c.id})">${escapeHtml(c.nome)}</button>`));
+      const genitore = qui === null ? null : (trovaCartella(qui).parentId ?? null);
+      const figlie = figlieDi(qui).filter(c => !escluse.has(c.id));
+      corpo.innerHTML = `
+        <div class="esplora-barra">
+          <button class="esplora-su" aria-label="Cartella superiore" ${qui === null ? 'disabled' : ''} onclick="esploraVai(${genitore})">‹</button>
+          <div class="esplora-percorso">${pezzi.join('')}</div>
+        </div>
+        <div class="dest-list esplora-lista">
+          ${figlie.length ? figlie.map(c => {
+            const sotto = figlieDi(c.id).filter(f => !escluse.has(f.id)).length;
+            return `<button class="dest-row" onclick="esploraVai(${c.id})">
+              <span class="dest-ico" style="color:${coloreCartella(c) || 'var(--text-muted)'}">${ICONA_CARTELLA_PIENA}</span>
+              <span class="dest-nome">${escapeHtml(c.nome)}</span>
+              ${sotto ? `<span class="esplora-conta">${sotto}</span>` : ''}
+              <span class="esplora-entra">›</span></button>`;
+          }).join('') : `<p class="muted esplora-vuota">Nessuna sottocartella qui</p>`}
+        </div>
+        <p class="muted esplora-aiuto">Tocca una cartella per entrarci, poi premi <b>Sposta qui</b>.</p>`;
+      const percorso = corpo.querySelector('.esplora-percorso');
+      percorso.scrollLeft = percorso.scrollWidth;
+    }
+
     function spostaCartelle(ids, onFatto) {
       const esterne = piuEsterne(ids);
-      scegliCartella('Sposta in', 'Cartelle (primo livello)', esterne, destinazione => {
+      const genitori = [...new Set(esterne.map(id => (trovaCartella(id) || {}).parentId ?? null))];
+      esploraCartelle(esterne.length === 1 ? `Sposta "${(trovaCartella(esterne[0]) || {}).nome}"` : `Sposta ${esterne.length} cartelle`, esterne, genitori.length === 1 ? genitori[0] : null, destinazione => {
+        if (esterne.every(id => ((trovaCartella(id) || {}).parentId ?? null) === destinazione)) {
+          mostraToast(esterne.length === 1 ? 'La cartella è già qui' : 'Le cartelle sono già qui');
+          return;
+        }
         esterne.forEach(id => {
           const c = trovaCartella(id);
           if (!c) return;
@@ -3576,6 +3655,7 @@
       return [
         { testo: 'Crea sottocartella', onClick: () => apriFormCartella({ parentId: id }) },
         { testo: 'Rinomina', onClick: () => apriFormCartella({ id }) },
+        { testo: 'Sposta', onClick: () => spostaCartelle([id]) },
         { testo: 'Elimina', danger: true, onClick: () => eliminaCartelle([id]) },
         { testo: 'Cambia colore cartella', onClick: () => cambiaColoreCartelle([id]) }
       ];

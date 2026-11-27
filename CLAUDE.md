@@ -27,6 +27,7 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 - `mostraToast(testo)`, `copiaNegliAppunti(testo)`, `escapeHtml`, `normalizza` (minuscole senza accenti), `adattaAltezza(textarea)`, `nuovoId()`.
 - `abilitaRiordino({ maniglia, elemento, asse, fratelli, escludi, suFine, suTocco })` — riordino tenendo premuto (righe e tab della spesa). Altri trascinamenti specifici: carte contatori/obiettivi/cartelle (`avviaTrascinamento`), voci Week tra giorni (`trascinaVoce`), sezioni del menu (`trascinaSez`).
 - Popup "Modifica" con orario/tag/creazione: `apriModificaMeta(voce, dove[], onSalva)`.
+- `esploraCartelle(titolo, escludi, partenza, onScegli)` — scelta della cartella di destinazione navigando come in Esplora risorse (percorso, ‹, "Sposta qui"); usata da `spostaCartelle`. Per le note resta l'elenco `scegliCartella`.
 
 ## Comportamenti da non rompere
 - **Menu su telefono**: aprire i menu sul `click`, non al rilascio del dito, altrimenti il tocco successivo cade sullo sfondo `#popOverlay` e li richiude. Lo sfondo ignora i tocchi per 350 ms dopo l'apertura (`menuApertoIl`).

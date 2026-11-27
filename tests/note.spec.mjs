@@ -194,14 +194,55 @@ test.describe('Cartelle', () => {
     await page.locator('#btnSelCartelle').click();
     await page.locator('.tree-row', { hasText: 'Uno' }).click();
     await page.locator('#barraSelCartelle button', { hasText: 'Sposta in' }).click();
-    await expect(page.locator('#modalBody .dest-nome')).toHaveText(['Cartelle (primo livello)', 'Tre', 'Due']);
+    await expect(page.locator('#modalBody .dest-nome')).toHaveText(['Tre', 'Due']); // "Uno" non compare
     await page.locator('#modalBody .dest-row', { hasText: 'Due' }).click();
+    await pulsantePopup(page, 1).click(); // Sposta qui
     await expect(nomi).toHaveText(['Tre', 'Due']);
     await expect(page.locator('.tree-node', { hasText: 'Due' }).locator('.tree-children .tree-nome')).toHaveText(['Uno']);
 
     await ricarica(page);
     await apriNote(page);
     await expect(page.locator('.folder-tile .ft-nome')).toHaveText(['Tre', 'Due']);
+  });
+
+  test('Gestisci cartelle: tocco su una cartella → Sposta, si naviga tra le cartelle e si sceglie "Sposta qui"', async ({ page }) => {
+    await apriApp(page);
+    await apriNote(page);
+    for (const n of ['Lavoro', 'Casa', 'Viaggi']) await creaCartella(page, n);
+    await tile(page, 'Lavoro').click();
+    await creaCartella(page, 'Progetti');
+    await page.locator('#btnMenu').click(); // indietro
+    await menuNote(page, 'Gestisci cartelle');
+
+    await page.locator('.tree-row', { hasText: 'Viaggi' }).click();
+    await expect(page.locator('#genMenu .pop-item')).toContainText(['Sposta']);
+    await page.locator('#genMenu .pop-item', { hasText: /^\s*Sposta\s*$/ }).click();
+    await expect(page.locator('#modalTitolo')).toHaveText('Sposta "Viaggi"');
+    // Si parte dal primo livello, la cartella da spostare non compare
+    await expect(page.locator('#modalBody .dest-nome')).toHaveText(['Lavoro', 'Casa']);
+    await expect(page.locator('.esplora-su')).toBeDisabled();
+    // Entro in Lavoro, poi in Progetti
+    await page.locator('#modalBody .dest-row', { hasText: 'Lavoro' }).click();
+    await expect(page.locator('.esplora-tappa')).toHaveText(['Cartelle', 'Lavoro']);
+    await expect(page.locator('#modalBody .dest-nome')).toHaveText(['Progetti']);
+    await page.locator('#modalBody .dest-row', { hasText: 'Progetti' }).click();
+    await expect(page.locator('.esplora-vuota')).toBeVisible();
+    // Torno su di un livello con la freccia e poi scelgo Progetti dal percorso
+    await page.locator('.esplora-su').click();
+    await expect(page.locator('.esplora-tappa')).toHaveText(['Cartelle', 'Lavoro']);
+    await page.locator('#modalBody .dest-row', { hasText: 'Progetti' }).click();
+    await pulsantePopup(page, 1).click(); // Sposta qui
+    await expect(page.locator('#modalOverlay')).not.toHaveClass(/open/);
+    const progetti = page.locator('.tree-node', { hasText: 'Progetti' }).last();
+    await expect(progetti.locator('.tree-children .tree-nome')).toHaveText(['Viaggi']);
+    await expect(page.locator('#treeCartelle > .tree-node > .tree-row .tree-nome')).toHaveText(['Lavoro', 'Casa']);
+
+    // Spostarla dove già si trova non cambia niente
+    await page.locator('.tree-row', { hasText: 'Viaggi' }).click();
+    await page.locator('#genMenu .pop-item', { hasText: /^\s*Sposta\s*$/ }).click();
+    await expect(page.locator('.esplora-tappa')).toHaveText(['Cartelle', 'Lavoro', 'Progetti']); // parte da dove si trova
+    await pulsantePopup(page, 1).click();
+    await expect(page.locator('#toast')).toContainText('già qui');
   });
 });
 

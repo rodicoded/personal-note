@@ -25,6 +25,7 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 - **⋮ della pagina**: Seleziona, Vedi (griglia grande/piccola, elenco, elenco semplice), Ordina (data di modifica, di creazione, titolo), Crea cartella, Gestisci cartelle, Blocca preferiti in alto.
 - **Cerca** (lente): cerca in titoli e testo di tutte le note ignorando maiuscole e accenti, e mostra in che cartella si trova ogni risultato.
 - **Gestisci cartelle**: albero completo, riordino trascinando la maniglia ⌃⌄, *Seleziona* per spostare, colorare o eliminare più cartelle insieme. Una cartella non può essere spostata dentro sé stessa.
+- **Sposta** (toccando una cartella in Gestisci cartelle, o tenendola premuta nella pagina Note): si apre un riquadro come "Esplora risorse". Parte dalla cartella in cui si trova, si entra nelle cartelle toccandole, si torna indietro con ‹ o toccando un nome nel percorso in alto (Cartelle › Lavoro › …), e **Sposta qui** la sposta con sottocartelle e note.
 
 ### Mappa
 - Una mappa visiva di cartelle e note, per avere una visione d'insieme.
@@ -156,7 +157,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.11'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.12'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
