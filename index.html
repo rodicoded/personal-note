@@ -1153,6 +1153,42 @@
     .backup-btn { width: 100%; padding: 11px 14px; margin: 4px 0 8px; font-size: 0.9rem; }
     .backup-info { font-size: 0.78rem; margin: 0 0 8px; }
 
+    /* ===== Mappa ===== */
+    .mappa-dot {
+      width: 14px; height: 14px; flex-shrink: 0; padding: 0; margin: 0 6px 0 0; cursor: pointer;
+      border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text-muted) 70%, transparent); background: transparent;
+      vertical-align: middle;
+    }
+    .mappa-dot.on { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent); }
+    .folder-tile .mappa-dot { position: absolute; top: 8%; right: 7%; margin: 0; z-index: 2; border-color: rgba(255,255,255,0.85); background: rgba(0,0,0,0.15); }
+    .folder-tile .mappa-dot.on { background: #fff; border-color: #fff; box-shadow: 0 0 0 2px var(--primary); }
+    .note-titolo-riga { display: flex; align-items: center; justify-content: center; min-width: 0; }
+    .note-titolo-riga .note-titolo { min-width: 0; }
+    .tree-row .mappa-dot { margin-right: -4px; }
+    #page-mappa { padding-bottom: 12px; }
+    .mappa-info { width: 100%; max-width: var(--larghezza); font-size: 0.78rem; margin: -6px 0 8px; text-align: center; }
+    .mappa-vuota { text-align: left; }
+    .mappa-area { position: relative; width: 100%; max-width: var(--larghezza); }
+    .mappa-area[hidden], .mappa-vuota[hidden] { display: none; }
+    .mappa-svg {
+      display: block; width: 100%;
+      height: calc(100vh / var(--zoom, 1) - 120px); height: calc(100dvh / var(--zoom, 1) - 120px);
+      background: var(--surface); border-radius: 12px; box-shadow: var(--shadow);
+      touch-action: none; cursor: grab; user-select: none;
+    }
+    .mappa-arco { fill: none; stroke: color-mix(in srgb, var(--text-muted) 55%, transparent); stroke-width: 2; }
+    .mappa-nodo { cursor: pointer; }
+    .mappa-nodo rect { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.5; }
+    .mappa-nodo text { fill: var(--text); font-size: 13px; font-family: inherit; pointer-events: none; }
+    .mappa-nodo.radice rect { fill: var(--primary); stroke: var(--primary); }
+    .mappa-nodo.radice text { fill: var(--on-primary); font-weight: 700; font-size: 15px; }
+    .mappa-nodo.cartella rect { --nc: #8a9099; fill: color-mix(in srgb, var(--nc) 22%, var(--surface)); stroke: var(--nc); stroke-width: 2; }
+    .mappa-nodo.cartella text { font-weight: 600; }
+    .mappa-nodo.nota rect { fill: var(--nn, var(--surface)); }
+    .mappa-nodo.nota[style] text { fill: #232323; }
+    .mappa-comandi { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .mappa-comandi .top-icon { background: var(--surface); box-shadow: var(--shadow); font-size: 1.05rem; }
+
     /* ===== Pagina cestino ===== */
     .trash-bar {
       width: 100%; max-width: var(--larghezza); display: flex; align-items: center; justify-content: space-between;
@@ -1183,6 +1219,9 @@
       <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
     </button>
     <button class="btn-testo top-right" id="btnSelCartelle" hidden onclick="toggleSelezioneCartelle()">Seleziona</button>
+    <button class="top-icon top-right" id="btnVistaMappa" hidden aria-label="Cambia vista della mappa" onclick="apriMenuVistaMappa(this)">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+    </button>
     <button class="top-icon top-right" id="btnVistaWorkout" hidden aria-label="Vista griglia" onclick="toggleVista()"></button>
     <div class="top-actions" id="btnCondividi" hidden>
       <button class="top-icon" aria-label="Importa una lista ricevuta" onclick="apriImportaSpesa()">
@@ -1223,6 +1262,10 @@
     <button class="drawer-item" data-page="obiettivi" onclick="mostraPagina('obiettivi')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
       Obiettivi
+    </button>
+    <button class="drawer-item" data-page="mappa" onclick="mostraPagina('mappa')">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="12" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12h9M7 11l9.5-5M7 13l9.5 5"/></svg>
+      Mappa
     </button>
     <button class="drawer-item" data-page="workout" onclick="mostraPagina('workout')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
@@ -1290,6 +1333,24 @@
   <!-- Pagina: Gestisci cartelle -->
   <main class="page" id="page-cartelle">
     <section class="section tree-card" id="gestisciCartelle"></section>
+  </main>
+
+  <!-- Pagina: Mappa -->
+  <main class="page" id="page-mappa">
+    <p class="muted mappa-info" id="mappaInfo"></p>
+    <div class="section mappa-vuota" id="mappaVuota" hidden>
+      <h3>La mappa è vuota</h3>
+      <p class="muted">Nella sezione Note tocca il pallino accanto al nome di una cartella o di una nota per includerla nella mappa. Il pallino su una cartella include anche tutto il suo contenuto.</p>
+      <button class="btn primary backup-btn" onclick="apriCartella(null)">Vai alle Note</button>
+    </div>
+    <div class="mappa-area" id="mappaArea" hidden>
+      <svg id="mappaSvg" class="mappa-svg" role="img" aria-label="Mappa di cartelle e note"><g id="mappaContenuto"></g></svg>
+      <div class="mappa-comandi">
+        <button class="top-icon" aria-label="Ingrandisci" onclick="zoomMappa(1.25, document.getElementById('mappaSvg').clientWidth / 2, document.getElementById('mappaSvg').clientHeight / 2)">＋</button>
+        <button class="top-icon" aria-label="Rimpicciolisci" onclick="zoomMappa(0.8, document.getElementById('mappaSvg').clientWidth / 2, document.getElementById('mappaSvg').clientHeight / 2)">－</button>
+        <button class="top-icon" aria-label="Centra la mappa" onclick="centraMappa()">⤢</button>
+      </div>
+    </div>
   </main>
 
   <!-- Pagina: Workout -->
@@ -1552,6 +1613,7 @@
       cartelle: 'Gestisci cartelle',
       backup: 'Backup',
       workout: 'Workout',
+      mappa: 'Mappa',
       week: 'Week'
     };
     const ICONA_MENU = '☰';
@@ -1633,6 +1695,8 @@
       if (nome === 'workout') renderWorkout();
       if (nome === 'impostazioni') renderPrefApp();
       if (nome === 'backup') renderBackup();
+      if (nome === 'mappa') renderMappa();
+      document.getElementById('btnVistaMappa').hidden = nome !== 'mappa';
       if (nome === 'week') renderWeek();
       aggiornaBarreSelezione();
       renderDrawerCartelle();
@@ -1655,7 +1719,7 @@
     function menuAperto() { return document.getElementById('drawer').classList.contains('open'); }
 
     // Punti da cui lo swipe NON deve aprire il menu (cursori, liste che scorrono di lato, maniglie di trascinamento)
-    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, .modal-overlay.open, .pop-menu.open';
+    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, #mappaSvg, .modal-overlay.open, .pop-menu.open';
 
     function swipeInizio(x, y, target, conMouse) {
       if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false, mouse: conMouse }; return; }
@@ -1767,7 +1831,8 @@
         preferenzeNote: 'pn_preferenze_note',
         preferenzeApp: 'pn_preferenze_app',
         workout: 'pn_workout',
-        week: 'pn_week'
+        week: 'pn_week',
+        mappa: 'pn_mappa'
       };
       const chiaveLS = k => CHIAVI_LS[k] || 'pn_' + k;
 
@@ -3409,7 +3474,9 @@
         const c = trovaCartella(id);
         if (c) c.nome = nome;
       } else {
-        cartelle.push({ id: nuovoId(), nome, parentId: pid, colore: null, creataIl: Date.now() });
+        const nuova = { id: nuovoId(), nome, parentId: pid, colore: null, creataIl: Date.now() };
+        cartelle.push(nuova);
+        ereditaMappa('cartella', nuova.id, pid);
         if (pid !== null) espandiInMenu(pid);
       }
       salvaCartelle();
@@ -3605,7 +3672,7 @@
             <div class="note-row-card" ${stileNota(n)}>
               ${spunta}
               <div class="note-row-testo">
-                <div class="note-row-top"><span class="note-titolo">${escapeHtml(titoloVisibile(n))}</span>${stella}</div>
+                <div class="note-row-top">${htmlPallinoMappa('nota', n.id, titoloVisibile(n))}<span class="note-titolo">${escapeHtml(titoloVisibile(n))}</span>${stella}</div>
                 ${prev}
               </div>
               <span class="note-data">${data}</span>
@@ -3616,7 +3683,7 @@
         <div class="note-item ${sel ? 'selected' : ''}" data-id="${n.id}">
           <div class="note-card" ${stileNota(n)}>${anteprimaNota(n, ANTEPRIMA_RIGHE[vista])}${stella}${spunta}</div>
           <div class="note-meta">
-            <div class="note-titolo">${escapeHtml(titoloVisibile(n))}</div>
+            <div class="note-titolo-riga">${htmlPallinoMappa('nota', n.id, titoloVisibile(n))}<span class="note-titolo">${escapeHtml(titoloVisibile(n))}</span></div>
             <div class="note-data">${data}</div>
           </div>
         </div>`;
@@ -3650,6 +3717,7 @@
           <span class="ft-paper"></span><span class="ft-front"></span>
           <span class="ft-count">${contaNoteCartella(f.id)}</span>
           <span class="ft-nome">${escapeHtml(f.nome)}</span>
+          ${htmlPallinoMappa('cartella', f.id, f.nome)}
         </div>`).join('');
       griglia.querySelectorAll('.folder-tile').forEach(el => {
         const id = Number(el.dataset.id);
@@ -3882,6 +3950,7 @@
         cartellaId: cartellaCorrente, colore: null, preferita: false, creataIl: ora, modificataIl: ora
       };
       note.push(n);
+      ereditaMappa('nota', n.id, cartellaCorrente);
       apriNota(n.id, true);
     }
 
@@ -4134,6 +4203,7 @@
             <div class="tree-row ${sel ? 'selected' : ''}" style="padding-left:${14 + Math.min(livello, 8) * 18}px" onclick="onTapRigaCartella(event, ${c.id})">
               ${selezioneCartelle ? `<span class="tree-check ${sel ? 'on' : ''}">${sel ? '✓' : ''}</span>` : ''}
               <span class="tree-ico" style="color:${coloreCartella(c) || 'inherit'}">${ICONA_CARTELLA}</span>
+              ${selezioneCartelle ? '' : htmlPallinoMappa('cartella', c.id, c.nome)}
               <span class="tree-nome">${escapeHtml(c.nome)}</span>
               <span class="tree-count">${contaNoteCartella(c.id)}</span>
               ${selezioneCartelle ? '' : `<span class="tree-handle" aria-label="Trascina per riordinare" onpointerdown="iniziaTrascinaCartella(event)">${ICONA_MANIGLIA}</span>`}
@@ -4792,6 +4862,7 @@
       { id: 'obiettivi', nome: 'Obiettivi' },
       { id: 'workout', nome: 'Workout' },
       { id: 'spesa', nome: 'Lista della Spesa' },
+      { id: 'mappa', nome: 'Mappa' },
       { id: 'cestino', nome: 'Cestino' }
     ];
     const ICONA_OCCHIO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -5031,7 +5102,7 @@
     // così il backup contiene davvero tutto quello che si vede nell'app
     function salvaTutto() {
       salvaStato(); salvaObiettivi(); salvaCestino(); salvaSpesa(); salvaNote(); salvaCartelle();
-      salvaPrefNote(); salvaWorkout(); salvaWeek(); salvaPrefApp();
+      salvaPrefNote(); salvaWorkout(); salvaWeek(); salvaPrefApp(); salvaMappa();
     }
 
     function creaBackup() {
@@ -5137,6 +5208,236 @@
       salvaTutto();
       document.getElementById('contenutoBackup').textContent = 'Contiene: ' + riepilogoDati(Archivio.esporta()) + ', più tema e impostazioni.';
     }
+
+    // ===================== MAPPA DELLE NOTE =====================
+    // Visione d'insieme di cartelle e note scelte con il pallino nella sezione Note.
+    // Selezione a cascata: il pallino su una cartella include (o esclude) anche tutto il suo contenuto.
+    // Tre viste: mappa mentale orizzontale, radiale, albero verticale; zoom e spostamento con dita, mouse o rotella.
+    const MAPPA_KEY = 'mappa';
+    const VISTE_MAPPA = [
+      { id: 'orizzontale', nome: 'Mappa mentale (orizzontale)' },
+      { id: 'radiale', nome: 'Radiale' },
+      { id: 'verticale', nome: 'Albero verticale' }
+    ];
+    let mappa = { cartelle: [], note: [], vista: 'orizzontale' };
+    let vistaMappa = { x: 0, y: 0, s: 1 }; // spostamento e zoom correnti (non salvati)
+
+    function caricaMappa() {
+      const m = leggi(MAPPA_KEY, {}) || {};
+      mappa = {
+        cartelle: Array.isArray(m.cartelle) ? m.cartelle : [],
+        note: Array.isArray(m.note) ? m.note : [],
+        vista: VISTE_MAPPA.some(v => v.id === m.vista) ? m.vista : 'orizzontale'
+      };
+    }
+    const salvaMappa = () => scrivi(MAPPA_KEY, mappa);
+    const inMappa = (tipo, id) => (tipo === 'cartella' ? mappa.cartelle : mappa.note).includes(id);
+
+    function htmlPallinoMappa(tipo, id, nome) {
+      const on = inMappa(tipo, id);
+      return `<button class="mappa-dot ${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${on ? 'Togli' : 'Includi'} ${escapeHtml(nome)} ${on ? 'dalla' : 'nella'} mappa"
+                onpointerdown="event.stopPropagation()" onclick="event.stopPropagation(); toggleMappa('${tipo}', ${id})"></button>`;
+    }
+
+    // Selezione a cascata per le cartelle
+    function toggleMappa(tipo, id) {
+      const aggiungi = !inMappa(tipo, id);
+      const imposta = (lista, x) => {
+        const i = lista.indexOf(x);
+        if (aggiungi && i === -1) lista.push(x);
+        if (!aggiungi && i !== -1) lista.splice(i, 1);
+      };
+      if (tipo === 'nota') imposta(mappa.note, id);
+      else {
+        const ids = [id, ...discendenti(id).map(c => c.id)];
+        ids.forEach(c => imposta(mappa.cartelle, c));
+        note.filter(n => ids.includes(n.cartellaId)).forEach(n => imposta(mappa.note, n.id));
+      }
+      salvaMappa();
+      if (paginaCorrente === 'note') renderNote();
+      if (paginaCorrente === 'cartelle') renderGestisci();
+      mostraToast(aggiungi ? 'Aggiunta alla mappa' : 'Tolta dalla mappa');
+    }
+
+    // Una nota o cartella nuova dentro una cartella già in mappa entra anche lei nella mappa
+    function ereditaMappa(tipo, id, cartellaId) {
+      if (cartellaId == null || !inMappa('cartella', cartellaId)) return;
+      (tipo === 'cartella' ? mappa.cartelle : mappa.note).push(id);
+      salvaMappa();
+    }
+
+    // ----- Albero della mappa: ogni elemento si aggancia al più vicino antenato incluso (o alla radice) -----
+    function alberoMappa() {
+      const radice = { id: 'radice', tipo: 'radice', nome: 'Note', figli: [] };
+      const nodi = new Map();
+      const antenatoIncluso = pid => {
+        let c = trovaCartella(pid);
+        while (c) { if (nodi.has('c' + c.id)) return nodi.get('c' + c.id); c = trovaCartella(c.parentId); }
+        return radice;
+      };
+      // Le cartelle in ordine di profondità, così il genitore esiste già
+      const profondita = c => { let d = 0, p = trovaCartella(c.parentId); while (p) { d++; p = trovaCartella(p.parentId); } return d; };
+      cartelle.filter(c => inMappa('cartella', c.id)).sort((a, b) => profondita(a) - profondita(b)).forEach(c => {
+        const nodo = { id: c.id, tipo: 'cartella', nome: c.nome, colore: coloreCartella(c), figli: [] };
+        antenatoIncluso(c.parentId).figli.push(nodo);
+        nodi.set('c' + c.id, nodo);
+      });
+      ordinaNote(note.filter(n => inMappa('nota', n.id))).forEach(n => {
+        antenatoIncluso(n.cartellaId).figli.push({ id: n.id, tipo: 'nota', nome: titoloVisibile(n), colore: coloreNota(n), figli: [] });
+      });
+      return radice;
+    }
+
+    const ETICHETTA_MAX = 22;
+    const testoNodo = s => s.length > ETICHETTA_MAX ? s.slice(0, ETICHETTA_MAX - 1) + '…' : s;
+    const larghezzaNodo = n => Math.max(64, testoNodo(n.nome).length * 7.2 + 34);
+
+    // Posizioni dei nodi: le foglie in fila, i genitori al centro dei figli
+    function disponiMappa(radice, vista) {
+      let foglie = 0;
+      const visita = (n, d) => {
+        n.d = d;
+        if (!n.figli.length) { n.k = foglie++; return; }
+        n.figli.forEach(f => visita(f, d + 1));
+        n.k = (n.figli[0].k + n.figli[n.figli.length - 1].k) / 2;
+      };
+      visita(radice, 0);
+      const tutti = [];
+      const raccogli = n => { tutti.push(n); n.figli.forEach(raccogli); };
+      raccogli(radice);
+      const maxL = Math.max(...tutti.map(larghezzaNodo));
+      if (vista === 'radiale') {
+        const tot = Math.max(foglie, 1);
+        tutti.forEach(n => {
+          const a = (n.k / tot) * Math.PI * 2 - Math.PI / 2;
+          const r = n.d * Math.max(150, maxL * 0.9);
+          n.x = Math.cos(a) * r; n.y = Math.sin(a) * r;
+        });
+      } else if (vista === 'verticale') {
+        tutti.forEach(n => { n.x = n.k * (maxL + 16); n.y = n.d * 110; });
+      } else {
+        tutti.forEach(n => { n.x = n.d * (maxL + 50); n.y = n.k * 56; });
+      }
+      return tutti;
+    }
+
+    function percorsoArco(a, b, vista) {
+      if (vista === 'radiale') return `M${a.x},${a.y} L${b.x},${b.y}`;
+      if (vista === 'verticale') {
+        const my = (a.y + b.y) / 2;
+        return `M${a.x},${a.y + 18} C${a.x},${my} ${b.x},${my} ${b.x},${b.y - 18}`;
+      }
+      const ax = a.x + larghezzaNodo(a) / 2, bx = b.x - larghezzaNodo(b) / 2, mx = (ax + bx) / 2;
+      return `M${ax},${a.y} C${mx},${a.y} ${mx},${b.y} ${bx},${b.y}`;
+    }
+
+    function renderMappa() {
+      const radice = alberoMappa();
+      const vuota = !radice.figli.length;
+      document.getElementById('mappaVuota').hidden = !vuota;
+      document.getElementById('mappaArea').hidden = vuota;
+      const n = mappa.cartelle.filter(id => trovaCartella(id)).length, k = mappa.note.filter(id => trovaNota(id)).length;
+      document.getElementById('mappaInfo').textContent = `${n} ${n === 1 ? 'cartella' : 'cartelle'}, ${k} ${k === 1 ? 'nota' : 'note'} · ${VISTE_MAPPA.find(v => v.id === mappa.vista).nome}`;
+      if (vuota) return;
+      const tutti = disponiMappa(radice, mappa.vista);
+      const archi = [];
+      tutti.forEach(a => a.figli.forEach(b => archi.push(`<path class="mappa-arco" d="${percorsoArco(a, b, mappa.vista)}"/>`)));
+      const nodi = tutti.map(t => {
+        const w = larghezzaNodo(t), h = t.tipo === 'radice' ? 40 : 34;
+        const stile = t.tipo === 'cartella' && t.colore ? `style="--nc:${t.colore}"` : (t.tipo === 'nota' && t.colore ? `style="--nn:${t.colore}"` : '');
+        const icona = t.tipo === 'cartella' ? '▰ ' : (t.tipo === 'nota' ? '' : '');
+        return `<g class="mappa-nodo ${t.tipo}" ${stile} data-tipo="${t.tipo}" data-id="${t.id}" transform="translate(${t.x},${t.y})" role="button" tabindex="0">
+            <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2}"/>
+            <text text-anchor="middle" dy="0.35em">${escapeHtml(icona + testoNodo(t.nome))}</text>
+          </g>`;
+      }).join('');
+      document.getElementById('mappaContenuto').innerHTML = archi.join('') + nodi;
+      centraMappa();
+    }
+
+    // Adatta zoom e posizione perché la mappa intera entri nello schermo
+    function centraMappa() {
+      const svg = document.getElementById('mappaSvg');
+      const g = document.getElementById('mappaContenuto');
+      g.setAttribute('transform', '');
+      const b = g.getBBox();
+      const W = svg.clientWidth || 360, H = svg.clientHeight || 500, m = 24;
+      const s = Math.min(1.6, Math.max(0.2, Math.min((W - m * 2) / (b.width || 1), (H - m * 2) / (b.height || 1))));
+      vistaMappa = { s, x: W / 2 - (b.x + b.width / 2) * s, y: H / 2 - (b.y + b.height / 2) * s };
+      applicaVistaMappa();
+    }
+
+    function applicaVistaMappa() {
+      document.getElementById('mappaContenuto').setAttribute('transform', `translate(${vistaMappa.x},${vistaMappa.y}) scale(${vistaMappa.s})`);
+    }
+
+    function zoomMappa(fattore, cx, cy) {
+      const s = Math.min(4, Math.max(0.15, vistaMappa.s * fattore));
+      const f = s / vistaMappa.s;
+      vistaMappa = { s, x: cx - (cx - vistaMappa.x) * f, y: cy - (cy - vistaMappa.y) * f };
+      applicaVistaMappa();
+    }
+
+    function apriMenuVistaMappa(ancora) {
+      apriMenuGenerico(ancora, VISTE_MAPPA.map(v => ({
+        testo: v.nome, attivo: mappa.vista === v.id,
+        onClick: () => { mappa.vista = v.id; salvaMappa(); renderMappa(); }
+      })));
+    }
+
+    // ----- Spostamento (un dito / mouse), zoom (due dita / rotella), tocco su un nodo per aprirlo -----
+    (function gestioneMappa() {
+      const punti = new Map();
+      let inizio = null, mosso = false;
+      const pos = e => { const r = document.getElementById('mappaSvg').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      document.addEventListener('pointerdown', e => {
+        if (!e.target.closest('#mappaSvg')) return;
+        punti.set(e.pointerId, pos(e));
+        if (punti.size === 1) { inizio = { ...pos(e), vx: vistaMappa.x, vy: vistaMappa.y }; mosso = false; }
+      });
+      document.addEventListener('pointermove', e => {
+        if (!punti.has(e.pointerId)) return;
+        const p = pos(e);
+        if (punti.size === 2) {
+          const [a, b] = [...punti.values()];
+          const prima = Math.hypot(a.x - b.x, a.y - b.y);
+          punti.set(e.pointerId, p);
+          const [c, d] = [...punti.values()];
+          const dopo = Math.hypot(c.x - d.x, c.y - d.y);
+          if (prima > 0) zoomMappa(dopo / prima, (c.x + d.x) / 2, (c.y + d.y) / 2);
+          mosso = true;
+          return;
+        }
+        punti.set(e.pointerId, p);
+        if (!inizio) return;
+        if (Math.hypot(p.x - inizio.x, p.y - inizio.y) > 6) mosso = true;
+        vistaMappa.x = inizio.vx + (p.x - inizio.x);
+        vistaMappa.y = inizio.vy + (p.y - inizio.y);
+        applicaVistaMappa();
+      });
+      const fine = e => {
+        if (!punti.has(e.pointerId)) return;
+        punti.delete(e.pointerId);
+        if (punti.size === 1) { const [p] = [...punti.values()]; inizio = { ...p, vx: vistaMappa.x, vy: vistaMappa.y }; }
+        if (punti.size === 0) inizio = null;
+      };
+      document.addEventListener('pointerup', fine);
+      document.addEventListener('pointercancel', fine);
+      document.addEventListener('click', e => {
+        const nodo = e.target.closest('#mappaSvg .mappa-nodo');
+        if (!nodo || mosso) return;
+        const id = Number(nodo.dataset.id);
+        if (nodo.dataset.tipo === 'cartella') apriCartella(id);
+        else if (nodo.dataset.tipo === 'nota') { cartellaCorrente = (trovaNota(id) || {}).cartellaId ?? null; apriNota(id); }
+        else apriCartella(null);
+      });
+      document.addEventListener('wheel', e => {
+        if (!e.target.closest('#mappaSvg')) return;
+        e.preventDefault();
+        const p = pos(e);
+        zoomMappa(e.deltaY < 0 ? 1.12 : 1 / 1.12, p.x, p.y);
+      }, { passive: false });
+    })();
 
     // ===================== CESTINO =====================
     function aggiornaBadgeCestino() {
@@ -5251,6 +5552,7 @@
       prefNote = { ...PREF_NOTE_DEFAULT, ...leggi(PREF_NOTE_KEY, {}) };
       caricaWorkoutWeek();
       caricaPrefApp();
+      caricaMappa();
       applicaOrdineMenu();
 
       aggiornaBadgeCestino();

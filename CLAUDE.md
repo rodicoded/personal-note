@@ -8,7 +8,7 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 
 ## Architettura
 - **Un solo file**: `index.html` contiene HTML, CSS e JS (nessuna libreria, nessun build). Lo script è diviso in blocchi con intestazioni `// ===================== NOME =====================`:
-  TEMA · NAVIGAZIONE · DATI (Archivio) · CONTATORI · FORMULE · OBIETTIVI · ELIMINAZIONE · MENU AZIONI (⋮) · MODALE · SPOSTAMENTO · RENDER CONTATORI · LISTA DELLA SPESA · RIORDINO TENENDO PREMUTO (generico) · NOTE E CARTELLE · WORKOUT E WEEK · PREFERENZE DELL'APP · COLLEGAMENTO NOTE ↔ WEEK · BACKUP · CESTINO · AVVIO.
+  TEMA · NAVIGAZIONE · DATI (Archivio) · CONTATORI · FORMULE · OBIETTIVI · ELIMINAZIONE · MENU AZIONI (⋮) · MODALE · SPOSTAMENTO · RENDER CONTATORI · LISTA DELLA SPESA · RIORDINO TENENDO PREMUTO (generico) · NOTE E CARTELLE · WORKOUT E WEEK · PREFERENZE DELL'APP · COLLEGAMENTO NOTE ↔ WEEK · BACKUP · MAPPA DELLE NOTE · CESTINO · AVVIO.
 - I nuovi moduli si inseriscono di solito **prima** di `// ===================== CESTINO =====================`.
 - `sw.js`: service worker con cache offline. **A ogni modifica dei file dell'app incrementare `CACHE_NAME`** (`personal-note-vX.Y`) e aggiornare la riga d'esempio nel README.
 - `manifest.json`: nome "Personal Note", colori = sfondo dell'app (#f4f6f8).
@@ -18,7 +18,7 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 - IndexedDB `personal-note`, store `dati` (chiave → valore), con copia in memoria. `leggi(chiave, predefinito)` / `scrivi(chiave, valore)`; `Archivio.svuota()` attende le scritture; `Archivio.esporta()` / `Archivio.sostituisci(dati)` per il backup.
 - Ripiego su localStorage (chiavi in `CHIAVI_LS`: ogni nuova chiave va aggiunta lì) o solo memoria.
 - Migrazione unica dai vecchi `app_contatori_*` di localStorage (flag in `__meta`); il vecchio localStorage resta come riserva.
-- Chiavi: `contatori`, `obiettivi`, `note`, `cartelle`, `preferenzeNote`, `spesa`, `workout`, `week`, `cestino`, `preferenzeApp`, più tecniche `__meta`, `__ultimoBackup`, `__primaDellImport`. Il **tema** (con zoom) resta in localStorage `app_contatori_tema`, letto nello script in `<head>`.
+- Chiavi: `contatori`, `obiettivi`, `note`, `cartelle`, `preferenzeNote`, `spesa`, `workout`, `week`, `cestino`, `preferenzeApp`, `mappa`, più tecniche `__meta`, `__ultimoBackup`, `__primaDellImport`. Il **tema** (con zoom) resta in localStorage `app_contatori_tema`, letto nello script in `<head>`.
 - Avvio asincrono: `avvio()` carica l'archivio, poi disegna; imposta `body[data-pronto="true"]`.
 
 ## Componenti riutilizzabili
@@ -35,6 +35,8 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 - **Barre di sistema**: `<meta name="theme-color">` = sfondo del tema; `viewport-fit=cover` con padding `env(safe-area-inset-*)`.
 - **Collegamento nota ↔ Week**: voce Week `daNota`/`daRiga`, riga nota `inToDo`; testo, orario, tag e spunta sincronizzati nei due sensi (`sincronizzaVersoNota` / `sincronizzaVersoWeek`); eliminando dalla Week si chiede se togliere anche dalla nota.
 - Sezioni del menu: ordine, visibilità (occhio) e sezione all'avvio in `preferenzeApp`; la sezione all'avvio non si può nascondere; Impostazioni e Backup restano fissi in fondo.
+- **Mappa**: chiave `mappa` = `{ cartelle: [id], note: [id], vista }`. Pallini `htmlPallinoMappa()` nella sezione Note (riquadri cartelle, note in griglia/elenco, albero di Gestisci); `toggleMappa` a cascata sulle cartelle; `ereditaMappa` fa entrare nella mappa le note/cartelle nuove create dentro una cartella inclusa. `alberoMappa()` aggancia ogni nodo al primo antenato incluso; `disponiMappa()` calcola le posizioni per le viste `orizzontale`/`radiale`/`verticale`. `#mappaSvg` è in `ZONE_SENZA_SWIPE` (trascinamento e zoom con due dita).
+- Dentro una cartella `#btnMenu` è la freccia **indietro**, non apre il menu (nei test tornare alla radice prima di `vai()`).
 
 ## Test
 - `npm test` (Playwright, telefono Pixel 7 emulato, service worker bloccato). Prima volta: `npm install` e `npx playwright install chromium`.

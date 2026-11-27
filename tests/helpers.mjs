@@ -15,7 +15,10 @@ export async function apriApp(page) {
 // Naviga a una sezione tramite il menu laterale
 export async function vai(page, pagina) {
   await page.locator('#btnMenu').click();
-  await page.locator(`.drawer-item[data-page="${pagina}"]`).click();
+  const voce = page.locator(`.drawer-item[data-page="${pagina}"]`);
+  // Con molte cartelle il menu è lungo e scorre: porta la voce sullo schermo prima di toccarla
+  await voce.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await voce.click();
   await expect(page.locator('#drawer')).not.toHaveClass(/open/);
 }
 

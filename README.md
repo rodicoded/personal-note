@@ -26,6 +26,12 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 - **Cerca** (lente): cerca in titoli e testo di tutte le note ignorando maiuscole e accenti, e mostra in che cartella si trova ogni risultato.
 - **Gestisci cartelle**: albero completo, riordino trascinando la maniglia ⌃⌄, *Seleziona* per spostare, colorare o eliminare più cartelle insieme. Una cartella non può essere spostata dentro sé stessa.
 
+### Mappa
+- Una mappa visiva di cartelle e note, per avere una visione d'insieme.
+- Nella sezione Note ogni cartella e ogni nota ha un **pallino** accanto al nome: pieno = inclusa nella mappa, vuoto = esclusa. Il pallino su una cartella include (o toglie) anche tutte le sottocartelle e le note che contiene; poi si possono togliere singole voci. Le note e cartelle nuove create dentro una cartella in mappa entrano da sole nella mappa.
+- Il pulsante in alto a destra cambia la **vista**: *Mappa mentale (orizzontale)*, *Radiale* (a raggiera intorno al centro) o *Albero verticale*. La scelta resta salvata.
+- Si sposta trascinando con un dito e si ingrandisce con due dita (o con i pulsanti ＋ － e ⤢ per ricentrare). Toccando una nota la si apre, toccando una cartella si apre la cartella.
+
 ### Obiettivi
 - Carte con un indicatore circolare della percentuale di completamento.
 - Toccando una carta si apre il dettaglio: titolo modificabile, descrizione, uno slider per la percentuale e uno spazio libero per le note.
@@ -55,7 +61,7 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 
 ### Esporta/Importa backup
 Voce del menu subito sopra Impostazioni.
-- **Esporta backup** salva sul telefono un file `personal-note-backup_AAAA-MM-GG_hh-mm.json` con tutti i dati (contatori, note e cartelle, obiettivi, workout, week, lista della spesa, cestino, tema e impostazioni). La pagina mostra cosa contiene e quando è stato fatto l'ultimo backup.
+- **Esporta backup** salva sul telefono un file `personal-note-backup_AAAA-MM-GG_hh-mm.json` con tutti i dati (contatori, note e cartelle, obiettivi, workout, week, lista della spesa, mappa, cestino, tema e impostazioni). La pagina mostra cosa contiene e quando è stato fatto l'ultimo backup.
 - **Importa backup** legge un file esportato in precedenza, mostra data e contenuto e, dopo conferma, **sostituisce** i dati attuali. I dati di prima dell'importazione restano comunque salvati nell'archivio (chiave `__primaDellImport`). Un file che non è un backup di Personal Note viene rifiutato senza toccare niente.
 
 ### Impostazioni
@@ -107,7 +113,7 @@ Poi, a ogni modifica:
 npm test
 ```
 
-I test aprono l'app in un telefono emulato e provano contatori, formule, obiettivi, note e cartelle, workout, week (compreso il trascinamento tra i giorni), lista della spesa, cestino, tema e la migrazione dei dati.
+I test aprono l'app in un telefono emulato e provano contatori, formule, obiettivi, note e cartelle, workout, week (compreso il trascinamento tra i giorni), lista della spesa, mappa, cestino, tema e la migrazione dei dati.
 
 ## Installazione sul telefono
 
@@ -136,6 +142,7 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | `week` | Checklist dei giorni e To Do (con orario, tag, data di creazione), vista scelta |
 | `spesa` | Tab e righe della lista della spesa |
 | `cestino` | Elementi nel cestino |
+| `mappa` | Cartelle e note incluse nella Mappa e vista scelta |
 | `__meta` | Versione dei dati e data della migrazione |
 | `__ultimoBackup` | Data dell'ultimo backup esportato |
 | `__primaDellImport` | Copia dei dati di prima dell'ultima importazione di un backup |
@@ -149,7 +156,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.10'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.11'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
