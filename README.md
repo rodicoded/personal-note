@@ -76,10 +76,11 @@ personal-note/
 ├── sw.js           # Service worker: cache dei file per l'uso offline
 ├── icone/          # Icona dell'app: icona.svg (sorgente) e PNG per Android/iOS
 ├── tests/          # Test automatici (Playwright) e server statico per eseguirli
-└── package.json    # Solo per i test: l'app non ha dipendenze
+├── scripts/        # Strumenti (es. generazione delle icone)
+└── package.json    # Solo per test e strumenti: l'app non ha dipendenze
 ```
 
-Per cambiare l'icona modifica `icone/icona.svg` e rigenera i PNG alle stesse dimensioni (192, 512, 512 maskable a sfondo pieno, 180 per iOS).
+Per cambiare l'icona modifica `icone/icona.svg` e lancia `npm run icone`: rigenera i PNG (192, 512, 512 maskable a sfondo pieno per Android, 180 per iOS).
 
 ## Avvio in locale
 
@@ -148,7 +149,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.9'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.10'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.

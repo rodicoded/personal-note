@@ -5,7 +5,8 @@
   "description": "Personal Note: contatori, obiettivi, note e lista della spesa in una PWA offline. Node serve solo per i test.",
   "scripts": {
     "test": "playwright test",
-    "serve": "node tests/server.mjs"
+    "serve": "node tests/server.mjs",
+    "icone": "node scripts/genera-icone.mjs"
   },
   "repository": {
     "type": "git",

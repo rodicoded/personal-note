@@ -1,12 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Personal Note: tre sezioni impilate, l'ultima con una spunta -->
   <rect width="512" height="512" rx="112" fill="#007bff"/>
-  <rect x="136" y="104" width="240" height="304" rx="28" fill="#ffffff"/>
-  <rect x="168" y="160" width="36" height="36" rx="8" fill="#007bff"/>
-  <path d="M176 178l8 8 14-16" stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="220" y="170" width="124" height="16" rx="8" fill="#0c447c"/>
-  <rect x="168" y="232" width="36" height="36" rx="8" fill="#007bff"/>
-  <path d="M176 250l8 8 14-16" stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="220" y="242" width="100" height="16" rx="8" fill="#0c447c"/>
-  <rect x="170.5" y="306.5" width="31" height="31" rx="6" fill="none" stroke="#b5d4f4" stroke-width="5"/>
-  <rect x="220" y="314" width="112" height="16" rx="8" fill="#b5d4f4"/>
+  <rect x="150" y="116" width="212" height="64" rx="22" fill="#85b7eb"/>
+  <rect x="128" y="196" width="256" height="72" rx="24" fill="#b5d4f4"/>
+  <rect x="104" y="284" width="304" height="112" rx="30" fill="#ffffff"/>
+  <circle cx="166" cy="340" r="26" fill="#007bff"/>
+  <path d="M154 340l9 9 17-19" stroke="#ffffff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="208" y="330" width="150" height="20" rx="10" fill="#0c447c"/>
 </svg>
