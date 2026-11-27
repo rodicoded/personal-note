@@ -190,7 +190,7 @@ test.describe('Lista della Spesa', () => {
     await page.keyboard.press('Enter');
     await page.locator('#listaSpesa .note-text').first().fill('Aspirina');
 
-    await page.locator('#btnCondividi').click();
+    await page.locator('#btnCondividi [aria-label="Condividi"]').click();
     await page.locator('#shareMenu .pop-item', { hasText: 'Condividi Tutto' }).click();
     await expect(page.locator('#toast')).toContainText('Lista copiata');
     // Windows converte gli a capo degli appunti in \r\n

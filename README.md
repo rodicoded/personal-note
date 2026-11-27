@@ -45,12 +45,13 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 
 ### Lista della Spesa
 - Blocco note con una casella a inizio riga: **spuntata** = da comprare (testo in evidenza), **non spuntata** = non serve o è già nel carrello (testo opaco).
+- Una voce lunga **va a capo** restando una sola voce, con una sola casella.
 - Invio crea una nuova riga, Backspace a inizio riga la unisce alla precedente, incollando un elenco ogni riga diventa una voce.
-- **Tab** in basso per avere più liste indipendenti (+ per aggiungerne una, tocco sul titolo per rinominarla).
-- **Condividi** copia negli appunti solo le voci spuntate (della tab corrente o di tutte), pronte da incollare in un'app di messaggi.
-
-### Cestino
-Contatori, obiettivi, note e cartelle eliminati finiscono qui: si possono **ripristinare** o eliminare definitivamente. Una cartella si ripristina con tutte le sottocartelle e le note; se la cartella che conteneva un elemento non esiste più, l'elemento torna al primo livello.
+- **⋮ a destra di ogni voce**: tenendolo premuto si trascina la voce per cambiarne l'ordine.
+- **Tab** in basso per avere più liste indipendenti (+ per aggiungerne una, tocco sul titolo della tab aperta per rinominarla). Tenendo premuta una tab la si trascina di lato per riordinarle. Una tab con almeno una voce spuntata ha il **contorno del colore principale** dell'app.
+- In alto a destra due icone:
+  - **Condividi**: copia negli appunti solo le voci spuntate (della tab corrente o di tutte), pronte da mandare in chat.
+  - **Importa**: si incolla la lista ricevuta in chat da un'altra persona (quella copiata con Condividi). Le voci che sono già in una qualsiasi tab vengono spuntate; le altre vengono aggiunte, spuntate, nella tab **Importati** (creata se non c'è). Il confronto ignora maiuscole e accenti e non crea doppioni.
 
 ### Esporta/Importa backup
 Voce del menu subito sopra Impostazioni.
@@ -147,7 +148,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.8'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.9'; // incrementa a ogni rilascio
 ```
 
 Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.

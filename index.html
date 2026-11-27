@@ -578,15 +578,16 @@
       background: var(--surface); border-radius: 8px; box-shadow: var(--shadow);
       padding: 8px 14px 40px; cursor: text;
     }
-    .note-line { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+    .note-line { position: relative; display: flex; align-items: flex-start; gap: 10px; min-height: 36px; background: var(--surface); }
     .note-line input[type="checkbox"] {
-      width: 18px; height: 18px; margin: 0; flex-shrink: 0;
+      width: 18px; height: 18px; margin: 9px 0 0; flex-shrink: 0;
       accent-color: var(--primary); cursor: pointer;
       opacity: 0.55;
     }
     .note-text {
-      flex: 1; min-width: 0; padding: 6px 0;
+      flex: 1; min-width: 0; padding: 7px 0;
       border: none; outline: none; background: transparent;
+      resize: none; overflow: hidden; line-height: 1.45; word-break: break-word;
       font-size: 0.95rem; font-family: inherit;
       color: var(--text); opacity: 0.4;
       transition: opacity 0.15s ease;
@@ -597,6 +598,24 @@
     .note-line.checked .note-text { opacity: 1; font-weight: 500; }
     .note-line.checked input[type="checkbox"] { opacity: 1; }
     .note-line + .note-line { border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
+    /* Maniglia per riordinare le voci */
+    .sp-handle {
+      width: 30px; height: 36px; margin-right: -8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); opacity: 0.6; cursor: grab; touch-action: none;
+    }
+    .sp-handle svg.ico { width: 18px; height: 18px; }
+    .note-line.dragging { z-index: 5; box-shadow: var(--shadow-pop); border-radius: 8px; outline: 2px solid var(--primary); border-top-color: transparent; }
+    .note-line.dragging + .note-line { border-top-color: transparent; }
+    /* Popup Importa */
+    .importa-nota { font-size: 0.8rem; margin: 0 0 10px; }
+    .importa-testo {
+      width: 100%; resize: vertical; padding: 10px; font: inherit; font-size: 0.88rem; line-height: 1.45;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text);
+      user-select: text; -webkit-user-select: text;
+    }
+    .importa-testo:focus { outline: none; border-color: var(--primary); }
+    .importa-incolla { margin-top: 8px; width: 100%; }
 
     #page-spesa { padding-bottom: 56px; }
     #page-spesa .note-sheet { min-height: calc(100vh / var(--zoom, 1) - 150px); min-height: calc(100dvh / var(--zoom, 1) - 150px); }
@@ -611,13 +630,13 @@
     }
     .btn-condividi[hidden] { display: none; }
     .btn-condividi svg.ico { width: 15px; height: 15px; }
-    .topbar:has(#btnCondividi:not([hidden])) h2 { padding-right: 104px; padding-left: 104px; }
+    .topbar:has(#btnCondividi:not([hidden])) h2 { padding-right: 84px; padding-left: 84px; }
 
     /* Barra delle tab in basso */
     .tab-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
       display: flex; gap: 6px; align-items: flex-end;
-      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
       background: var(--bg); border-top: 1px solid var(--border);
       overflow-x: auto; scrollbar-width: none;
     }
@@ -633,6 +652,10 @@
     .tab.active {
       background: var(--primary); color: var(--on-primary); font-weight: 600; padding-right: 8px;
     }
+    /* Tab con almeno una voce spuntata: contorno del colore principale */
+    .tab.con-spunte { box-shadow: inset 0 0 0 2px var(--primary), var(--shadow); color: var(--text); }
+    .tab.active.con-spunte { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--primary); color: var(--on-primary); }
+    .tab.dragging { z-index: 5; opacity: 0.92; transform-origin: center; box-shadow: var(--shadow-pop); }
     .tab.active:not(:has(.tab-close)) { padding-right: 14px; }
     .tab-add { width: 34px; padding: 0; justify-content: center; font-size: 1.2rem; font-weight: 600; color: var(--primary); }
     .tab-close {
@@ -1161,10 +1184,14 @@
     </button>
     <button class="btn-testo top-right" id="btnSelCartelle" hidden onclick="toggleSelezioneCartelle()">Seleziona</button>
     <button class="top-icon top-right" id="btnVistaWorkout" hidden aria-label="Vista griglia" onclick="toggleVista()"></button>
-    <button class="btn-condividi" id="btnCondividi" hidden onclick="apriMenuCondividi(this)">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
-      Condividi
-    </button>
+    <div class="top-actions" id="btnCondividi" hidden>
+      <button class="top-icon" aria-label="Importa una lista ricevuta" onclick="apriImportaSpesa()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      </button>
+      <button class="top-icon" aria-label="Condividi" onclick="apriMenuCondividi(this)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+      </button>
+    </div>
     <button class="btn-nuovo" id="btnNuovo" aria-label="Nuovo contatore" onclick="apriNuovo()">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
@@ -1628,7 +1655,7 @@
     function menuAperto() { return document.getElementById('drawer').classList.contains('open'); }
 
     // Punti da cui lo swipe NON deve aprire il menu (cursori, liste che scorrono di lato, maniglie di trascinamento)
-    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .modal-overlay.open, .pop-menu.open';
+    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, .modal-overlay.open, .pop-menu.open';
 
     function swipeInizio(x, y, target, conMouse) {
       if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false, mouse: conMouse }; return; }
@@ -2617,6 +2644,7 @@
     function salvaSpesa() { scrivi(SPESA_TABS_KEY, spesaDati); }
 
     function selezionaTab(id) {
+      if (riordinoAppenaFinito()) return; // il "clic" alla fine di un trascinamento non conta
       if (id === spesaDati.attiva) { rinominaTab(id); return; } // tocco sulla tab attiva = modifica nome
       spesaDati.attiva = id;
       spesa = tabAttiva().righe;
@@ -2683,13 +2711,23 @@
       bar.innerHTML = spesaDati.tabs.map(t => {
         const attiva = t.id === spesaDati.attiva;
         return `
-          <div class="tab ${attiva ? 'active' : ''}" data-id="${t.id}" role="tab" aria-selected="${attiva}" onclick="selezionaTab(${t.id})">
+          <div class="tab ${attiva ? 'active' : ''} ${tabConSpunte(t) ? 'con-spunte' : ''}" data-id="${t.id}" role="tab" aria-selected="${attiva}" onclick="selezionaTab(${t.id})">
             <span class="tab-nome">${escapeHtml(t.nome)}</span>
             ${attiva && multiple ? `<button class="tab-close" aria-label="Elimina tab" onclick="event.stopPropagation(); eliminaTab(${t.id})">✕</button>` : ''}
           </div>`;
       }).join('') + `<button class="tab tab-add" aria-label="Nuova tab" onclick="aggiungiTab()">+</button>`;
       const attivaEl = bar.querySelector('.tab.active');
       if (attivaEl) attivaEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    // Una tab "con spunte" (contorno colorato) ha almeno una voce spuntata non vuota
+    const tabConSpunte = t => t.righe.some(r => r.check && r.testo.trim());
+
+    function aggiornaEvidenzaTabs() {
+      document.querySelectorAll('#tabSpesa .tab[data-id]').forEach(el => {
+        const t = spesaDati.tabs.find(x => String(x.id) === el.dataset.id);
+        if (t) el.classList.toggle('con-spunte', tabConSpunte(t));
+      });
     }
 
     // ----- Condivisione: copia solo le voci spuntate -----
@@ -2760,13 +2798,16 @@
       renderTabs();
       if (spesa.length === 0) spesa.push(nuovaRiga());
       const box = document.getElementById('listaSpesa');
+      // Il testo lungo va a capo dentro la stessa voce (una sola casella), la maniglia ⋮ serve a riordinare
       box.innerHTML = spesa.map((r, i) => `
-        <div class="note-line ${r.check ? 'checked' : ''}">
+        <div class="note-line ${r.check ? 'checked' : ''}" data-id="${r.id}">
           <input type="checkbox" ${r.check ? 'checked' : ''} aria-label="Da comprare" onchange="spuntaRiga(${i}, this.checked)" />
-          <input type="text" class="note-text" value="${escapeHtml(r.testo)}" data-i="${i}"
+          <textarea rows="1" class="note-text" data-i="${i}" spellcheck="false"
                  placeholder="${i === 0 && spesa.length === 1 ? 'Scrivi cosa comprare...' : ''}"
-                 autocomplete="off" oninput="scriviRiga(${i}, this.value)" onkeydown="tastoRiga(event, ${i})" onpaste="incollaRighe(event, ${i})" />
+                 oninput="scriviRiga(${i}, this)" onkeydown="tastoRiga(event, ${i})" onpaste="incollaRighe(event, ${i})">${escapeHtml(r.testo)}</textarea>
+          <span class="sp-handle" role="button" aria-label="Tieni premuto per spostare">${ICONA_PUNTINI}</span>
         </div>`).join('');
+      box.querySelectorAll('.note-text').forEach(adattaAltezza);
       if (focusIndex !== null) focusRiga(focusIndex, caret);
     }
 
@@ -2786,15 +2827,18 @@
       } else focusRiga(spesa.length - 1, 'fine');
     }
 
-    function scriviRiga(i, testo) {
-      spesa[i].testo = testo;
+    function scriviRiga(i, el) {
+      spesa[i].testo = el.value;
+      adattaAltezza(el);
       salvaSpesa();
+      aggiornaEvidenzaTabs();
     }
 
     function spuntaRiga(i, valore) {
       spesa[i].check = valore;
       salvaSpesa();
       document.querySelectorAll('#listaSpesa .note-line')[i].classList.toggle('checked', valore);
+      aggiornaEvidenzaTabs();
     }
 
     function tastoRiga(e, i) {
@@ -2824,12 +2868,12 @@
         spesa.splice(i + 1, 1);
         salvaSpesa();
         renderSpesa(i, inizio);
-      } else if (e.key === 'ArrowUp' && i > 0) {
+      } else if (e.key === 'ArrowUp' && i > 0 && inizio === 0 && fine === 0) {
         e.preventDefault();
-        focusRiga(i - 1, Math.min(inizio, spesa[i - 1].testo.length));
-      } else if (e.key === 'ArrowDown' && i < spesa.length - 1) {
+        focusRiga(i - 1, 'fine');
+      } else if (e.key === 'ArrowDown' && i < spesa.length - 1 && inizio === input.value.length) {
         e.preventDefault();
-        focusRiga(i + 1, Math.min(inizio, spesa[i + 1].testo.length));
+        focusRiga(i + 1, 0);
       }
     }
 
@@ -2849,6 +2893,190 @@
       salvaSpesa();
       renderSpesa(i + ultimo, righe[ultimo].length);
     }
+
+    // ----- Importazione di una lista ricevuta (testo copiato con "Condividi" da un'altra persona) -----
+    // Le voci già presenti in una qualsiasi tab vengono spuntate; le altre finiscono, spuntate, nella tab "Importati".
+    const NOME_TAB_IMPORTATI = 'Importati';
+
+    function apriImportaSpesa() {
+      apriModale('Importa nella lista', `
+        <p class="muted importa-nota">Incolla qui la lista ricevuta in chat (quella copiata con il tasto Condividi). Le voci che hai già vengono spuntate, le altre aggiunte nella tab «${NOME_TAB_IMPORTATI}».</p>
+        <textarea id="testoImporta" class="importa-testo" rows="7" spellcheck="false"
+                  placeholder="🛒 Spesa&#10;- Latte&#10;- Uova" oninput="document.getElementById('erroreImporta').textContent = ''"></textarea>
+        <button type="button" class="btn importa-incolla" onclick="incollaDagliAppunti()">Incolla dagli appunti</button>
+        <div class="field-error" id="erroreImporta"></div>`, [
+        { testo: 'Annulla' },
+        { testo: 'Importa', classe: 'primary', onClick: eseguiImportaSpesa }
+      ], { divisi: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+      setTimeout(() => document.getElementById('testoImporta').focus(), 50);
+    }
+
+    async function incollaDagliAppunti() {
+      try {
+        const testo = await navigator.clipboard.readText();
+        document.getElementById('testoImporta').value = testo;
+      } catch (e) {
+        mostraToast('Non riesco a leggere gli appunti: tieni premuto nel riquadro e scegli Incolla');
+      }
+    }
+
+    // Estrae i nomi dalle righe: salta i titoli delle tab ("🛒 ...") e toglie trattini, pallini e caselle iniziali
+    function vociDaTesto(testo) {
+      const viste = new Set();
+      const voci = [];
+      for (const riga of String(testo).replace(/\r/g, '').split('\n')) {
+        let t = riga.trim();
+        if (!t || t.startsWith('🛒')) continue;
+        t = t.replace(/^([-*•·–—]|\d+[.)])\s*/, '').replace(/^[☐☑✓✔□■]\s*/, '').replace(/\s+/g, ' ').trim();
+        if (!t) continue;
+        const chiave = normalizza(t);
+        if (viste.has(chiave)) continue;
+        viste.add(chiave);
+        voci.push(t);
+      }
+      return voci;
+    }
+
+    function eseguiImportaSpesa() {
+      const voci = vociDaTesto(document.getElementById('testoImporta').value);
+      if (!voci.length) {
+        document.getElementById('erroreImporta').textContent = 'Non ho trovato voci da importare: incolla la lista ricevuta.';
+        return false;
+      }
+      let spuntate = 0, aggiunte = 0;
+      let tabImportati = spesaDati.tabs.find(t => normalizza(t.nome) === normalizza(NOME_TAB_IMPORTATI));
+      for (const voce of voci) {
+        const chiave = normalizza(voce);
+        const trovate = spesaDati.tabs.flatMap(t => t.righe).filter(r => normalizza(r.testo.trim().replace(/\s+/g, ' ')) === chiave);
+        if (trovate.length) {
+          trovate.forEach(r => { r.check = true; });
+          spuntate++;
+        } else {
+          if (!tabImportati) {
+            tabImportati = { id: Date.now(), nome: NOME_TAB_IMPORTATI, righe: [] };
+            spesaDati.tabs.push(tabImportati);
+          }
+          // Se la tab ha solo una riga vuota, la si riusa
+          const vuota = tabImportati.righe.length === 1 && !tabImportati.righe[0].testo.trim() ? tabImportati.righe[0] : null;
+          if (vuota) { vuota.testo = voce; vuota.check = true; }
+          else tabImportati.righe.push(nuovaRiga(voce));
+          aggiunte++;
+        }
+      }
+      if (aggiunte) {
+        spesaDati.attiva = tabImportati.id;
+        spesa = tabAttiva().righe;
+      }
+      salvaSpesa();
+      renderSpesa();
+      const parti = [];
+      if (aggiunte) parti.push(`${aggiunte} ${aggiunte === 1 ? 'aggiunta' : 'aggiunte'} in ${NOME_TAB_IMPORTATI}`);
+      if (spuntate) parti.push(`${spuntate} già ${spuntate === 1 ? 'presente spuntata' : 'presenti spuntate'}`);
+      mostraToast('Importate: ' + parti.join(', '));
+      return true;
+    }
+
+    // ===================== RIORDINO TENENDO PREMUTO (generico) =====================
+    // maniglia: dove si tiene premuto; elemento: la riga/tab che si sposta; asse: 'y' (righe) o 'x' (tab);
+    // fratelli: quali elementi vicini contano per l'ordine; suFine(ids): nuovo ordine; suTocco: tocco breve.
+    let ultimoRiordino = 0;
+    const riordinoAppenaFinito = () => Date.now() - ultimoRiordino < 400;
+
+    function abilitaRiordino({ maniglia, elemento, asse = 'y', fratelli = elemento, escludi = null, ritardo = 400, suFine, suTocco = null }) {
+      let t = null;
+      const pos = e => asse === 'y' ? e.clientY : e.clientX;
+      document.addEventListener('pointerdown', e => {
+        const h = e.target.closest(maniglia);
+        if (!h || e.button !== 0 || (escludi && e.target.closest(escludi))) return;
+        const el = h.closest(elemento);
+        if (!el) return;
+        if (asse === 'y') e.preventDefault();
+        t = {
+          el, x: e.clientX, y: e.clientY, ultimo: pos(e), attivo: false,
+          timer: setTimeout(() => {
+            if (!t) return;
+            t.attivo = true;
+            const r = t.el.getBoundingClientRect();
+            t.presa = (asse === 'y' ? t.y - r.top : t.x - r.left);
+            t.el.classList.add('dragging');
+            document.body.classList.add('is-dragging');
+            if (navigator.vibrate) navigator.vibrate(15);
+          }, ritardo)
+        };
+      });
+      document.addEventListener('pointermove', e => {
+        if (!t) return;
+        t.ultimo = pos(e);
+        if (!t.attivo) {
+          if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) { clearTimeout(t.timer); t = null; }
+          return;
+        }
+        e.preventDefault();
+        const p = t.ultimo;
+        const lista = t.el.parentNode;
+        const vicini = [...lista.children].filter(c => c !== t.el && c.matches(fratelli));
+        const rif = vicini.find(c => {
+          const r = c.getBoundingClientRect();
+          return asse === 'y' ? p < r.top + r.height / 2 : p < r.left + r.width / 2;
+        });
+        if (rif) { if (t.el.nextElementSibling !== rif) lista.insertBefore(t.el, rif); }
+        else {
+          const ultimo = vicini[vicini.length - 1];
+          if (ultimo && ultimo.nextElementSibling !== t.el) lista.insertBefore(t.el, ultimo.nextElementSibling);
+        }
+        t.el.style.transform = '';
+        const r = t.el.getBoundingClientRect();
+        t.el.style.transform = asse === 'y'
+          ? `translateY(${p - t.presa - r.top}px)`
+          : `translateX(${p - t.presa - r.left}px)`;
+      });
+      const fine = (annullato) => {
+        if (!t) return;
+        const d = t;
+        t = null;
+        clearTimeout(d.timer);
+        if (!d.attivo) { if (!annullato && suTocco) suTocco(d.el); return; }
+        ultimoRiordino = Date.now();
+        d.el.classList.remove('dragging');
+        d.el.style.transform = '';
+        document.body.classList.remove('is-dragging');
+        suFine([...d.el.parentNode.children].filter(c => c.matches(fratelli)).map(c => c.dataset.id));
+      };
+      document.addEventListener('pointerup', () => fine(false));
+      document.addEventListener('pointercancel', () => fine(true));
+      document.addEventListener('touchmove', e => { if (t && t.attivo) e.preventDefault(); }, { passive: false });
+    }
+
+    // Righe della lista della spesa: maniglia ⋮ a destra
+    abilitaRiordino({
+      maniglia: '#listaSpesa .sp-handle',
+      elemento: '.note-line',
+      suFine: ids => {
+        const mappa = new Map(spesa.map(r => [String(r.id), r]));
+        const nuovo = ids.map(id => mappa.get(id)).filter(Boolean);
+        spesa.splice(0, spesa.length, ...nuovo); // stesso array della tab attiva
+        salvaSpesa();
+        renderSpesa();
+      },
+      suTocco: () => mostraToast('Tieni premuto ⋮ e trascina per spostare la voce')
+    });
+
+    // Tab in basso: si tengono premute e si trascinano di lato
+    abilitaRiordino({
+      maniglia: '#tabSpesa .tab:not(.tab-add)',
+      elemento: '.tab',
+      fratelli: '.tab:not(.tab-add)',
+      escludi: '.tab-close, .tab-input',
+      asse: 'x',
+      ritardo: 450,
+      suFine: ids => {
+        const mappa = new Map(spesaDati.tabs.map(t => [String(t.id), t]));
+        spesaDati.tabs = ids.map(id => mappa.get(id)).filter(Boolean);
+        salvaSpesa();
+        renderTabs();
+      }
+    });
 
     // ===================== NOTE E CARTELLE =====================
     // Note libere organizzate in cartelle annidate (livelli illimitati).
