@@ -154,13 +154,15 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 
 ## Pubblicare un aggiornamento
 
-Il service worker serve i file dalla cache, quindi dopo ogni modifica **aumenta la versione** in `sw.js`:
+Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.12'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.13'; // incrementa a ogni rilascio
 ```
 
-Alla successiva apertura il browser installa la nuova versione ed elimina la cache vecchia. Può servire chiudere e riaprire l'app una volta.
+Come arrivano le novità sul telefono:
+- la pagina dell'app viene sempre scaricata dal sito quando c'è internet (la copia salvata si usa solo offline), quindi riaprendo l'app si vede la versione pubblicata;
+- l'app controlla se c'è una versione nuova all'avvio e ogni volta che torna in primo piano; se la trova si ricarica da sola dopo aver salvato i dati, ma non mentre si sta scrivendo (aspetta che l'app vada in secondo piano).
 
 ## Limitazioni note
 

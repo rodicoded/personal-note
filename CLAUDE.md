@@ -10,7 +10,7 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 - **Un solo file**: `index.html` contiene HTML, CSS e JS (nessuna libreria, nessun build). Lo script è diviso in blocchi con intestazioni `// ===================== NOME =====================`:
   TEMA · NAVIGAZIONE · DATI (Archivio) · CONTATORI · FORMULE · OBIETTIVI · ELIMINAZIONE · MENU AZIONI (⋮) · MODALE · SPOSTAMENTO · RENDER CONTATORI · LISTA DELLA SPESA · RIORDINO TENENDO PREMUTO (generico) · NOTE E CARTELLE · WORKOUT E WEEK · PREFERENZE DELL'APP · COLLEGAMENTO NOTE ↔ WEEK · BACKUP · MAPPA DELLE NOTE · CESTINO · AVVIO.
 - I nuovi moduli si inseriscono di solito **prima** di `// ===================== CESTINO =====================`.
-- `sw.js`: service worker con cache offline. **A ogni modifica dei file dell'app incrementare `CACHE_NAME`** (`personal-note-vX.Y`) e aggiornare la riga d'esempio nel README.
+- `sw.js`: service worker con cache offline. **A ogni modifica dei file dell'app incrementare `CACHE_NAME`** (`personal-note-vX.Y`) e aggiornare la riga d'esempio nel README. La pagina è servita *prima dalla rete* (cache solo offline), il sw fa `skipWaiting` + `clients.claim`; in `index.html` (blocco AGGIORNAMENTI DELL'APP) `reg.update()` al ritorno in primo piano e ricarica su `controllerchange` (dopo `Archivio.svuota()`, mai mentre un campo ha il focus).
 - `manifest.json`: nome "Personal Note", colori = sfondo dell'app (#f4f6f8).
 - `icone/icona.svg` è la sorgente dell'icona; `npm run icone` rigenera i PNG.
 

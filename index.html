@@ -5650,10 +5650,36 @@
     avvio();
 
     // REGISTRAZIONE SERVICE WORKER
+    // ===================== AGGIORNAMENTI DELL'APP =====================
+    // Il service worker tiene una copia per l'uso offline. Per far arrivare le novità:
+    // - controlla se c'è una versione nuova all'avvio e ogni volta che l'app torna in primo piano;
+    // - quando la versione nuova prende il controllo, ricarica la pagina (dopo aver salvato i dati),
+    //   ma non mentre si sta scrivendo: in quel caso aspetta che l'app vada in secondo piano.
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js')
-        .then(() => console.log('Service Worker Registrato'))
+      const avevaVersione = !!navigator.serviceWorker.controller;
+      let ricaricaInAttesa = false;
+      const staScrivendo = () => {
+        const a = document.activeElement;
+        return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+      };
+      const ricaricaAggiornata = async () => {
+        try { await Archivio.svuota(); } catch (e) { /* si ricarica comunque */ }
+        location.reload();
+      };
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(reg => {
+          document.addEventListener('visibilitychange', () => {
+            const visibile = document.visibilityState === 'visible';
+            if (ricaricaInAttesa && (!visibile || !staScrivendo())) { ricaricaAggiornata(); return; }
+            if (visibile) reg.update().catch(() => {});
+          });
+        })
         .catch(err => console.error('Errore SW:', err));
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!avevaVersione) return; // primo avvio: niente da ricaricare
+        if (staScrivendo() || document.visibilityState !== 'visible') ricaricaInAttesa = true;
+        else ricaricaAggiornata();
+      });
     }
   </script>
 </body>
