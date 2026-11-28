@@ -19,6 +19,12 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 - Nella pagina: riquadri delle cartelle con il numero di note, poi le note raggruppate per data (Oggi, Ieri, mese). Il titolo grande diventa una barra compatta scorrendo.
 - **✎** in basso a destra crea una nota nella cartella aperta; una nota lasciata vuota viene scartata.
 - **Editor**: titolo e un unico campo di testo in cui si possono **selezionare più righe** insieme (per copiarle, cancellarle, formattarle). Invio crea una riga nuova, Backspace a inizio riga la unisce a quella sopra, incollando un elenco ogni riga diventa una riga della nota.
+- **Modalità disegno**: il primo pulsante a sinistra della barra passa dalla scrittura al disegno (e la tastiera ⌨ riporta alla scrittura). In disegno un dito disegna e due dita scorrono la pagina. Strumenti:
+  - **penna** ed **evidenziatore**: toccandoli una seconda volta si scelgono colore e spessore;
+  - **gomma**: cancella i tratti che tocca;
+  - **lazo** (cerchio tratteggiato): si gira intorno ai tratti per selezionarli; poi si trascinano per spostarli, la maniglia in basso a destra li ingrandisce o rimpicciolisce, quella in alto li ruota. Sopra compaiono *Taglia*, *Copia*, *Incolla*, *Elimina*, *Cambia stile*. Dopo Taglia o Copia, un tocco col lazo su un punto vuoto mostra *Incolla*.
+  - Annulla e Ripeti valgono anche per il disegno. Il foglio si allunga da solo se si disegna in fondo.
+- **+ in alto a destra** (dentro una nota): *Immagine* (dalla galleria, dai file o da altre app), *Camera* (scatta una foto), *Tabella* (3×3). Le foto vengono rimpicciolite per occupare meno spazio. Ogni immagine e tabella ha i suoi **⋮**: per le immagini *Piccola / Media / Grande* ed *Elimina*; per le tabelle *Aggiungi riga / colonna*, *Togli ultima riga / colonna*, *Elimina tabella*. Nelle celle Invio passa alla cella successiva. Tenendo premuti i ⋮ si sposta il blocco.
 - **Barra degli strumenti** sempre visibile: in fondo allo schermo, oppure attaccata sopra la tastiera quando si scrive (il testo scorre da solo per tenere visibile il punto in cui si scrive). Pulsanti:
   - **☑ Checklist**: trasforma in voci spuntabili tutte le righe selezionate (o la riga col cursore), o di nuovo in testo;
   - **Aa**: stile della riga, *Titolo 2*, *Titolo 3*, *Corpo 1*, *Corpo 2* (normale);
@@ -145,7 +151,7 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | --- | --- |
 | `contatori` | Contatori |
 | `obiettivi` | Obiettivi |
-| `note` | Note (per ogni riga: testo, formattazione, stile, checklist; per la nota: colore, sfondo della pagina, bloccata) |
+| `note` | Note (per ogni riga: testo, formattazione, stile, checklist, oppure immagine/tabella; per la nota: colore, sfondo della pagina, bloccata, disegno) |
 | `cartelle` | Cartelle (l'ordine nell'elenco è l'ordine di visualizzazione) |
 | `preferenzeApp` | Ordine del menu laterale, sezioni nascoste e sezione all'avvio |
 | `preferenzeNote` | Vista, ordinamento, preferiti in alto, cartelle aperte nel menu |
@@ -167,7 +173,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.15'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.16'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

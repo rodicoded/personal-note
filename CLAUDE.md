@@ -47,7 +47,11 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
   - Barra `#barraNota` fissa in basso, sopra la tastiera con `--tastiera` (da `visualViewport`); pannelli `#pannelloBarra`; i pulsanti fanno `preventDefault` sul pointerdown per non perdere la selezione.
   - Più checkbox selezionate: `#menuGruppo` ("⋮ N voci"); trascinamento righe: `iniziaTrascinaRighe(ids, e)` (pressione 400 ms).
   - Menu generico: voce `{ icone: [...] }` per la riga di icone (stella, lucchetto, condividi, elimina).
-- Piano in corso per l'editor stile Samsung Notes (Fase 2 e 3): vedi memoria `piano-editor-note`.
+- **Disegno, immagini, tabelle** (blocco `DISEGNO, IMMAGINI E TABELLE NELLA NOTA`):
+  - `n.disegno = { tratti: [{ id, tipo: 'penna'|'evidenziatore', colore ('auto'|'#hex'), spessore, punti: [[x,y]] }] }`, coordinate in px dal testo. Strato `<svg id="disegnoNota">` sopra `#notaRighe` (posizionato con gli offset del campo: gli elementi SVG non hanno offsetTop). `modoDisegno`, `strumento` (penna/evidenziatore/gomma/lazo), `selezioneDisegno`, `appuntiDisegno`.
+  - Tocchi: un dito → azione (`iniziaAzioneDisegno`/`continua…`/`fine…`), due dita → `window.scrollBy`. Lazo: `dentroPoligono` ≥60% dei punti; sposta/scala/ruota con `transform` SVG in anteprima e poi applicati ai punti.
+  - Annulla/Ripeti: lo stato salvato contiene righe + disegno (`chiave`); con molte foto la storia si accorcia (`limitaStoria`).
+  - Righe speciali: `{ tipo: 'immagine', src (dataURL rimpicciolito con `riduciImmagine`), larghezza 33|66|100 }`, `{ tipo: 'tabella', celle: [[...]] , testo }`; blocchi `contenteditable=false` con `.blocco-menu`; nelle celle (`td contenteditable`) Invio → `vaiCellaSuccessiva`. Menu + = `apriMenuPiu` (input file `#inputImmagine`, `#inputCamera` con capture).
 - Dentro una cartella `#btnMenu` è la freccia **indietro**, non apre il menu (nei test tornare alla radice prima di `vai()`).
 
 ## Test

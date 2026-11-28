@@ -1025,6 +1025,57 @@
     .pop-icona.danger { color: var(--danger); }
     .pop-icona svg.ico { width: 22px; height: 22px; }
 
+    /* Disegno sopra il testo */
+    .disegno-nota { position: absolute; left: 0; top: 0; z-index: 3; overflow: visible; pointer-events: none; color: var(--nt, var(--text)); }
+    .editor.in-disegno .disegno-nota { pointer-events: auto; touch-action: none; cursor: crosshair; }
+    .editor.in-disegno .editor-righe { caret-color: transparent; }
+    .disegno-nota .tratto { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .disegno-nota .tratto.ev { stroke-linecap: butt; }
+    .disegno-nota .lazo { fill: color-mix(in srgb, var(--primary) 8%, transparent); stroke: var(--primary); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .disegno-nota .sel-box { fill: color-mix(in srgb, var(--primary) 5%, transparent); stroke: var(--primary); stroke-width: 1.3; stroke-dasharray: 5 4; }
+    .disegno-nota .sel-linea { stroke: var(--primary); stroke-width: 1.3; }
+    .disegno-nota .sel-maniglia { fill: var(--surface); stroke: var(--primary); stroke-width: 2; }
+    .disegno-nota .sel-icona { fill: none; stroke: var(--primary); stroke-width: 1.6; stroke-linecap: round; }
+    .barra-lazo {
+      position: absolute; z-index: 7; display: flex; gap: 2px; padding: 4px; transform: translateX(-50%);
+      border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-pop); white-space: nowrap;
+    }
+    .barra-lazo[hidden] { display: none; }
+    .barra-lazo button { border: none; background: transparent; color: var(--text); font: inherit; font-size: 0.82rem; padding: 8px 9px; border-radius: 10px; cursor: pointer; }
+    .barra-lazo button:active { background: var(--surface-2); }
+    .barra-lazo button.danger { color: var(--danger); }
+    .barra-nota:not(.disegno) .bn-disegno-solo, .barra-nota.disegno .bn-testo-solo { display: none; }
+    .bn-btn.attivo { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+    .bn-modo { color: var(--primary); }
+    .pb-auto { background: linear-gradient(135deg, #111 50%, #f5f5f5 50%); }
+    .pb-col.attivo { outline: 3px solid var(--primary); outline-offset: 2px; }
+    .pb-spessori { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+    .pb-spessore { width: 44px; height: 44px; border: none; border-radius: 12px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .pb-spessore span { display: block; border-radius: 50%; background: var(--text); }
+    .pb-spessore.attivo { outline: 2px solid var(--primary); }
+
+    /* Immagini e tabelle dentro la nota */
+    .riga-blocco { position: relative; margin: 6px 0; user-select: none; -webkit-user-select: none; white-space: normal; }
+    .riga-img img { display: block; max-width: 100%; height: auto; border-radius: 10px; }
+    .blocco-menu {
+      position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; border: none; border-radius: 50%;
+      background: rgba(0,0,0,0.45); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;
+      touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+    }
+    .blocco-menu svg.ico { width: 18px; height: 18px; }
+    .riga-tabella { padding-right: 30px; }
+    .riga-tabella .blocco-menu { top: 2px; right: -6px; background: transparent; color: inherit; opacity: 0.5; }
+    .tabella-scorri { overflow-x: auto; }
+    .riga-tabella table { border-collapse: collapse; width: 100%; min-width: 220px; table-layout: fixed; }
+    .riga-tabella td {
+      border: 1px solid color-mix(in srgb, currentColor 32%, transparent); padding: 4px 6px; min-width: 56px; height: 1.6em;
+      vertical-align: top; outline: none; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere;
+      user-select: text; -webkit-user-select: text;
+    }
+    .riga-tabella td:focus { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+    .pv-img img { display: block; max-width: 100%; max-height: 90px; border-radius: 6px; object-fit: cover; }
+    .pv-extra { opacity: 0.7; }
+
     /* Barra degli strumenti della nota */
     .barra-nota {
       position: fixed; z-index: 8; left: 0; right: 0; bottom: var(--tastiera, 0px);
@@ -1360,9 +1411,14 @@
         <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
       </button>
     </div>
-    <button class="top-icon top-right" id="btnNotaMenu" hidden aria-label="Opzioni nota" onclick="apriMenuEditor(this)">
-      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-    </button>
+    <div class="top-actions" id="topEditorActions" hidden>
+      <button class="top-icon" id="btnNotaPiu" aria-label="Aggiungi" onpointerdown="event.preventDefault()" onclick="apriMenuPiu(this)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button class="top-icon" id="btnNotaMenu" aria-label="Opzioni nota" onclick="apriMenuEditor(this)">
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      </button>
+    </div>
     <button class="btn-testo top-right" id="btnSelCartelle" hidden onclick="toggleSelezioneCartelle()">Seleziona</button>
     <button class="top-icon top-right" id="btnVistaMappa" hidden aria-label="Cambia vista della mappa" onclick="apriMenuVistaMappa(this)">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
@@ -1472,18 +1528,43 @@
         <span id="menuGruppoN"></span>
       </button>
       <div class="indicatore-riga" id="indicatoreRiga" hidden></div>
+      <!-- Strato del disegno, sopra il testo -->
+      <svg class="disegno-nota" id="disegnoNota" xmlns="http://www.w3.org/2000/svg" aria-label="Disegno della nota">
+        <g id="disegnoTratti"></g>
+        <path id="trattoVivo" class="tratto" d=""/>
+        <path id="lazoVivo" class="lazo" d=""/>
+        <g id="selezioneBox"></g>
+      </svg>
+      <div class="barra-lazo" id="barraLazo" hidden onpointerdown="event.stopPropagation()"></div>
+      <input type="file" id="inputImmagine" accept="image/*" hidden onchange="immagineScelta(this)" />
+      <input type="file" id="inputCamera" accept="image/*" capture="environment" hidden onchange="immagineScelta(this)" />
     </div>
     <!-- Barra degli strumenti: in fondo allo schermo, o sopra la tastiera quando è aperta -->
     <div class="barra-nota" id="barraNota" onpointerdown="if (!event.target.closest('input')) event.preventDefault()">
-      <button type="button" class="bn-btn" id="bnChecklist" aria-label="Checklist" onclick="toggleChecklistRiga()">
+      <button type="button" class="bn-btn bn-modo" id="bnModo" aria-label="Modalità disegno" onclick="impostaModoDisegno(!modoDisegno)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19c2.5-2 4-1 5.5 0s3 1.5 5-1"/><path d="m13.5 4.5 4 4L10 16l-4.5.5.5-4.5z"/></svg>
+      </button>
+      <button type="button" class="bn-btn bn-disegno-solo" id="bnPenna" data-strumento="penna" data-pannello="penna" aria-label="Penna" onclick="scegliStrumento('penna')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/><path d="M13 21h8" style="stroke:var(--ultimo, currentColor)" stroke-width="2.6"/></svg>
+      </button>
+      <button type="button" class="bn-btn bn-disegno-solo" id="bnEvidenziatore" data-strumento="evidenziatore" data-pannello="evidenziatore" aria-label="Evidenziatore" onclick="scegliStrumento('evidenziatore')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 13 7-7 3 3-7 7z"/><path d="M9 13 6 16v2h2l4-2"/><path d="M13 21h8" style="stroke:var(--ultimo, currentColor)" stroke-width="3.5" stroke-opacity="0.7"/></svg>
+      </button>
+      <button type="button" class="bn-btn bn-disegno-solo" id="bnGomma" data-strumento="gomma" aria-label="Gomma" onclick="scegliStrumento('gomma')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12"/><path d="m4.5 14.5 9-9a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.5z"/><path d="m9 10 6 6"/></svg>
+      </button>
+      <button type="button" class="bn-btn bn-disegno-solo" id="bnLazo" data-strumento="lazo" aria-label="Selezione a lazo" onclick="scegliStrumento('lazo')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c4.4 0 8 2.5 8 6s-3.6 6-8 6-8-2.7-8-6 3.6-6 8-6z" stroke-dasharray="2.6 2.6"/><path d="M7 15c-1.5 1.5-1 4 1.5 5"/></svg>
+      </button>
+      <button type="button" class="bn-btn bn-testo-solo" id="bnChecklist" aria-label="Checklist" onclick="toggleChecklistRiga()">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12 3 3 5-6"/></svg>
       </button>
-      <button type="button" class="bn-btn bn-testo" id="bnStile" data-pannello="stile" aria-label="Stile del testo" onclick="apriPannelloStile()">Aa<span class="bn-freccia">▾</span></button>
-      <button type="button" class="bn-btn bn-testo" id="bnDimensione" data-pannello="dimensione" aria-label="Dimensione del testo" onclick="apriPannelloDimensione()"><span id="bnDimValore">15</span><span class="bn-freccia">▾</span></button>
-      <button type="button" class="bn-btn" id="bnColore" data-pannello="testo" aria-label="Colore del testo" onclick="apriPannelloColore('testo')">
+      <button type="button" class="bn-btn bn-testo bn-testo-solo" id="bnStile" data-pannello="stile" aria-label="Stile del testo" onclick="apriPannelloStile()">Aa<span class="bn-freccia">▾</span></button>
+      <button type="button" class="bn-btn bn-testo bn-testo-solo" id="bnDimensione" data-pannello="dimensione" aria-label="Dimensione del testo" onclick="apriPannelloDimensione()"><span id="bnDimValore">15</span><span class="bn-freccia">▾</span></button>
+      <button type="button" class="bn-btn bn-testo-solo" id="bnColore" data-pannello="testo" aria-label="Colore del testo" onclick="apriPannelloColore('testo')">
         <svg class="ico" viewBox="0 0 24 24"><path d="M6 4.5h12M12 4.5v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="4" y="18.5" width="16" height="3.5" rx="1.2" style="fill:var(--ultimo, #d50000)"/></svg>
       </button>
-      <button type="button" class="bn-btn" id="bnSfondo" data-pannello="sfondo" aria-label="Sfondo del testo" onclick="apriPannelloColore('sfondo')">
+      <button type="button" class="bn-btn bn-testo-solo" id="bnSfondo" data-pannello="sfondo" aria-label="Sfondo del testo" onclick="apriPannelloColore('sfondo')">
         <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.5" style="fill:var(--ultimo, #ffee33)"/><path d="M8 7.5h8M12 7.5v9" fill="none" stroke="#222" stroke-width="2.4" stroke-linecap="round"/></svg>
       </button>
       <button type="button" class="bn-btn" id="bnAnnulla" aria-label="Annulla" onclick="annullaNota()" disabled>
@@ -1813,7 +1894,7 @@
       // Uscendo dal dettaglio, conferma il titolo (se lasciato vuoto torna quello precedente)
       if (paginaCorrente === 'obiettivo') salvaTitoloDettaglio();
       // Uscendo dall'editor, una nota vuota viene scartata
-      if (paginaCorrente === 'notaEdit' && nome !== 'notaEdit') { chiudiNotaCorrente(); chiudiPannelloBarra(); }
+      if (paginaCorrente === 'notaEdit' && nome !== 'notaEdit') { chiudiNotaCorrente(); chiudiPannelloBarra(); modoDisegno = false; }
       if (paginaCorrente === 'note' && nome !== 'note') { esciSelezioneNote(false); chiudiRicerca(false); }
       if (nome !== 'cartelle') selezioneCartelle = null;
       fineSposta();
@@ -1839,7 +1920,7 @@
       document.getElementById('tabSpesa').hidden = nome !== 'spesa';
       document.getElementById('topPercent').hidden = !dettaglio;
       document.getElementById('topNoteActions').hidden = nome !== 'note';
-      document.getElementById('btnNotaMenu').hidden = nome !== 'notaEdit';
+      document.getElementById('topEditorActions').hidden = nome !== 'notaEdit';
       document.getElementById('btnSelCartelle').hidden = nome !== 'cartelle';
       document.getElementById('btnVistaWorkout').hidden = !(nome === 'workout' || nome === 'week');
       const topbar = document.querySelector('.topbar');
@@ -3438,11 +3519,12 @@
 
     function titoloVisibile(n) {
       if (n.titolo && n.titolo.trim()) return n.titolo.trim();
-      const prima = (n.righe || []).find(r => r.testo.trim());
+      const prima = (n.righe || []).find(r => !r.tipo && (r.testo || '').trim());
       return prima ? prima.testo.trim() : 'Nota senza titolo';
     }
 
-    const notaVuota = n => !(n.titolo && n.titolo.trim()) && !(n.righe || []).some(r => r.testo.trim());
+    const notaVuota = n => !(n.titolo && n.titolo.trim()) && !(n.righe || []).some(r => r.tipo || (r.testo || '').trim())
+      && !(n.disegno && n.disegno.tratti && n.disegno.tratti.length);
 
     function tocca(n) {
       n.modificataIl = Date.now();
@@ -3941,9 +4023,13 @@
     const ANTEPRIMA_RIGHE = { 'griglia-grande': 9, 'griglia-piccola': 6 };
 
     function anteprimaNota(n, max) {
-      return (n.righe || []).slice(0, max).map(r => r.check != null
+      const disegno = trattiNota(n).length ? '<div class="pv pv-extra">✎ Disegno</div>' : '';
+      return (n.righe || []).slice(0, max).map(r => r.tipo === 'immagine'
+        ? `<div class="pv pv-img"><img src="${escapeHtml(r.src || '')}" alt="" loading="lazy"></div>`
+        : r.tipo === 'tabella' ? `<div class="pv">▦ ${escapeHtml(r.testo)}</div>`
+        : r.check != null
         ? `<div class="pv ${r.check ? 'done' : ''}"><span class="pv-box">${r.check ? '☑' : '☐'}</span>${escapeHtml(r.testo)}</div>`
-        : `<div class="pv">${escapeHtml(r.testo) || '&nbsp;'}</div>`).join('');
+        : `<div class="pv">${escapeHtml(r.testo) || '&nbsp;'}</div>`).join('') + disegno;
     }
 
     function stileNota(n) {
@@ -4284,10 +4370,12 @@
       ed.dataset.sfondo = n.sfondo || '';
       ed.classList.toggle('bloccata', !!n.bloccata);
       document.getElementById('notaTitolo').readOnly = !!n.bloccata;
-      if (storiaNota.notaId !== n.id) azzeraStoriaNota(n.id);
+      const stessaNota = storiaNota.notaId === n.id;
+      if (!stessaNota) azzeraStoriaNota(n.id);
       chiudiPannelloBarra();
       aggiornaMetaEditor(n);
       renderRigheNota();
+      impostaModoDisegno(stessaNota && modoDisegno && !n.bloccata, { focus: false });
     }
 
     function aggiornaMetaEditor(n) {
@@ -4338,6 +4426,16 @@
 
     // ----- Disegno -----
     function htmlRiga(r, bloccata) {
+      if (r.tipo === 'immagine') {
+        return `<div class="riga-nota riga-blocco riga-img" data-id="${r.id}" data-tipo="immagine" contenteditable="false">`
+          + `<img src="${escapeHtml(r.src || '')}" alt="Immagine" draggable="false" style="width:${r.larghezza || 100}%">`
+          + `<button type="button" class="blocco-menu" tabindex="-1" aria-label="Opzioni immagine">${ICONA_PUNTINI}</button></div>`;
+      }
+      if (r.tipo === 'tabella') {
+        return `<div class="riga-nota riga-blocco riga-tabella" data-id="${r.id}" data-tipo="tabella" contenteditable="false">`
+          + `<div class="tabella-scorri"><table>${(r.celle || []).map(riga => `<tr>${riga.map(c => `<td contenteditable="${bloccata ? 'false' : 'true'}">${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</table></div>`
+          + `<button type="button" class="blocco-menu" tabindex="-1" aria-label="Opzioni tabella">${ICONA_PUNTINI}</button></div>`;
+      }
       const lista = r.check != null;
       const tag = r.tag || [];
       const attr = [
@@ -4540,6 +4638,17 @@
 
       for (const b of [...campo.children]) {
         let r = vecchie.get(b.dataset.id);
+        if (b.dataset.tipo) {
+          // Immagine o tabella: non si scrive dentro il blocco (solo nelle celle della tabella)
+          if (!r || visti.has(String(r.id))) { riparare = true; continue; }
+          visti.add(String(r.id));
+          if (r.tipo === 'tabella') {
+            const celle = [...b.querySelectorAll('tr')].map(tr => [...tr.cells].map(td => td.textContent.replace(/[\r\n]+/g, ' ')));
+            if (JSON.stringify(celle) !== JSON.stringify(r.celle)) { r.celle = celle; r.testo = testoTabella(celle); cambiate.push(r); }
+          }
+          nuove.push(r);
+          continue;
+        }
         if (!r || visti.has(String(r.id))) {
           // Blocco nuovo creato dal browser (es. Invio non intercettato dalla tastiera)
           r = nuovaRigaNota('', r && r.check != null ? false : null);
@@ -4583,7 +4692,15 @@
       storiaNota.ultimo = 0;
     }
 
-    const statoNota = n => ({ righe: JSON.stringify(n.righe), sel: leggiSelezione() });
+    const statoNota = n => {
+      const righe = JSON.stringify(n.righe), disegno = JSON.stringify(n.disegno || null);
+      return { righe, disegno, chiave: righe + '|' + disegno, sel: modoDisegno ? null : leggiSelezione() };
+    };
+    // Molte foto nella nota: si tengono meno passaggi per non occupare troppa memoria
+    function limitaStoria(lista) {
+      let tot = lista.reduce((t, x) => t + x.chiave.length, 0);
+      while (lista.length > 150 || (tot > 25e6 && lista.length > 5)) tot -= lista.shift().chiave.length;
+    }
 
     // Salva lo stato prima di una modifica. Le lettere scritte di seguito contano come una sola modifica.
     function memorizzaPerAnnulla(tipo = 'struttura') {
@@ -4594,9 +4711,9 @@
       storiaNota.ultimo = tipo === 'scrittura' ? ora : 0;
       const s = statoNota(n);
       const cima = storiaNota.passato[storiaNota.passato.length - 1];
-      if (!cima || cima.righe !== s.righe) {
+      if (!cima || cima.chiave !== s.chiave) {
         storiaNota.passato.push(s);
-        if (storiaNota.passato.length > 150) storiaNota.passato.shift();
+        limitaStoria(storiaNota.passato);
       }
       storiaNota.futuro = [];
       aggiornaBarraNota();
@@ -4604,10 +4721,13 @@
 
     function applicaStatoNota(n, s) {
       n.righe = JSON.parse(s.righe);
+      n.disegno = JSON.parse(s.disegno || 'null');
+      selezioneDisegno = [];
       n.righe.forEach(r => sincronizzaVersoWeek(r));
       tocca(n);
       storiaNota.ultimo = 0;
-      renderRigheNota(s.sel && bloccoValido(n, s.sel) ? s.sel : null);
+      renderRigheNota(s.sel && !modoDisegno && bloccoValido(n, s.sel) ? s.sel : null);
+      renderDisegno();
     }
 
     const bloccoValido = (n, sel) => rigaDaId(n, sel.inizio.id) && rigaDaId(n, sel.fine.id);
@@ -4618,7 +4738,7 @@
       leggiRigheDalCampo();
       const attuale = statoNota(n);
       let prec = storiaNota.passato.pop();
-      while (prec && prec.righe === attuale.righe) prec = storiaNota.passato.pop();
+      while (prec && prec.chiave === attuale.chiave) prec = storiaNota.passato.pop();
       if (!prec) { aggiornaBarraNota(); return; }
       storiaNota.futuro.push(attuale);
       applicaStatoNota(n, prec);
@@ -4710,6 +4830,16 @@
       }
       if (i === 0) return;
       const p = n.righe[i - 1];
+      if (p.tipo) {
+        // Sopra c'è un'immagine o una tabella: una riga vuota si toglie, altrimenti non succede niente
+        if (!(r.testo || '').length && n.righe.length > 1) {
+          n.righe.splice(i, 1);
+          tocca(n);
+          const vicina = n.righe.slice(0, i).reverse().find(x => !x.tipo) || n.righe.find(x => !x.tipo);
+          renderRigheNota(vicina ? cursore(vicina.id, (vicina.testo || '').length) : null);
+        }
+        return;
+      }
       const off = (p.testo || '').length;
       Object.assign(p, unisciHtml(p, r));
       n.righe.splice(i, 1);
@@ -4723,7 +4853,7 @@
       const n = trovaNota(notaAperta);
       const i = indiceRiga(n, id);
       const r = n.righe[i], succ = n.righe[i + 1];
-      if (!r || !succ) return;
+      if (!r || !succ || succ.tipo || r.tipo) return;
       memorizzaPerAnnulla('struttura');
       const off = (r.testo || '').length;
       Object.assign(r, unisciHtml(r, succ));
@@ -4741,7 +4871,7 @@
       if (!testo) return;
       memorizzaPerAnnulla('struttura');
       const pezzi = testo.split('\n');
-      if (pezzi.length === 1) { document.execCommand('insertText', false, testo); return; }
+      if (pezzi.length === 1 || cellaAlCursore()) { document.execCommand('insertText', false, testo.replace(/\n+/g, ' ')); return; }
       cancellaSelezione();
       leggiRigheDalCampo();
       const s = leggiSelezione();
@@ -4784,10 +4914,10 @@
       if (!n) return;
       if (n.bloccata) { avvisoBloccata(); return; }
       leggiRigheDalCampo();
-      let righe = righeNellaSelezione();
+      let righe = righeNellaSelezione().filter(r => !r.tipo);
       let sel = leggiSelezione();
       if (!righe.length) {
-        const u = n.righe[n.righe.length - 1];
+        const u = [...n.righe].reverse().find(r => !r.tipo) || n.righe[n.righe.length - 1];
         righe = [u];
         sel = cursore(u.id, (u.testo || '').length);
       }
@@ -4803,7 +4933,7 @@
       const n = trovaNota(notaAperta);
       if (!n || n.bloccata) return;
       leggiRigheDalCampo();
-      const righe = righeNellaSelezione();
+      const righe = righeNellaSelezione().filter(r => !r.tipo);
       if (!righe.length) { mostraToast('Tocca prima una riga della nota'); return; }
       memorizzaPerAnnulla('struttura');
       const sel = leggiSelezione();
@@ -4987,6 +5117,16 @@
         const t = e.inputType;
         if (t === 'historyUndo') { e.preventDefault(); annullaNota(); return; }
         if (t === 'historyRedo') { e.preventDefault(); ripetiNota(); return; }
+        const cella = cellaAlCursore();
+        if (cella) {
+          if (t === 'insertParagraph' || t === 'insertLineBreak') { e.preventDefault(); vaiCellaSuccessiva(cella); return; }
+          const pc = posizioneInCella(cella);
+          if (t === 'deleteContentBackward' && pc.collassata && pc.inizio === 0) { e.preventDefault(); return; }
+          if (t === 'deleteContentForward' && pc.collassata && pc.inizio === pc.lunghezza) { e.preventDefault(); return; }
+          if (t === 'insertFromPaste' || t === 'insertFromDrop') return;
+          memorizzaPerAnnulla('scrittura');
+          return;
+        }
         if (t === 'insertParagraph' || t === 'insertLineBreak') { e.preventDefault(); invioNota(); return; }
         if (t === 'insertFromDrop') { e.preventDefault(); return; }
         if (t === 'deleteContentBackward' || t === 'deleteContentForward') {
@@ -5024,6 +5164,12 @@
 
       // Casella e ⋮: non spostano il cursore né aprono la tastiera; tenendo premuti i ⋮ si trascina la voce
       campo.addEventListener('pointerdown', e => {
+        const bm = e.target.closest('.blocco-menu');
+        if (bm) {
+          e.preventDefault();
+          iniziaTrascinaRighe([bloccoDi(bm).dataset.id], e);
+          return;
+        }
         const ctrl = e.target.closest('.riga-ctrl');
         if (!ctrl) {
           const n = trovaNota(notaAperta);
@@ -5036,6 +5182,12 @@
       });
 
       campo.addEventListener('click', e => {
+        const bm = e.target.closest('.blocco-menu');
+        if (bm) {
+          e.preventDefault();
+          if (!riordinoAppenaFinito()) apriMenuBlocco(bloccoDi(bm).dataset.id, bm);
+          return;
+        }
         const m = e.target.closest('.riga-menu');
         if (!m) return;
         e.preventDefault();
@@ -5313,11 +5465,684 @@
       mostraToast(ok ? 'Nota copiata negli appunti: incollala dove vuoi' : 'Impossibile condividere la nota');
     }
 
+    // ===================== DISEGNO, IMMAGINI E TABELLE NELLA NOTA =====================
+    // Disegno: n.disegno = { tratti: [{ id, tipo: 'penna' | 'evidenziatore', colore ('auto' = colore del testo, o '#rrggbb'),
+    //   spessore, punti: [[x, y], ...] }] } — coordinate in px dall'angolo in alto a sinistra del testo della nota.
+    // È uno strato SVG (#disegnoNota) sopra il testo: in modalità scrittura lascia passare i tocchi,
+    // in modalità disegno li prende lui (un dito disegna, due dita scorrono la pagina).
+    // Immagini e tabelle sono righe speciali di n.righe: { tipo: 'immagine', src, larghezza } e { tipo: 'tabella', celle }.
+    const COLORI_PENNA = ['auto', '#d50000', '#ff9100', '#ffd600', '#00c853', '#00b8d4', '#2962ff', '#aa00ff', '#ff4081'];
+    const SPESSORI_PENNA = { penna: [1.5, 2.5, 4, 6, 9], evidenziatore: [10, 16, 22, 30] };
+    const PREF_DISEGNO_DEFAULT = { penna: { colore: 'auto', spessore: 2.5 }, evidenziatore: { colore: '#ffd600', spessore: 16 } };
+    let modoDisegno = false;
+    let strumento = 'penna';            // penna | evidenziatore | gomma | lazo
+    let selezioneDisegno = [];           // id dei tratti scelti col lazo
+    let appuntiDisegno = null;           // tratti tagliati o copiati
+    let puntoIncolla = null;
+    const svgDisegno = () => document.getElementById('disegnoNota');
+    const trattiNota = n => (n && n.disegno && n.disegno.tratti) || [];
+    const arrot = v => Math.round(v * 10) / 10;
+
+    function prefDisegno() {
+      const p = prefNote.disegno || {};
+      prefNote.disegno = {
+        penna: { ...PREF_DISEGNO_DEFAULT.penna, ...(p.penna || {}) },
+        evidenziatore: { ...PREF_DISEGNO_DEFAULT.evidenziatore, ...(p.evidenziatore || {}) }
+      };
+      return prefNote.disegno;
+    }
+
+    // ----- Disegno dei tratti -----
+    function percorsoTratto(p) {
+      if (!p || !p.length) return '';
+      if (p.length === 1) return `M${p[0][0]} ${p[0][1]}l0.01 0`;
+      let d = `M${p[0][0]} ${p[0][1]}`;
+      for (let i = 1; i < p.length - 1; i++) {
+        d += `Q${p[i][0]} ${p[i][1]} ${arrot((p[i][0] + p[i + 1][0]) / 2)} ${arrot((p[i][1] + p[i + 1][1]) / 2)}`;
+      }
+      const u = p[p.length - 1];
+      return d + `L${u[0]} ${u[1]}`;
+    }
+
+    const coloreTratto = c => c === 'auto' ? 'currentColor' : c;
+
+    function htmlTratto(t) {
+      const ev = t.tipo === 'evidenziatore';
+      return `<path class="tratto${ev ? ' ev' : ''}" data-id="${t.id}" d="${percorsoTratto(t.punti)}" stroke="${coloreTratto(t.colore)}" stroke-width="${t.spessore}"${ev ? ' stroke-opacity="0.4"' : ''}/>`;
+    }
+
+    function posizionaSvg() {
+      const svg = svgDisegno(), campo = campoNota();
+      if (!svg || !campo || paginaCorrente !== 'notaEdit') return;
+      const w = campo.offsetWidth, h = Math.max(campo.offsetHeight, 40);
+      svg.style.left = campo.offsetLeft + 'px';
+      svg.style.top = campo.offsetTop + 'px';
+      svg.setAttribute('width', w);
+      svg.setAttribute('height', h);
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      disegnaSelezione();
+    }
+
+    function renderDisegno() {
+      const n = trovaNota(notaAperta);
+      const svg = svgDisegno(), campo = campoNota();
+      if (!n || !svg) return;
+      const tratti = trattiNota(n);
+      selezioneDisegno = selezioneDisegno.filter(id => tratti.some(t => t.id === id));
+      // Il foglio si allunga per contenere tutto il disegno
+      let maxY = 0;
+      tratti.forEach(t => t.punti.forEach(p => { if (p[1] > maxY) maxY = p[1]; }));
+      campo.style.minHeight = maxY ? Math.ceil(maxY + (modoDisegno ? 260 : 60)) + 'px' : (modoDisegno ? '60vh' : '');
+      document.getElementById('disegnoTratti').innerHTML = tratti.map(htmlTratto).join('');
+      posizionaSvg();
+    }
+
+    // ----- Modalità disegno / scrittura -----
+    function impostaModoDisegno(attivo, { focus = true } = {}) {
+      const n = trovaNota(notaAperta);
+      if (attivo && n && n.bloccata) { avvisoBloccata(); return; }
+      if (attivo) leggiRigheDalCampo();
+      modoDisegno = !!attivo;
+      selezioneDisegno = [];
+      puntoIncolla = null;
+      chiudiPannelloBarra();
+      document.getElementById('barraNota').classList.toggle('disegno', modoDisegno);
+      document.getElementById('editorNota').classList.toggle('in-disegno', modoDisegno);
+      const bm = document.getElementById('bnModo');
+      bm.setAttribute('aria-label', modoDisegno ? 'Modalità scrittura' : 'Modalità disegno');
+      bm.innerHTML = modoDisegno ? ICONA_TASTIERA : ICONA_MODO_DISEGNO;
+      if (modoDisegno) {
+        campoNota().blur();
+        window.getSelection().removeAllRanges();
+        document.getElementById('menuGruppo').hidden = true;
+      } else if (focus && n && !n.bloccata) {
+        focusRigaNota(n.righe.length - 1, 'fine');
+      }
+      aggiornaStrumenti();
+      renderDisegno();
+    }
+
+    function scegliStrumento(s) {
+      if (strumento === s && (s === 'penna' || s === 'evidenziatore')) { apriPannelloPenna(s); return; }
+      strumento = s;
+      selezioneDisegno = [];
+      puntoIncolla = null;
+      chiudiPannelloBarra();
+      aggiornaStrumenti();
+      disegnaSelezione();
+    }
+
+    function aggiornaStrumenti() {
+      document.querySelectorAll('#barraNota [data-strumento]').forEach(b => b.classList.toggle('attivo', b.dataset.strumento === strumento));
+      const pd = prefDisegno();
+      const bp = document.getElementById('bnPenna'), be = document.getElementById('bnEvidenziatore');
+      if (bp) bp.style.setProperty('--ultimo', pd.penna.colore === 'auto' ? 'currentColor' : pd.penna.colore);
+      if (be) be.style.setProperty('--ultimo', pd.evidenziatore.colore === 'auto' ? 'currentColor' : pd.evidenziatore.colore);
+    }
+
+    // Colore e spessore della penna o dell'evidenziatore (o dei tratti scelti col lazo)
+    function apriPannelloPenna(tipo, perSelezione = false) {
+      const n = trovaNota(notaAperta);
+      let attuale = prefDisegno()[tipo];
+      if (perSelezione) {
+        const t = trattiNota(n).find(x => selezioneDisegno.includes(x.id));
+        if (!t) return;
+        tipo = t.tipo;
+        attuale = { colore: t.colore, spessore: t.spessore };
+      }
+      const titolo = perSelezione ? 'Cambia stile' : (tipo === 'evidenziatore' ? 'Evidenziatore' : 'Penna');
+      apriPannelloBarra(perSelezione ? 'stileTratti' : tipo, titolo, `
+        <div class="pb-colori">${COLORI_PENNA.map(c => `
+          <button class="pb-col ${c === 'auto' ? 'pb-auto' : ''} ${attuale.colore === c ? 'attivo' : ''}" ${c === 'auto' ? '' : `style="background:${c}"`}
+                  aria-label="${c === 'auto' ? 'Colore del testo' : 'Colore ' + c}" onclick="impostaPenna('${tipo}', 'colore', '${c}', ${perSelezione})"></button>`).join('')}
+          <label class="pb-col pb-libero" aria-label="Scegli un colore">
+            <input type="color" value="${/^#/.test(attuale.colore) ? attuale.colore : '#2962ff'}" onchange="impostaPenna('${tipo}', 'colore', this.value, ${perSelezione})" />
+          </label>
+        </div>
+        <div class="pb-spessori">${SPESSORI_PENNA[tipo].map(sp => `
+          <button class="pb-spessore ${attuale.spessore === sp ? 'attivo' : ''}" aria-label="Spessore ${sp}" onclick="impostaPenna('${tipo}', 'spessore', ${sp}, ${perSelezione})">
+            <span style="width:${Math.min(28, sp + 2)}px;height:${Math.min(28, sp + 2)}px;${tipo === 'evidenziatore' ? 'border-radius:4px;opacity:.6' : ''}"></span>
+          </button>`).join('')}
+        </div>`);
+    }
+
+    function impostaPenna(tipo, campo, valore, perSelezione) {
+      if (perSelezione) {
+        const n = trovaNota(notaAperta);
+        memorizzaPerAnnulla('struttura');
+        trattiNota(n).filter(t => selezioneDisegno.includes(t.id)).forEach(t => {
+          if (campo === 'colore') t.colore = valore;
+          else t.spessore = valore;
+        });
+        tocca(n);
+        renderDisegno();
+      } else {
+        prefDisegno()[tipo][campo] = valore;
+        salvaPrefNote();
+        aggiornaStrumenti();
+      }
+      chiudiPannelloBarra();
+    }
+
+    // ----- Tocchi sul foglio -----
+    const puntatori = new Map();
+    let azioneDisegno = null;
+    let scorrimentoDita = null;
+
+    function puntoSvg(e) {
+      const svg = svgDisegno();
+      const m = svg.getScreenCTM();
+      if (!m) return [0, 0];
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      return [arrot(p.x), arrot(p.y)];
+    }
+
+    const mediaDita = () => {
+      let y = 0;
+      puntatori.forEach(p => { y += p.y; });
+      return y / Math.max(1, puntatori.size);
+    };
+
+    function iniziaAzioneDisegno(e) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      if (n.bloccata) { avvisoBloccata(); return; }
+      const p = puntoSvg(e);
+      chiudiPannelloBarra();
+      if (strumento === 'penna' || strumento === 'evidenziatore') {
+        const pd = prefDisegno()[strumento];
+        azioneDisegno = { tipo: 'tratto', id: e.pointerId, tratto: { id: nuovoId(), tipo: strumento, colore: pd.colore, spessore: pd.spessore, punti: [p] } };
+        const vivo = document.getElementById('trattoVivo');
+        vivo.setAttribute('class', 'tratto' + (strumento === 'evidenziatore' ? ' ev' : ''));
+        vivo.setAttribute('stroke', coloreTratto(pd.colore));
+        vivo.setAttribute('stroke-width', pd.spessore);
+        if (strumento === 'evidenziatore') vivo.setAttribute('stroke-opacity', '0.4'); else vivo.removeAttribute('stroke-opacity');
+        vivo.setAttribute('d', percorsoTratto([p]));
+      } else if (strumento === 'gomma') {
+        azioneDisegno = { tipo: 'gomma', id: e.pointerId, cancellati: 0, memorizzato: false };
+        cancellaVicino(p);
+      } else if (strumento === 'lazo') {
+        const colpo = selezioneDisegno.length ? colpoSelezione(p) : null;
+        if (colpo) {
+          const box = boxSelezione();
+          azioneDisegno = { tipo: colpo, id: e.pointerId, inizio: p, box, centro: [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2], trasforma: q => q };
+        } else {
+          selezioneDisegno = [];
+          puntoIncolla = null;
+          disegnaSelezione();
+          azioneDisegno = { tipo: 'lazo', id: e.pointerId, punti: [p] };
+        }
+      }
+    }
+
+    function continuaAzioneDisegno(e) {
+      const a = azioneDisegno;
+      if (!a || a.id !== e.pointerId) return;
+      const p = puntoSvg(e);
+      if (a.tipo === 'tratto') {
+        const pp = a.tratto.punti, u = pp[pp.length - 1];
+        if (Math.hypot(p[0] - u[0], p[1] - u[1]) < 1.2) return;
+        pp.push(p);
+        document.getElementById('trattoVivo').setAttribute('d', percorsoTratto(pp));
+      } else if (a.tipo === 'gomma') {
+        cancellaVicino(p);
+      } else if (a.tipo === 'lazo') {
+        a.punti.push(p);
+        document.getElementById('lazoVivo').setAttribute('d', 'M' + a.punti.map(q => q.join(' ')).join('L') + 'Z');
+      } else {
+        // sposta / scala / ruota: anteprima con una trasformazione SVG
+        const { box, centro, inizio } = a;
+        let tr = '';
+        if (a.tipo === 'sposta') {
+          const dx = p[0] - inizio[0], dy = p[1] - inizio[1];
+          a.trasforma = q => [q[0] + dx, q[1] + dy];
+          tr = `translate(${dx} ${dy})`;
+        } else if (a.tipo === 'scala') {
+          const d0 = Math.hypot(box.x1 - box.x0, box.y1 - box.y0) || 1;
+          const s = Math.max(0.15, Math.hypot(p[0] - box.x0, p[1] - box.y0) / d0);
+          a.scala = s;
+          a.trasforma = q => [box.x0 + (q[0] - box.x0) * s, box.y0 + (q[1] - box.y0) * s];
+          tr = `translate(${box.x0} ${box.y0}) scale(${s}) translate(${-box.x0} ${-box.y0})`;
+        } else if (a.tipo === 'ruota') {
+          const ang = Math.atan2(p[1] - centro[1], p[0] - centro[0]) - Math.atan2(inizio[1] - centro[1], inizio[0] - centro[0]);
+          const cos = Math.cos(ang), sin = Math.sin(ang);
+          a.trasforma = q => [centro[0] + (q[0] - centro[0]) * cos - (q[1] - centro[1]) * sin, centro[1] + (q[0] - centro[0]) * sin + (q[1] - centro[1]) * cos];
+          tr = `rotate(${ang * 180 / Math.PI} ${centro[0]} ${centro[1]})`;
+        }
+        selezioneDisegno.forEach(id => { const el = svgDisegno().querySelector(`.tratto[data-id="${id}"]`); if (el) el.setAttribute('transform', tr); });
+        document.getElementById('selezioneBox').setAttribute('transform', tr);
+        document.getElementById('barraLazo').hidden = true;
+      }
+    }
+
+    function fineAzioneDisegno(e, annullata = false) {
+      const a = azioneDisegno;
+      if (!a || (e && a.id !== e.pointerId)) return;
+      azioneDisegno = null;
+      const n = trovaNota(notaAperta);
+      document.getElementById('trattoVivo').setAttribute('d', '');
+      document.getElementById('lazoVivo').setAttribute('d', '');
+      if (!n) return;
+      if (a.tipo === 'tratto') {
+        if (annullata) return;
+        memorizzaPerAnnulla('struttura');
+        if (!n.disegno) n.disegno = { tratti: [] };
+        n.disegno.tratti.push(a.tratto);
+        tocca(n);
+        renderDisegno();
+      } else if (a.tipo === 'gomma') {
+        if (a.cancellati) { tocca(n); renderDisegno(); }
+      } else if (a.tipo === 'lazo') {
+        if (annullata) return;
+        const area = areaPoligono(a.punti);
+        if (a.punti.length < 3 || area < 60) {
+          // Tocco col lazo su un punto vuoto: se c'è qualcosa copiato, si può incollare qui
+          if (appuntiDisegno) { puntoIncolla = a.punti[0]; mostraBarraLazo(); }
+          return;
+        }
+        selezioneDisegno = trattiNota(n).filter(t => {
+          const dentro = t.punti.filter(q => dentroPoligono(q, a.punti)).length;
+          return dentro / t.punti.length >= 0.6;
+        }).map(t => t.id);
+        disegnaSelezione();
+      } else if (!annullata) {
+        // Applica lo spostamento / ingrandimento / rotazione ai punti
+        memorizzaPerAnnulla('struttura');
+        trattiNota(n).filter(t => selezioneDisegno.includes(t.id)).forEach(t => {
+          t.punti = t.punti.map(q => a.trasforma(q).map(arrot));
+          if (a.tipo === 'scala' && a.scala) t.spessore = arrot(Math.max(0.5, t.spessore * a.scala));
+        });
+        tocca(n);
+        renderDisegno();
+      } else renderDisegno();
+    }
+
+    function cancellaVicino(p) {
+      const n = trovaNota(notaAperta);
+      const a = azioneDisegno;
+      const tratti = trattiNota(n);
+      const via = tratti.filter(t => vicinoAlTratto(p, t, Math.max(10, t.spessore / 2 + 6)));
+      if (!via.length) return;
+      if (!a.memorizzato) { memorizzaPerAnnulla('struttura'); a.memorizzato = true; }
+      const ids = new Set(via.map(t => t.id));
+      n.disegno.tratti = tratti.filter(t => !ids.has(t.id));
+      a.cancellati += via.length;
+      ids.forEach(id => { const el = svgDisegno().querySelector(`.tratto[data-id="${id}"]`); if (el) el.remove(); });
+    }
+
+    function vicinoAlTratto(p, t, r) {
+      const pp = t.punti;
+      if (pp.length === 1) return Math.hypot(p[0] - pp[0][0], p[1] - pp[0][1]) <= r;
+      for (let i = 1; i < pp.length; i++) if (distanzaSegmento(p, pp[i - 1], pp[i]) <= r) return true;
+      return false;
+    }
+
+    function distanzaSegmento(p, a, b) {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+      return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+    }
+
+    function dentroPoligono(p, poli) {
+      let dentro = false;
+      for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) {
+        const [xi, yi] = poli[i], [xj, yj] = poli[j];
+        if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) dentro = !dentro;
+      }
+      return dentro;
+    }
+
+    function areaPoligono(poli) {
+      let a = 0;
+      for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) a += (poli[j][0] + poli[i][0]) * (poli[j][1] - poli[i][1]);
+      return Math.abs(a / 2);
+    }
+
+    // ----- Selezione col lazo -----
+    function boxSelezione() {
+      const n = trovaNota(notaAperta);
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      trattiNota(n).filter(t => selezioneDisegno.includes(t.id)).forEach(t => t.punti.forEach(([x, y]) => {
+        const m = t.spessore / 2;
+        x0 = Math.min(x0, x - m); y0 = Math.min(y0, y - m); x1 = Math.max(x1, x + m); y1 = Math.max(y1, y + m);
+      }));
+      return { x0, y0, x1, y1 };
+    }
+
+    const MARGINE_SEL = 10;
+    function colpoSelezione(p) {
+      const b = boxSelezione();
+      if (!isFinite(b.x0)) return null;
+      const cx = (b.x0 + b.x1) / 2;
+      if (Math.hypot(p[0] - (b.x1 + MARGINE_SEL), p[1] - (b.y1 + MARGINE_SEL)) <= 22) return 'scala';
+      if (Math.hypot(p[0] - cx, p[1] - (b.y0 - MARGINE_SEL - 30)) <= 22) return 'ruota';
+      if (p[0] >= b.x0 - MARGINE_SEL && p[0] <= b.x1 + MARGINE_SEL && p[1] >= b.y0 - MARGINE_SEL && p[1] <= b.y1 + MARGINE_SEL) return 'sposta';
+      return null;
+    }
+
+    function disegnaSelezione() {
+      const g = document.getElementById('selezioneBox');
+      if (!g) return;
+      g.removeAttribute('transform');
+      if (!modoDisegno || !selezioneDisegno.length) {
+        g.innerHTML = '';
+        if (!puntoIncolla) document.getElementById('barraLazo').hidden = true;
+        return;
+      }
+      const b = boxSelezione();
+      const x = b.x0 - MARGINE_SEL, y = b.y0 - MARGINE_SEL, w = b.x1 - b.x0 + 2 * MARGINE_SEL, h = b.y1 - b.y0 + 2 * MARGINE_SEL;
+      const cx = x + w / 2;
+      g.innerHTML = `<rect class="sel-box" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>
+        <line class="sel-linea" x1="${cx}" y1="${y}" x2="${cx}" y2="${y - 30}"/>
+        <circle class="sel-maniglia" cx="${cx}" cy="${y - 30}" r="9"/>
+        <path class="sel-icona" d="M${cx - 4} ${y - 31}a4 4 0 1 1 1 3.4"/>
+        <circle class="sel-maniglia" cx="${x + w}" cy="${y + h}" r="9"/>`;
+      mostraBarraLazo();
+    }
+
+    function mostraBarraLazo() {
+      const barra = document.getElementById('barraLazo');
+      const campo = campoNota(); // lo strato del disegno ha la stessa posizione del testo
+      const scelti = selezioneDisegno.length > 0;
+      barra.innerHTML = (scelti ? `
+        <button type="button" onclick="tagliaDisegno()">Taglia</button>
+        <button type="button" onclick="copiaDisegno()">Copia</button>` : '')
+        + (appuntiDisegno ? `<button type="button" onclick="incollaDisegno()">Incolla</button>` : '')
+        + (scelti ? `<button type="button" class="danger" onclick="eliminaDisegnoScelto()">Elimina</button>
+        <button type="button" onclick="apriPannelloPenna('penna', true)">Cambia stile</button>` : '');
+      if (!barra.innerHTML.trim()) { barra.hidden = true; return; }
+      let x, y;
+      if (scelti) {
+        const b = boxSelezione();
+        x = (b.x0 + b.x1) / 2;
+        y = b.y0 - MARGINE_SEL - 30 - 58;
+        if (y + campo.offsetTop < 0) y = b.y1 + MARGINE_SEL + 18;
+      } else {
+        [x, y] = puntoIncolla;
+        y -= 58;
+      }
+      barra.hidden = false;
+      const larg = barra.offsetWidth;
+      const editor = document.getElementById('editorNota');
+      const sx = Math.max(larg / 2 + 4, Math.min(editor.clientWidth - larg / 2 - 4, campo.offsetLeft + x));
+      barra.style.left = sx + 'px';
+      barra.style.top = Math.max(4, campo.offsetTop + y) + 'px';
+    }
+
+    const copiaTratti = tt => JSON.parse(JSON.stringify(tt));
+
+    function copiaDisegno() {
+      const n = trovaNota(notaAperta);
+      appuntiDisegno = copiaTratti(trattiNota(n).filter(t => selezioneDisegno.includes(t.id)));
+      mostraToast('Copiato: tocca col lazo un punto vuoto per incollarlo');
+      mostraBarraLazo();
+    }
+
+    function tagliaDisegno() {
+      copiaDisegno();
+      eliminaDisegnoScelto(true);
+      mostraToast('Tagliato: tocca col lazo un punto vuoto per incollarlo');
+    }
+
+    function eliminaDisegnoScelto(silenzioso = false) {
+      const n = trovaNota(notaAperta);
+      if (!selezioneDisegno.length) return;
+      memorizzaPerAnnulla('struttura');
+      const via = new Set(selezioneDisegno);
+      n.disegno.tratti = trattiNota(n).filter(t => !via.has(t.id));
+      selezioneDisegno = [];
+      tocca(n);
+      renderDisegno();
+      if (silenzioso !== true) mostraToast('Disegno eliminato');
+    }
+
+    function incollaDisegno() {
+      const n = trovaNota(notaAperta);
+      if (!appuntiDisegno || !appuntiDisegno.length) return;
+      memorizzaPerAnnulla('struttura');
+      const nuovi = copiaTratti(appuntiDisegno);
+      let x0 = Infinity, y0 = Infinity;
+      nuovi.forEach(t => t.punti.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); }));
+      let dx = 24, dy = 24;
+      if (puntoIncolla) { dx = puntoIncolla[0] - x0; dy = puntoIncolla[1] - y0; }
+      else if (selezioneDisegno.length) { const b = boxSelezione(); dx = b.x0 - x0 + 24; dy = b.y0 - y0 + 24; }
+      nuovi.forEach(t => { t.id = nuovoId(); t.punti = t.punti.map(([x, y]) => [arrot(x + dx), arrot(Math.max(0, y + dy))]); });
+      if (!n.disegno) n.disegno = { tratti: [] };
+      n.disegno.tratti.push(...nuovi);
+      selezioneDisegno = nuovi.map(t => t.id);
+      puntoIncolla = null;
+      tocca(n);
+      renderDisegno();
+    }
+
+    // ----- Eventi del foglio -----
+    (function eventiDisegno() {
+      const svg = svgDisegno();
+      if (!svg) return;
+      svg.addEventListener('pointerdown', e => {
+        if (!modoDisegno) return;
+        e.preventDefault();
+        puntatori.set(e.pointerId, { y: e.clientY });
+        try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+        if (puntatori.size === 2) {
+          // Con due dita si scorre la pagina: il tratto appena iniziato si annulla
+          if (azioneDisegno) fineAzioneDisegno(null, true);
+          azioneDisegno = null;
+          scorrimentoDita = mediaDita();
+          return;
+        }
+        if (puntatori.size === 1) iniziaAzioneDisegno(e);
+      });
+      svg.addEventListener('pointermove', e => {
+        if (!puntatori.has(e.pointerId)) return;
+        puntatori.set(e.pointerId, { y: e.clientY });
+        if (puntatori.size >= 2) {
+          if (scorrimentoDita != null) { const y = mediaDita(); window.scrollBy(0, scorrimentoDita - y); scorrimentoDita = y; }
+          return;
+        }
+        continuaAzioneDisegno(e);
+      });
+      const fine = (e, annullata) => {
+        if (!puntatori.has(e.pointerId)) return;
+        puntatori.delete(e.pointerId);
+        if (puntatori.size < 2) scorrimentoDita = null;
+        fineAzioneDisegno(e, annullata);
+      };
+      svg.addEventListener('pointerup', e => fine(e, false));
+      svg.addEventListener('pointercancel', e => fine(e, true));
+      if (window.ResizeObserver) new ResizeObserver(() => posizionaSvg()).observe(campoNota());
+    })();
+
+    // ----- Immagini e tabelle -----
+    let selezionePiu = null;
+
+    function apriMenuPiu(ancora) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      if (n.bloccata) { avvisoBloccata(); return; }
+      if (modoDisegno) impostaModoDisegno(false, { focus: false });
+      leggiRigheDalCampo();
+      selezionePiu = leggiSelezione();
+      apriMenuGenerico(ancora, [
+        { testo: 'Immagine', onClick: () => scegliFileImmagine(false) },
+        { testo: 'Camera', onClick: () => scegliFileImmagine(true) },
+        { testo: 'Tabella', onClick: () => inserisciBlocco({ tipo: 'tabella', celle: [['', '', ''], ['', '', ''], ['', '', '']] }) }
+      ]);
+    }
+
+    function scegliFileImmagine(camera) {
+      const input = document.getElementById(camera ? 'inputCamera' : 'inputImmagine');
+      input.value = '';
+      input.click();
+    }
+
+    async function immagineScelta(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const src = await riduciImmagine(file, 1600, 0.85);
+        inserisciBlocco({ tipo: 'immagine', src, larghezza: 100 });
+      } catch (e) {
+        mostraToast('Impossibile aprire l\'immagine');
+      }
+    }
+
+    // Rimpicciolisce le foto grandi prima di salvarle (occupano meno spazio nel telefono e nel backup)
+    function riduciImmagine(file, max, qualita) {
+      return new Promise((ok, ko) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * s));
+          c.height = Math.max(1, Math.round(img.naturalHeight * s));
+          const ctx = c.getContext('2d');
+          const png = file.type === 'image/png' && c.width * c.height <= 800 * 800;
+          if (!png) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); }
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          ok(c.toDataURL(png ? 'image/png' : 'image/jpeg', qualita));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('immagine')); };
+        img.src = url;
+      });
+    }
+
+    // Inserisce un'immagine o una tabella sotto la riga col cursore (con una riga di testo dopo, per continuare a scrivere)
+    function inserisciBlocco(dati) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      leggiRigheDalCampo();
+      memorizzaPerAnnulla('struttura');
+      const blocco = { id: nuovoId(), testo: '', check: null, creataIl: Date.now(), ...dati };
+      if (blocco.tipo === 'tabella') blocco.testo = testoTabella(blocco.celle);
+      const sel = selezionePiu;
+      selezionePiu = null;
+      let i = sel ? indiceRiga(n, sel.inizio.id) : -1;
+      if (i === -1) i = n.righe.length - 1;
+      const r = n.righe[i];
+      if (r && !r.tipo && !(r.testo || '').length && r.check == null) n.righe.splice(i, 0, blocco); // riga vuota: il blocco va al suo posto
+      else n.righe.splice(i + 1, 0, blocco);
+      const k = n.righe.indexOf(blocco);
+      let dopo = n.righe[k + 1];
+      if (!dopo || dopo.tipo) { dopo = nuovaRigaNota(); n.righe.splice(k + 1, 0, dopo); }
+      tocca(n);
+      renderRigheNota(cursore(dopo.id, 0));
+      if (blocco.tipo === 'tabella') {
+        const cella = bloccoDaId(blocco.id).querySelector('td');
+        if (cella) { cella.focus(); const rr = document.createRange(); rr.selectNodeContents(cella); rr.collapse(true); const s = window.getSelection(); s.removeAllRanges(); s.addRange(rr); }
+      }
+      mostraToast(blocco.tipo === 'tabella' ? 'Tabella aggiunta' : 'Immagine aggiunta');
+    }
+
+    const testoTabella = celle => (celle || []).map(r => r.map(c => c.trim()).join(' | ')).join(' / ');
+
+    function apriMenuBlocco(id, ancora) {
+      const n = trovaNota(notaAperta);
+      const r = n && rigaDaId(n, id);
+      if (!r) return;
+      if (n.bloccata) { avvisoBloccata(); return; }
+      if (r.tipo === 'immagine') {
+        const l = r.larghezza || 100;
+        apriMenuGenerico(ancora, [
+          { testo: 'Piccola', attivo: l === 33, onClick: () => cambiaBlocco(id, x => { x.larghezza = 33; }) },
+          { testo: 'Media', attivo: l === 66, onClick: () => cambiaBlocco(id, x => { x.larghezza = 66; }) },
+          { testo: 'Grande', attivo: l === 100, onClick: () => cambiaBlocco(id, x => { x.larghezza = 100; }) },
+          { separatore: true },
+          { testo: 'Elimina immagine', danger: true, onClick: () => eliminaBlocco(id) }
+        ]);
+      } else if (r.tipo === 'tabella') {
+        const colonne = r.celle[0] ? r.celle[0].length : 0;
+        apriMenuGenerico(ancora, [
+          { testo: 'Aggiungi riga', onClick: () => cambiaBlocco(id, x => { x.celle.push(Array(colonne).fill('')); }) },
+          { testo: 'Aggiungi colonna', onClick: () => cambiaBlocco(id, x => { x.celle.forEach(rr => rr.push('')); }) },
+          { testo: 'Togli ultima riga', onClick: () => cambiaBlocco(id, x => { if (x.celle.length > 1) x.celle.pop(); }) },
+          { testo: 'Togli ultima colonna', onClick: () => cambiaBlocco(id, x => { if (colonne > 1) x.celle.forEach(rr => rr.pop()); }) },
+          { separatore: true },
+          { testo: 'Elimina tabella', danger: true, onClick: () => eliminaBlocco(id) }
+        ]);
+      }
+    }
+
+    function cambiaBlocco(id, fn) {
+      const n = trovaNota(notaAperta);
+      leggiRigheDalCampo();
+      const r = rigaDaId(n, id);
+      if (!r) return;
+      memorizzaPerAnnulla('struttura');
+      fn(r);
+      if (r.tipo === 'tabella') r.testo = testoTabella(r.celle);
+      tocca(n);
+      renderRigheNota();
+    }
+
+    function eliminaBlocco(id) {
+      const n = trovaNota(notaAperta);
+      leggiRigheDalCampo();
+      memorizzaPerAnnulla('struttura');
+      n.righe = n.righe.filter(r => String(r.id) !== String(id));
+      tocca(n);
+      renderRigheNota();
+      mostraToast('Eliminata: puoi annullare con ↶');
+    }
+
+    // Cella della tabella che contiene il cursore (se c'è)
+    function cellaAlCursore() {
+      const s = window.getSelection();
+      if (!s || !s.rangeCount) return null;
+      const nodo = s.anchorNode;
+      const el = nodo && (nodo.nodeType === 1 ? nodo : nodo.parentNode);
+      const td = el && el.closest ? el.closest('td') : null;
+      return td && campoNota().contains(td) ? td : null;
+    }
+
+    function posizioneInCella(td) {
+      const s = window.getSelection();
+      const r = s.getRangeAt(0);
+      const prima = document.createRange();
+      prima.selectNodeContents(td);
+      prima.setEnd(r.startContainer, r.startOffset);
+      return { inizio: prima.toString().length, collassata: r.collapsed, lunghezza: td.textContent.length };
+    }
+
+    function vaiCellaSuccessiva(td) {
+      const celle = [...td.closest('table').querySelectorAll('td')];
+      const succ = celle[celle.indexOf(td) + 1];
+      if (succ) {
+        const r = document.createRange();
+        r.selectNodeContents(succ);
+        r.collapse(false);
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+      } else {
+        // Ultima cella: si esce dalla tabella e si scrive nella riga sotto
+        const n = trovaNota(notaAperta);
+        const b = bloccoDi(td);
+        const i = indiceRiga(n, b.dataset.id);
+        let dopo = n.righe[i + 1];
+        if (!dopo || dopo.tipo) {
+          leggiRigheDalCampo();
+          memorizzaPerAnnulla('struttura');
+          dopo = nuovaRigaNota();
+          n.righe.splice(i + 1, 0, dopo);
+          tocca(n);
+          renderRigheNota(cursore(dopo.id, 0));
+        } else impostaSelezione(cursore(dopo.id, 0));
+      }
+    }
+
     function testoCondivisoNota(n) {
-      const righe = (n.righe || []).map(r => r.check != null ? `${r.check ? '☑' : '☐'} ${r.testo}` : r.testo);
+      const righe = (n.righe || []).map(r => r.tipo === 'immagine' ? '[Immagine]'
+        : r.tipo === 'tabella' ? (r.celle || []).map(x => x.join(' | ')).join('\n')
+        : r.check != null ? `${r.check ? '☑' : '☐'} ${r.testo}` : r.testo);
       return [n.titolo && n.titolo.trim(), ...righe].filter(x => x != null).join('\n').trim();
     }
 
+    const ICONA_MODO_DISEGNO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19c2.5-2 4-1 5.5 0s3 1.5 5-1"/><path d="m13.5 4.5 4 4L10 16l-4.5.5.5-4.5z"/></svg>';
+    const ICONA_TASTIERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10"/></svg>';
     const ICONA_STELLA = pieno => `<svg class="ico" viewBox="0 0 24 24" fill="${pieno ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>`;
     const ICONA_LUCCHETTO = chiuso => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${chiuso ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/><path d="M12 15v2"/></svg>`;
     const ICONA_CONDIVIDI = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
