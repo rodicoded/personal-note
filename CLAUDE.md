@@ -53,5 +53,5 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 
 ## Da verificare / aperto
 - Colore della barra di navigazione Android: corretto nel codice (theme-color + viewport-fit), non verificato sul telefono dell'utente.
-- Dove è pubblicata l'app (GitHub Pages da quale ramo) non è chiaro: le novità arrivano al telefono solo da ciò che è pubblicato.
+- GitHub Pages (https://rodicoded.github.io/personal-note/) pubblica il ramo su cui si fa push (`sezione-note`): al 2026-11-27 serviva già la v2.12 subito dopo il push. Controllo rapido: `curl -s https://rodicoded.github.io/personal-note/sw.js | head -1`.
 - Fuori ambito per ora: note condivise, importazione PDF, sincronizzazione automatica tra dispositivi (si usa il backup).
