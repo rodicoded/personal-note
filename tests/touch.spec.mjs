@@ -38,7 +38,7 @@ test('Note: i ⋮ di una voce di checklist aggiungono la voce a To Do della Week
 
   await page.locator('#btnMenu').click(); // indietro
   await vai(page, 'week');
-  await expect.poll(() => page.locator('#weekTodo .wk-testo').evaluateAll(els => els.map(e => e.value))).toEqual(['Ritirare pacco']);
+  await expect.poll(() => page.locator('#weekTodo .wk-testo').evaluateAll(els => els.map(e => e.textContent))).toEqual(['Ritirare pacco']);
 });
 
 test('zoom Piccolo: le pagine occupano comunque tutta la larghezza dello schermo', async ({ page }) => {

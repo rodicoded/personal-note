@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { apriApp, vai, ricarica } from './helpers.mjs';
 
 const valori = (lista, attesi) =>
-  expect.poll(() => lista.locator('.wk-item:not(.nascosta) .wk-testo').evaluateAll(els => els.map(e => e.value))).toEqual(attesi);
+  expect.poll(() => lista.locator('.wk-item:not(.nascosta) .wk-testo').evaluateAll(els => els.map(e => e.textContent))).toEqual(attesi);
 
 async function modificaVoce(page, voce, { ora, tag = [] }) {
   await voce.locator('.wk-handle, .riga-menu').first().click();
@@ -88,7 +88,7 @@ test('Week: riordinare con il filtro attivo non perde le voci nascoste', async (
   await valori(todo, ['C', 'A']);
 
   await page.locator('#weekFiltro .filtro-chip', { hasText: 'Tutti' }).click();
-  await expect.poll(() => todo.locator('.wk-testo').evaluateAll(els => els.map(e => e.value).sort())).toEqual(['A', 'B', 'C']);
+  await expect.poll(() => todo.locator('.wk-testo').evaluateAll(els => els.map(e => e.textContent).sort())).toEqual(['A', 'B', 'C']);
 });
 
 test('Note: Modifica sulle voci di checklist e collegamento con To Do nel box "In:"', async ({ page }) => {

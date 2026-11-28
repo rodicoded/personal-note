@@ -1192,11 +1192,22 @@
     .blocco-note h3 { margin-bottom: 8px; }
 
     /* Checklist della Week */
-    .wk-list { min-height: 6px; display: flex; flex-direction: column; }
+    #page-week { position: relative; }
+    .wk-list { min-height: 6px; display: flex; flex-direction: column; outline: none; user-select: text; -webkit-user-select: text; caret-color: var(--primary); }
     .wk-item {
-      position: relative; display: flex; align-items: center; gap: 8px; min-height: 38px;
+      position: relative; display: flex; align-items: flex-start; gap: 8px; min-height: 38px;
       background: var(--surface); border-radius: 8px;
     }
+    /* Casella, orario, tag e ⋮ restano all'altezza della prima riga del testo */
+    .wk-ctrl, .wk-item > .wk-ora, .wk-item > .wk-tags {
+      flex-shrink: 0; display: flex; align-items: center; min-height: 38px;
+      user-select: none; -webkit-user-select: none;
+    }
+    .wk-item.in-gruppo { background: color-mix(in srgb, var(--primary) 13%, var(--surface)); }
+    .in-gruppo .wk-handle { visibility: hidden; }
+    .wk-item.dragging-gruppo { outline: 2px solid var(--primary); }
+    .menu-gruppo-week { right: 18px; }
+    .indicatore-week { left: 0; right: auto; }
     .wk-item + .wk-item { border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent); }
     /* Casella piccola, grigio chiaro (come nella Lista della Spesa) */
     .chk {
@@ -1216,7 +1227,7 @@
       flex-shrink: 0; font-size: 0.76rem; font-weight: 700; color: var(--primary);
       font-variant-numeric: tabular-nums;
     }
-    .wk-tags { display: flex; gap: 4px; flex-shrink: 1; min-width: 0; max-width: 45%; overflow: hidden; }
+    .wk-tags { display: flex; gap: 4px; flex-shrink: 1; min-width: 0; max-width: 40%; overflow: hidden; }
     .wk-tag {
       --tc: #9aa0a6;
       flex-shrink: 0; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -1243,8 +1254,13 @@
     #page-week.vista-griglia .day-head { font-size: 0.8rem; margin-bottom: 2px; }
     #page-week.vista-griglia .day-badge { font-size: 0.58rem; padding: 1px 5px; }
     #page-week.vista-griglia .wk-giorni .wk-item { gap: 5px; min-height: 30px; }
+    #page-week.vista-griglia .wk-giorni .wk-ctrl,
+    #page-week.vista-griglia .wk-giorni .wk-item > .wk-ora,
+    #page-week.vista-griglia .wk-giorni .wk-item > .wk-tags { min-height: 30px; }
     #page-week.vista-griglia .wk-giorni .wk-testo,
-    #page-week.vista-griglia .wk-giorni .wk-ghost { font-size: 0.76rem; padding: 4px 0; }
+    #page-week.vista-griglia .wk-giorni .wk-ghost { font-size: 0.76rem; padding: 7px 0; }
+    #page-week.vista-griglia .wk-giorni .wk-testo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #page-week.vista-griglia .wk-giorni .wk-list:focus .wk-testo { white-space: pre-wrap; overflow: visible; }
     #page-week.vista-griglia .wk-giorni .wk-ora { font-size: 0.66rem; }
     #page-week.vista-griglia .wk-giorni .wk-handle { width: 24px; height: 28px; margin-right: -4px; }
     #page-week.vista-griglia .wk-giorni .wk-handle svg.ico { width: 16px; height: 16px; }
@@ -1286,10 +1302,12 @@
     }
     .mv-info b { color: var(--text); font-weight: 600; }
     .wk-testo {
-      flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text);
-      font: inherit; font-size: 0.9rem; padding: 6px 0;
+      flex: 1; min-width: 0; min-height: 1.4em; outline: none; color: var(--text);
+      font-size: 0.9rem; line-height: 1.4; padding: 9px 0;
+      white-space: pre-wrap; overflow-wrap: anywhere;
       user-select: text; -webkit-user-select: text;
     }
+    .wk-testo:empty::before { content: 'Scrivi...'; color: var(--text-muted); opacity: 0.7; pointer-events: none; }
     .wk-item.done .wk-testo { text-decoration: line-through; opacity: 0.5; }
     .wk-handle {
       width: 32px; height: 34px; margin-right: -6px; flex-shrink: 0;
@@ -1620,6 +1638,12 @@
       <div class="tag-filtro" id="weekFiltro" hidden></div>
       <div id="weekTodo" onclick="tocoAreaLista(event, 'todo')"></div>
     </section>
+    <button type="button" class="menu-gruppo menu-gruppo-week" id="menuGruppoWeek" hidden aria-label="Opzioni delle voci selezionate"
+            onpointerdown="onPointerGruppoWeek(event)" oncontextmenu="event.preventDefault()" onclick="apriMenuGruppoWeek(this)">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      <span id="menuGruppoWeekN"></span>
+    </button>
+    <div class="indicatore-riga indicatore-week" id="indicatoreWeek" hidden></div>
   </main>
 
   <!-- Pagina: Obiettivi -->
@@ -1969,7 +1993,7 @@
     function menuAperto() { return document.getElementById('drawer').classList.contains('open'); }
 
     // Punti da cui lo swipe NON deve aprire il menu (cursori, liste che scorrono di lato, maniglie di trascinamento)
-    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, .riga-menu, .menu-gruppo, #barraNota, #pannelloBarra, #mappaSvg, .modal-overlay.open, .pop-menu.open';
+    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, .riga-menu, .menu-gruppo, .wk-ctrl, #barraNota, #pannelloBarra, #mappaSvg, .modal-overlay.open, .pop-menu.open';
 
     function swipeInizio(x, y, target, conMouse) {
       if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false, mouse: conMouse }; return; }
@@ -6421,16 +6445,17 @@
     }
 
     // ----- Week: disegno -----
+    // Ogni giorno (e To Do) è un unico campo modificabile (.wk-list contenteditable) con un blocco per voce:
+    // così si possono selezionare più righe insieme e il testo lungo va a capo. Casella, orario, tag e ⋮
+    // non sono modificabili (contenteditable=false); il testo sta in .wk-testo.
     function htmlVoce(v, nascosta = false) {
-      return `
-        <div class="wk-item ${v.check ? 'done' : ''} ${nascosta ? 'nascosta' : ''}" data-id="${v.id}">
-          <input type="checkbox" class="chk" ${v.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaVoce(${v.id}, this.checked)" />
-          ${v.ora ? `<span class="wk-ora">${escapeHtml(v.ora)}</span>` : ''}
-          <input type="text" class="wk-testo" value="${escapeHtml(v.testo)}" placeholder="Scrivi..." autocomplete="off"
-                 oninput="scriviVoce(${v.id}, this.value)" onkeydown="tastoVoce(event, ${v.id})" />
-          ${htmlTagVoce(v.tag)}
-          <button class="wk-handle" data-id="${v.id}" aria-label="Opzioni (tieni premuto per spostare)">${ICONA_PUNTINI}</button>
-        </div>`;
+      return `<div class="wk-item ${v.check ? 'done' : ''} ${nascosta ? 'nascosta' : ''}" data-id="${v.id}"${nascosta ? ' contenteditable="false"' : ''}>`
+        + `<span class="wk-ctrl wk-ctrl-chk" contenteditable="false"><input type="checkbox" class="chk" tabindex="-1" ${v.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaVoce(${v.id}, this.checked)" /></span>`
+        + (v.ora ? `<span class="wk-ora" contenteditable="false">${escapeHtml(v.ora)}</span>` : '')
+        + `<span class="wk-testo">${escapeHtml(v.testo)}</span>`
+        + (v.tag && v.tag.length ? htmlTagVoce(v.tag).replace('<span class="wk-tags">', '<span class="wk-tags" contenteditable="false">') : '')
+        + `<span class="wk-ctrl wk-ctrl-handle" contenteditable="false"><button type="button" class="wk-handle" tabindex="-1" data-id="${v.id}" aria-label="Opzioni (tieni premuto per spostare)">${ICONA_PUNTINI}</button></span>`
+        + `</div>`;
     }
 
     // Lista di voci; se è vuota c'è una riga su cui scrivere direttamente (come nel Workout)
@@ -6439,11 +6464,11 @@
       const filtra = chiave === 'todo';
       const visibili = filtra ? lista.filter(passaFiltroToDo) : lista;
       return `
-        <div class="wk-list" data-key="${chiave}" data-scope="${scope}">${lista.map(v => htmlVoce(v, filtra && !passaFiltroToDo(v))).join('')}</div>
+        <div class="wk-list" data-key="${chiave}" data-scope="${scope}" ${visibili.length ? 'contenteditable="true" spellcheck="true"' : ''}>${lista.map(v => htmlVoce(v, filtra && !passaFiltroToDo(v))).join('')}</div>
         ${visibili.length ? '' : `<input type="text" class="wk-ghost" data-key="${chiave}" placeholder="Scrivi..." autocomplete="off" oninput="scriviDaVuoto('${chiave}', this)" />`}`;
     }
 
-    function renderWeek(focusId = null, caret = 'fine') {
+    function renderWeek(focusId = null, caret = 'fine', sel = null) {
       const oggi = idOggi();
       const griglia = week.vista === 'griglia';
       document.getElementById('page-week').classList.toggle('vista-griglia', griglia);
@@ -6455,20 +6480,97 @@
         </section>`).join('');
       renderFiltroToDo();
       document.getElementById('weekTodo').innerHTML = htmlListaWeek('todo', 'todo');
-      if (focusId !== null) focusVoce(focusId, caret);
+      aggiornaGruppoWeek();
+      if (sel) impostaSelezioneWeek(sel);
+      else if (focusId !== null) focusVoce(focusId, caret);
     }
 
+    // ----- Posizioni del cursore nella Week: { id della voce, caratteri dall'inizio del testo } -----
+    function bloccoWeek(nodo) {
+      const el = nodo && (nodo.nodeType === 1 ? nodo : nodo.parentNode);
+      const b = el && el.closest ? el.closest('.wk-item') : null;
+      return b && b.parentNode && b.parentNode.classList && b.parentNode.classList.contains('wk-list') ? b : null;
+    }
+
+    function testiWeek(b) {
+      const out = [];
+      const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, {
+        acceptNode: t => t.parentNode.closest('[contenteditable="false"]') && t.parentNode.closest('[contenteditable="false"]') !== b
+          ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+      });
+      while (w.nextNode()) out.push(w.currentNode);
+      return out;
+    }
+
+    const testoBloccoWeek = b => testiWeek(b).map(t => t.data).join('').replace(/ /g, ' ').replace(/[\r\n]+/g, ' ');
+
+    function posizioneWeek(nodo, offset) {
+      if (nodo && nodo.classList && nodo.classList.contains('wk-list')) {
+        const figli = [...nodo.children];
+        if (!figli.length) return null;
+        if (offset >= figli.length) { const u = figli[figli.length - 1]; return { id: u.dataset.id, off: testoBloccoWeek(u).length }; }
+        return { id: figli[offset].dataset.id, off: 0 };
+      }
+      const b = bloccoWeek(nodo);
+      if (!b) return null;
+      const p = document.createRange();
+      try { p.setStart(nodo, offset); } catch (e) { return { id: b.dataset.id, off: 0 }; }
+      p.collapse(true);
+      let off = 0;
+      for (const t of testiWeek(b)) {
+        if (t === nodo) { off += offset; break; }
+        if (p.comparePoint(t, 0) >= 0) break;
+        off += t.length;
+      }
+      return { id: b.dataset.id, off };
+    }
+
+    function leggiSelezioneWeek() {
+      const s = window.getSelection();
+      if (!s || !s.rangeCount) return null;
+      const r = s.getRangeAt(0);
+      const host = el => { const e = el && (el.nodeType === 1 ? el : el.parentNode); return e && e.closest ? e.closest('.wk-list') : null; };
+      if (!host(r.startContainer) || !host(r.endContainer)) return null;
+      const inizio = posizioneWeek(r.startContainer, r.startOffset), fine = posizioneWeek(r.endContainer, r.endOffset);
+      return inizio && fine ? { inizio, fine } : null;
+    }
+
+    function puntoWeek(b, off) {
+      let resto = off;
+      const testi = testiWeek(b);
+      for (const t of testi) { if (resto <= t.length) return [t, resto]; resto -= t.length; }
+      if (testi.length) { const u = testi[testi.length - 1]; return [u, u.length]; }
+      const span = b.querySelector('.wk-testo');
+      return span ? [span, 0] : [b, 0];
+    }
+
+    function impostaSelezioneWeek(sel) {
+      const bi = document.querySelector(`.wk-list > .wk-item[data-id="${sel.inizio.id}"]`);
+      const bf = document.querySelector(`.wk-list > .wk-item[data-id="${sel.fine.id}"]`);
+      if (!bi || !bf) return;
+      const lista = bi.parentNode;
+      if (document.activeElement !== lista) lista.focus({ preventScroll: true });
+      const [ni, oi] = puntoWeek(bi, sel.inizio.off);
+      const [nf, of] = puntoWeek(bf, sel.fine.off);
+      const r = document.createRange();
+      r.setStart(ni, oi);
+      r.setEnd(nf, of);
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    }
+
+    const cursoreWeek = (id, off) => ({ inizio: { id: String(id), off }, fine: { id: String(id), off } });
+
     function focusVoce(id, caret = 'fine') {
-      const el = document.querySelector(`.wk-item[data-id="${id}"] .wk-testo`);
-      if (!el) return;
-      el.focus();
-      const pos = caret === 'fine' ? el.value.length : caret;
-      el.setSelectionRange(pos, pos);
+      const b = document.querySelector(`.wk-list > .wk-item[data-id="${id}"]`);
+      if (!b) return;
+      impostaSelezioneWeek(cursoreWeek(id, caret === 'fine' ? testoBloccoWeek(b).length : caret));
     }
 
     // Tocco sullo spazio libero di un giorno (o di To Do): si continua a scrivere in fondo alla lista
     function tocoAreaLista(e, chiave) {
-      if (e.target.closest('input, button, .wk-item, textarea')) return;
+      if (e.target.closest('input, button, .wk-item, .wk-list, textarea')) return;
       const lista = chiave === 'todo' ? listaWeek(chiave).filter(passaFiltroToDo) : listaWeek(chiave);
       if (!lista.length) {
         const vuoto = document.querySelector(`.wk-ghost[data-key="${chiave}"]`);
@@ -6496,14 +6598,6 @@
       renderWeek(v.id);
     }
 
-    function scriviVoce(id, testo) {
-      const t = trovaVoce(id);
-      if (!t) return;
-      t.lista[t.indice].testo = testo;
-      sincronizzaVersoNota(t.lista[t.indice]);
-      salvaWeek();
-    }
-
     function spuntaVoce(id, valore) {
       const t = trovaVoce(id);
       if (!t) return;
@@ -6514,35 +6608,375 @@
       if (el) el.classList.toggle('done', valore);
     }
 
-    function tastoVoce(e, id) {
+    // Toglie il collegamento con la nota di una voce che sparisce dalla Week (la riga della nota resta)
+    function scollegaDallaNota(v) {
+      const c = rigaCollegata(v);
+      if (c) { c.riga.inToDo = null; salvaNote(); }
+    }
+
+    // Legge una lista dal campo: testo delle voci, voci nuove (Invio non intercettato) e voci cancellate
+    function leggiListaWeek(el) {
+      const chiave = el.dataset.key;
+      const vecchie = listaWeek(chiave);
+      const perId = new Map(vecchie.map(v => [String(v.id), v]));
+      let riparare = false;
+      // Testo finito fuori dai blocchi: lo rimette in un blocco
+      [...el.childNodes].forEach(x => {
+        if (x.nodeType === 1 && x.classList.contains('wk-item')) return;
+        if (x.nodeType === 3 && !x.data.length) { x.remove(); return; }
+        if (x.nodeType === 1 && x.tagName === 'BR') { x.remove(); return; }
+        const s = window.getSelection();
+        const punto = s && s.rangeCount ? [s.anchorNode, s.anchorOffset] : null;
+        const b = document.createElement('div');
+        b.className = 'wk-item';
+        el.insertBefore(b, x);
+        b.appendChild(x);
+        if (punto && punto[0] && el.contains(punto[0])) { try { s.collapse(punto[0], punto[1]); } catch (e) {} }
+        riparare = true;
+      });
+      const visti = new Set();
+      const nuove = [];
+      for (const b of [...el.children]) {
+        let v = perId.get(b.dataset.id);
+        if (!v || visti.has(String(v.id))) {
+          v = conTagFiltro(nuovaVoce(''), chiave);
+          b.dataset.id = v.id;
+          riparare = true;
+        }
+        visti.add(String(v.id));
+        if (b.classList.contains('nascosta')) { nuove.push(v); continue; }
+        const testo = testoBloccoWeek(b);
+        if (b.querySelectorAll('.wk-testo').length !== 1 || b.querySelectorAll('.wk-handle').length !== 1 || !b.querySelector('.chk')
+          || testiWeek(b).some(t => !t.parentNode.closest('.wk-testo'))) riparare = true;
+        if (v.testo !== testo) { v.testo = testo; sincronizzaVersoNota(v); }
+        nuove.push(v);
+      }
+      // Voci nascoste dal filtro: non si possono cancellare selezionando, restano dov'erano
+      vecchie.forEach((v, i) => {
+        if (visti.has(String(v.id))) return;
+        if (chiave === 'todo' && !passaFiltroToDo(v)) { nuove.splice(Math.min(i, nuove.length), 0, v); riparare = true; }
+        else scollegaDallaNota(v);
+      });
+      if (chiave === 'todo') week.todo = nuove; else week.giorni[chiave] = nuove;
+      salvaWeek();
+      return { riparare, vuota: !nuove.some(v => chiave !== 'todo' || passaFiltroToDo(v)) };
+    }
+
+    // Cancella una selezione che va da una voce a un'altra: il testo prima e dopo si unisce nella prima voce,
+    // le voci in mezzo (e l'ultima) spariscono. Restituisce il punto in cui mettere il cursore.
+    function cancellaSelezioneWeek(s) {
+      const blocchi = [...document.querySelectorAll('#page-week .wk-list > .wk-item:not(.nascosta)')];
+      const ia = blocchi.findIndex(b => b.dataset.id === s.inizio.id), ib = blocchi.findIndex(b => b.dataset.id === s.fine.id);
+      const ta = trovaVoce(Number(s.inizio.id)), tb = trovaVoce(Number(s.fine.id));
+      if (ia === -1 || ib === -1 || !ta || !tb) return null;
+      const va = ta.lista[ta.indice], vb = tb.lista[tb.indice];
+      va.testo = va.testo.slice(0, s.inizio.off) + vb.testo.slice(s.fine.off);
+      sincronizzaVersoNota(va);
+      blocchi.slice(ia + 1, ib + 1).forEach(b => {
+        const t = trovaVoce(Number(b.dataset.id));
+        if (!t) return;
+        scollegaDallaNota(t.lista[t.indice]);
+        t.lista.splice(t.indice, 1);
+      });
+      salvaWeek();
+      return { id: va.id, off: s.inizio.off };
+    }
+
+    const suPiuVoci = s => s && s.inizio.id !== s.fine.id;
+
+    function invioWeek(lista) {
+      const s0 = leggiSelezioneWeek();
+      if (suPiuVoci(s0)) { const p = cancellaSelezioneWeek(s0); if (p) renderWeek(null, 'fine', cursoreWeek(p.id, p.off)); }
+      else if (s0 && s0.inizio.off !== s0.fine.off) { document.execCommand('delete'); leggiListaWeek(lista); }
+      const s = leggiSelezioneWeek();
+      if (!s) return;
+      const t = trovaVoce(Number(s.inizio.id));
+      if (!t) return;
+      // Divide la voce nel punto del cursore e crea la successiva nello stesso giorno
+      const v = t.lista[t.indice];
+      const prima = v.testo.slice(0, s.inizio.off), dopo = v.testo.slice(s.inizio.off);
+      v.testo = prima;
+      sincronizzaVersoNota(v);
+      const nuova = conTagFiltro(nuovaVoce(dopo), t.chiave);
+      t.lista.splice(t.indice + 1, 0, nuova);
+      salvaWeek();
+      renderWeek(nuova.id, 0);
+    }
+
+    // Backspace su una voce vuota: la elimina e torna alla precedente
+    function cancellaVoceVuota(id) {
       const t = trovaVoce(id);
       if (!t) return;
-      const input = e.target;
-      if (e.key === 'Enter') {
-        // Divide la voce nel punto del cursore e crea la successiva nello stesso giorno
-        e.preventDefault();
-        const prima = input.value.slice(0, input.selectionStart), dopo = input.value.slice(input.selectionEnd);
-        t.lista[t.indice].testo = prima;
-        sincronizzaVersoNota(t.lista[t.indice]);
-        const nuova = conTagFiltro(nuovaVoce(dopo), t.chiave);
-        t.lista.splice(t.indice + 1, 0, nuova);
-        salvaWeek();
-        renderWeek(nuova.id, 0);
-      } else if (e.key === 'Backspace' && input.selectionStart === 0 && input.selectionEnd === 0 && !input.value) {
-        // Voce vuota: la elimina e torna alla precedente
-        e.preventDefault();
-        const precedente = t.lista[t.indice - 1];
-        const c = rigaCollegata(t.lista[t.indice]);
-        if (c) { c.riga.inToDo = null; salvaNote(); }
-        t.lista.splice(t.indice, 1);
-        salvaWeek();
-        renderWeek(precedente ? precedente.id : null);
-        if (!precedente && !t.lista.length) {
-          const vuoto = document.querySelector(`.wk-ghost[data-key="${t.chiave}"]`);
-          if (vuoto) vuoto.focus();
-        }
+      const visibili = t.lista.filter(x => t.chiave !== 'todo' || passaFiltroToDo(x));
+      const k = visibili.indexOf(t.lista[t.indice]);
+      const precedente = visibili[k - 1], successiva = visibili[k + 1];
+      scollegaDallaNota(t.lista[t.indice]);
+      t.lista.splice(t.indice, 1);
+      salvaWeek();
+      if (precedente) renderWeek(precedente.id);
+      else if (successiva) renderWeek(successiva.id, 0);
+      else {
+        renderWeek();
+        const vuoto = document.querySelector(`.wk-ghost[data-key="${t.chiave}"]`);
+        if (vuoto) vuoto.focus();
       }
     }
+
+    function incollaWeek(e, lista) {
+      e.preventDefault();
+      const testo = ((e.clipboardData || window.clipboardData).getData('text/plain') || '').replace(/\r/g, '');
+      if (!testo) return;
+      const pezzi = testo.split('\n');
+      if (pezzi.length === 1) { document.execCommand('insertText', false, testo); return; }
+      const s0 = leggiSelezioneWeek();
+      if (suPiuVoci(s0)) { const p = cancellaSelezioneWeek(s0); if (p) renderWeek(null, 'fine', cursoreWeek(p.id, p.off)); }
+      else if (s0 && s0.inizio.off !== s0.fine.off) { document.execCommand('delete'); leggiListaWeek(lista); }
+      const s = leggiSelezioneWeek();
+      const t = s && trovaVoce(Number(s.inizio.id));
+      if (!t) return;
+      const v = t.lista[t.indice];
+      const dopo = v.testo.slice(s.inizio.off);
+      v.testo = v.testo.slice(0, s.inizio.off) + pezzi[0];
+      sincronizzaVersoNota(v);
+      const nuove = pezzi.slice(1).map((p, k) => conTagFiltro(nuovaVoce(k === pezzi.length - 2 ? p + dopo : p), t.chiave));
+      t.lista.splice(t.indice + 1, 0, ...nuove);
+      salvaWeek();
+      const ultima = nuove[nuove.length - 1];
+      renderWeek(null, 'fine', cursoreWeek(ultima.id, pezzi[pezzi.length - 1].length));
+    }
+
+    (function eventiCampiWeek() {
+      const pagina = document.getElementById('page-week');
+      if (!pagina) return;
+      const listaDi = e => e.target && e.target.closest ? e.target.closest('.wk-list') : null;
+      pagina.addEventListener('beforeinput', e => {
+        const lista = listaDi(e);
+        if (!lista) return;
+        const t = e.inputType;
+        if (t === 'historyUndo' || t === 'historyRedo' || t === 'insertFromDrop' || t === 'formatBold' || t === 'formatItalic' || t === 'formatUnderline') { e.preventDefault(); return; }
+        if (t === 'insertParagraph' || t === 'insertLineBreak') { e.preventDefault(); invioWeek(lista); return; }
+        // Selezione su più voci: cancellare (o scriverci sopra) unisce il testo rimasto in una voce sola
+        if (/^delete/.test(t) || t === 'insertText' || t === 'insertReplacementText') {
+          const sm = leggiSelezioneWeek();
+          if (suPiuVoci(sm)) {
+            e.preventDefault();
+            const p = cancellaSelezioneWeek(sm);
+            if (p) {
+              renderWeek(null, 'fine', cursoreWeek(p.id, p.off));
+              if (t !== 'insertText' || !e.data) return;
+              document.execCommand('insertText', false, e.data);
+            }
+            return;
+          }
+        }
+        if (t === 'deleteContentBackward' || t === 'deleteContentForward') {
+          const s = leggiSelezioneWeek();
+          if (s && s.inizio.id === s.fine.id && s.inizio.off === s.fine.off) {
+            const b = document.querySelector(`.wk-list > .wk-item[data-id="${s.inizio.id}"]`);
+            const lung = b ? testoBloccoWeek(b).length : 0;
+            if (t === 'deleteContentBackward' && s.inizio.off === 0) {
+              e.preventDefault();
+              if (!lung) cancellaVoceVuota(Number(s.inizio.id));
+              return;
+            }
+            if (t === 'deleteContentForward' && s.inizio.off === lung) { e.preventDefault(); return; }
+          }
+        }
+      });
+      pagina.addEventListener('input', e => {
+        const lista = listaDi(e);
+        if (!lista) return;
+        const { riparare, vuota } = leggiListaWeek(lista);
+        if ((riparare || vuota) && !e.isComposing) renderWeek(null, 'fine', vuota ? null : leggiSelezioneWeek());
+        else aggiornaGruppoWeek();
+      });
+      pagina.addEventListener('compositionend', e => {
+        const lista = listaDi(e);
+        if (!lista) return;
+        const { riparare } = leggiListaWeek(lista);
+        if (riparare) renderWeek(null, 'fine', leggiSelezioneWeek());
+      });
+      pagina.addEventListener('paste', e => {
+        const lista = listaDi(e);
+        if (lista) incollaWeek(e, lista);
+      });
+      // La casella non sposta il cursore e non apre la tastiera
+      pagina.addEventListener('pointerdown', e => {
+        if (e.target.closest('.wk-ctrl-chk')) e.preventDefault();
+      });
+      document.addEventListener('selectionchange', () => { if (paginaCorrente === 'week') aggiornaGruppoWeek(); });
+    })();
+
+    // ----- Più voci selezionate insieme: un solo ⋮ (Sposta, Elimina) e trascinamento in blocco -----
+    let gruppoWeek = [];
+
+    function vociSelezionateWeek() {
+      const s = window.getSelection();
+      if (!s || !s.rangeCount || s.isCollapsed) return [];
+      const r = s.getRangeAt(0);
+      const sel = leggiSelezioneWeek();
+      if (!sel) return [];
+      return [...document.querySelectorAll('#page-week .wk-list > .wk-item:not(.nascosta)')].filter(b => {
+        if (!r.intersectsNode(b)) return false;
+        // La riga dove la selezione finisce proprio all'inizio non conta
+        if (b.dataset.id === sel.fine.id && sel.fine.off === 0 && sel.inizio.id !== sel.fine.id) return false;
+        return true;
+      });
+    }
+
+    function aggiornaGruppoWeek() {
+      const btn = document.getElementById('menuGruppoWeek');
+      if (!btn) return;
+      if (trascinaGruppoWeek && trascinaGruppoWeek.attivo) return;
+      document.querySelectorAll('#page-week .wk-item.in-gruppo').forEach(b => b.classList.remove('in-gruppo'));
+      const voci = paginaCorrente === 'week' ? vociSelezionateWeek() : [];
+      if (voci.length < 2) { btn.hidden = true; gruppoWeek = []; return; }
+      voci.forEach(b => b.classList.add('in-gruppo'));
+      gruppoWeek = voci.map(b => Number(b.dataset.id));
+      document.getElementById('menuGruppoWeekN').textContent = `${voci.length} voci`;
+      btn.hidden = false;
+      const pagina = document.getElementById('page-week').getBoundingClientRect();
+      const r = voci[0].getBoundingClientRect();
+      const z = Number(tema && tema.zoom) || 1;
+      btn.style.top = ((r.top - pagina.top) / z + 4) + 'px';
+    }
+
+    function apriMenuGruppoWeek(ancora) {
+      if (Date.now() - (fineTrascinamentoGruppoWeek || 0) < 500) return;
+      const ids = [...gruppoWeek];
+      if (!ids.length) return;
+      apriMenuGenerico(ancora, [
+        { testo: 'Sposta in To Do', onClick: () => spostaVociIn(ids, 'todo') },
+        { testo: 'Sposta nella settimana', onClick: () => apriMenuGenerico(ancora, GIORNI.map(g => ({ testo: g.nome, onClick: () => spostaVociIn(ids, g.id) }))) },
+        { separatore: true },
+        { testo: `Elimina (${ids.length})`, danger: true, onClick: () => eliminaVociConDomanda(ids) }
+      ]);
+    }
+
+    function spostaVociIn(ids, chiave, indice = null) {
+      const voci = [];
+      ids.forEach(id => { const t = trovaVoce(id); if (t) voci.push(t.lista.splice(t.indice, 1)[0]); });
+      const dest = listaWeek(chiave);
+      if (indice == null || indice > dest.length) dest.push(...voci); else dest.splice(indice, 0, ...voci);
+      salvaWeek();
+      renderWeek();
+      if (indice == null) mostraToast(`${voci.length === 1 ? 'Spostata' : voci.length + ' voci spostate'} ${chiave === 'todo' ? 'in To Do' : 'a ' + GIORNI.find(g => g.id === chiave).nome}`);
+    }
+
+    function eliminaVociConDomanda(ids) {
+      const voci = ids.map(id => trovaVoce(id)).filter(Boolean).map(t => t.lista[t.indice]);
+      const collegate = voci.filter(v => rigaCollegata(v));
+      const togli = ancheNota => {
+        voci.forEach(v => {
+          const c = rigaCollegata(v);
+          if (c && ancheNota) {
+            const i = c.nota.righe.indexOf(c.riga);
+            if (i !== -1) c.nota.righe.splice(i, 1);
+            if (!c.nota.righe.length) c.nota.righe.push(nuovaRigaNota());
+            c.nota.modificataIl = Date.now();
+          } else if (c) c.riga.inToDo = null;
+          const t = trovaVoce(v.id);
+          if (t) t.lista.splice(t.indice, 1);
+        });
+        if (collegate.length) salvaNote();
+        salvaWeek();
+        renderWeek();
+        mostraToast(voci.length === 1 ? 'Voce eliminata' : `${voci.length} voci eliminate`);
+      };
+      if (!collegate.length) { togli(false); return; }
+      apriModale('Elimina attività', `
+        <p style="margin:0">${collegate.length} delle ${voci.length} voci sono collegate a una nota. Vuoi eliminarle solo dalla Week o anche dalla nota?</p>`, [
+        { testo: 'Annulla' },
+        { testo: 'Solo dalla Week', onClick: () => togli(false) },
+        { testo: 'Anche dalla nota', classe: 'danger', onClick: () => togli(true) }
+      ], { verticale: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+    }
+
+    // Trascinamento in blocco: pressione lunga sul ⋮ unico, poi si sceglie il giorno e la posizione
+    let trascinaGruppoWeek = null;
+    let fineTrascinamentoGruppoWeek = 0;
+
+    function onPointerGruppoWeek(e) {
+      e.preventDefault();
+      if (!gruppoWeek.length || (e.button != null && e.button !== 0)) return;
+      trascinaGruppoWeek = { ids: [...gruppoWeek], x: e.clientX, y: e.clientY, inizio: Date.now(), attivo: false, dest: null,
+        timer: setTimeout(attivaGruppoWeek, 400) };
+    }
+
+    function attivaGruppoWeek() {
+      const t = trascinaGruppoWeek;
+      if (!t || t.attivo) return;
+      clearTimeout(t.timer);
+      t.attivo = true;
+      t.ids.forEach(id => { const b = document.querySelector(`.wk-item[data-id="${id}"]`); if (b) b.classList.add('dragging-gruppo'); });
+      document.body.classList.add('is-dragging');
+      if (navigator.vibrate) navigator.vibrate(15);
+      muoviGruppoWeek(t.x, t.y);
+    }
+
+    function muoviGruppoWeek(x, y) {
+      const t = trascinaGruppoWeek;
+      const liste = [...document.querySelectorAll('#page-week .wk-list')];
+      let lista = null, distanza = Infinity;
+      for (const l of liste) {
+        const r = l.getBoundingClientRect();
+        const dy = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+        const dx = x < r.left ? r.left - x : (x > r.right ? x - r.right : 0);
+        const d = Math.hypot(dx, dy);
+        if (d < distanza) { distanza = d; lista = l; }
+      }
+      const ind = document.getElementById('indicatoreWeek');
+      if (!lista) { ind.hidden = true; return; }
+      const altre = [...lista.children].filter(b => !b.classList.contains('nascosta') && !t.ids.includes(Number(b.dataset.id)));
+      const rif = altre.find(b => { const r = b.getBoundingClientRect(); return y < r.top + r.height / 2; });
+      t.dest = { chiave: lista.dataset.key, primaDi: rif ? Number(rif.dataset.id) : null };
+      const pagina = document.getElementById('page-week').getBoundingClientRect();
+      const z = Number(tema && tema.zoom) || 1;
+      const rl = lista.getBoundingClientRect();
+      const yy = rif ? rif.getBoundingClientRect().top : (altre.length ? altre[altre.length - 1].getBoundingClientRect().bottom : rl.top + 4);
+      ind.hidden = false;
+      ind.style.top = ((yy - pagina.top) / z) + 'px';
+      ind.style.left = ((rl.left - pagina.left) / z) + 'px';
+      ind.style.width = (rl.width / z) + 'px';
+    }
+
+    document.addEventListener('pointermove', e => {
+      const t = trascinaGruppoWeek;
+      if (!t) return;
+      if (!t.attivo) {
+        if (Date.now() - t.inizio >= 400) attivaGruppoWeek();
+        else { if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) { clearTimeout(t.timer); trascinaGruppoWeek = null; } return; }
+      }
+      e.preventDefault();
+      muoviGruppoWeek(e.clientX, e.clientY);
+      if (e.clientY < 90) window.scrollBy(0, -12);
+      else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 12);
+    });
+
+    function fineGruppoWeek(annullato) {
+      const t = trascinaGruppoWeek;
+      if (!t) return;
+      trascinaGruppoWeek = null;
+      clearTimeout(t.timer);
+      if (!t.attivo) return;
+      fineTrascinamentoGruppoWeek = Date.now();
+      document.body.classList.remove('is-dragging');
+      document.getElementById('indicatoreWeek').hidden = true;
+      if (annullato || !t.dest) { renderWeek(); return; }
+      // Posizione nella lista di destinazione (contando anche le voci nascoste dal filtro)
+      const dest = listaWeek(t.dest.chiave).filter(v => !t.ids.includes(v.id));
+      let indice = t.dest.primaDi != null ? dest.findIndex(v => v.id === t.dest.primaDi) : dest.length;
+      if (indice < 0) indice = dest.length;
+      const voci = [];
+      t.ids.forEach(id => { const x = trovaVoce(id); if (x) voci.push(x.lista.splice(x.indice, 1)[0]); });
+      listaWeek(t.dest.chiave).splice(indice, 0, ...voci);
+      salvaWeek();
+      renderWeek();
+    }
+    document.addEventListener('pointerup', () => fineGruppoWeek(false));
+    document.addEventListener('pointercancel', () => fineGruppoWeek(true));
+    document.addEventListener('touchmove', e => { if (trascinaGruppoWeek && trascinaGruppoWeek.attivo) e.preventDefault(); }, { passive: false });
 
     function eliminaVoce(id) {
       const t = trovaVoce(id);

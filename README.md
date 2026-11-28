@@ -60,7 +60,8 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 
 ### Week
 - I 7 giorni come checklist e in fondo la lista **To Do**. Si scrive direttamente sul giorno (riga "Scrivi..."), Invio crea la voce successiva, Backspace su una voce vuota la elimina; toccando lo spazio libero di un giorno si aggiunge una riga in fondo.
-- Come nel Workout, il pulsante in alto a destra passa dalla vista **taccuino** alla vista **griglia**.
+- Come nel Workout, il pulsante in alto a destra passa dalla vista **taccuino** alla vista **griglia**. Nel taccuino il testo lungo **va a capo** (la casella resta solo all'inizio della voce); nella griglia resta su una riga e va a capo solo mentre si scrive in quel giorno.
+- Ogni giorno (e To Do) è un unico campo di testo: si possono **selezionare più righe** insieme. Backspace o Canc le cancellano (il testo rimasto si unisce in una voce sola). Con più voci selezionate i loro ⋮ spariscono e compare un unico **⋮ N voci** con *Sposta in To Do*, *Sposta nella settimana* → giorno, *Elimina*; tenendolo premuto si trascinano tutte insieme in un altro giorno o posizione. Con il filtro per tag attivo, le voci nascoste non vengono toccate.
 - **⋮ a destra di ogni voce**: un tocco apre il menu (*Modifica*, *Sposta in To Do* oppure *Sposta nella settimana* → giorno, *Elimina*); tenendo premuto si trascina la voce per riordinarla.
 - **Modifica**: testo, **orario** (compare tra la casella e il testo), **tag** per il tipo di attività (quelli già usati vengono proposti) e la data e il giorno di creazione della voce.
 - In cima a **To Do** ci sono i filtri per tag (*Tutti* + un'etichetta per ogni tag usato in To Do); toccando di nuovo il filtro attivo si torna a *Tutti*. Le voci scritte con un filtro attivo prendono quel tag.
@@ -173,7 +174,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.16'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.17'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

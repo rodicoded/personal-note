@@ -5,7 +5,7 @@ const giorno = (page, nome) => page.locator('.wk-day', { has: page.locator('.day
 const testi = lista => lista.locator('.wk-testo');
 // Attende che i campi di una lista contengano esattamente questi testi, in quest'ordine
 const valori = (lista, attesi) =>
-  expect.poll(() => lista.locator('.wk-testo').evaluateAll(els => els.map(e => e.value))).toEqual(attesi);
+  expect.poll(() => lista.locator('.wk-testo').evaluateAll(els => els.map(e => e.textContent))).toEqual(attesi);
 
 // Scrive più voci in un giorno vuoto: si scrive direttamente sulla riga libera, poi Invio
 async function scriviVoci(page, contenitore, voci) {
@@ -74,7 +74,7 @@ test.describe('Week', () => {
     await expect(giorno(page, 'Lunedì').locator('.wk-item').first()).toHaveClass(/done/);
 
     // Tocco sui ⋮ di una voce del giorno: Elimina / Sposta in To Do
-    await giorno(page, 'Lunedì').locator('.wk-item', { has: page.locator('[value="Chiamare Ludo"]') }).locator('.wk-handle').click();
+    await giorno(page, 'Lunedì').locator('.wk-item', { has: page.locator('.wk-testo', { hasText: /^Chiamare Ludo$/ }) }).locator('.wk-handle').click();
     await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Sposta in To Do', 'Elimina']);
     await page.locator('#genMenu .pop-item', { hasText: 'Sposta in To Do' }).click();
     await valori(page.locator('#weekTodo'), ['Chiamare Ludo']);
@@ -88,7 +88,7 @@ test.describe('Week', () => {
     await expect(page.locator('#weekTodo .wk-item')).toHaveCount(0);
 
     // Elimina
-    await giorno(page, 'Lunedì').locator('.wk-item', { has: page.locator('[value="Bollette"]') }).locator('.wk-handle').click();
+    await giorno(page, 'Lunedì').locator('.wk-item', { has: page.locator('.wk-testo', { hasText: /^Bollette$/ }) }).locator('.wk-handle').click();
     await page.locator('#genMenu .pop-item', { hasText: 'Elimina' }).click();
     await valori(giorno(page, 'Lunedì'), ['Palestra']);
 
@@ -116,7 +116,7 @@ test.describe('Week', () => {
     // Da lunedì a martedì, sotto "D"
     const martediD = giorno(page, 'Martedì').locator('.wk-item').first();
     const box = await martediD.boundingBox();
-    await trascina(page, giorno(page, 'Lunedì').locator('.wk-item', { has: page.locator('[value="A"]') }), {
+    await trascina(page, giorno(page, 'Lunedì').locator('.wk-item', { has: page.locator('.wk-testo', { hasText: /^A$/ }) }), {
       boundingBox: async () => ({ ...box, y: box.y + box.height * 0.8, height: 1 })
     });
     await valori(giorno(page, 'Lunedì'), ['C', 'B']);
@@ -195,8 +195,9 @@ test.describe('Week: novità', () => {
     await expect(voce.locator('.wk-ora')).toHaveText('08:30');
     await expect(voce.locator('.wk-tag')).toHaveText(['Lavoro', 'Urgente']);
     // L'orario sta tra la casella e il testo
-    const ordine = await voce.evaluate(el => [...el.children].map(c => c.className.split(' ')[0]));
-    expect(ordine.slice(0, 3)).toEqual(['chk', 'wk-ora', 'wk-testo']);
+    const x = async sel => (await voce.locator(sel).boundingBox()).x;
+    expect(await x('.chk')).toBeLessThan(await x('.wk-ora'));
+    expect(await x('.wk-ora')).toBeLessThan(await x('.wk-testo'));
 
     // Il tag già usato viene proposto su un'altra voce
     await scriviVoci(page, page.locator('#weekTodo'), ['Mail']);

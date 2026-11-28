@@ -119,7 +119,9 @@ test('collegamento nota ↔ To Do: "In:" su una riga, tag e dati sincronizzati n
   await page.locator('#mvOra').fill('09:15');
   await page.locator('#modalActions .btn', { hasText: 'Salva' }).click();
   // Spunta e testo modificati nella Week
-  await voce.locator('.wk-testo').fill('Preparare slide finali');
+  await voce.locator('.wk-testo').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' finali');
   await voce.locator('.chk').check();
 
   // Spostata in un giorno: il collegamento resta
