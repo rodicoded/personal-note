@@ -19,7 +19,9 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 - Nella pagina: riquadri delle cartelle con il numero di note, poi le note raggruppate per data (Oggi, Ieri, mese). Il titolo grande diventa una barra compatta scorrendo.
 - **✎** in basso a destra crea una nota nella cartella aperta; una nota lasciata vuota viene scartata.
 - **Editor**: titolo, testo su più righe, pulsante **Checklist** per trasformare una riga in voce spuntabile. Dal menu ⋮: sposta in cartella, colore, preferita, copia testo, elimina.
-- Ogni voce di checklist di una nota ha i suoi **⋮**: *Modifica* (testo, orario, tag, data di creazione, come nella Week) e *Aggiungi a To Do*, che la mette nella lista To Do della Week.
+- Ogni voce di checklist di una nota ha i suoi **⋮**: *Modifica* (testo, orario, tag, data di creazione, come nella Week), *Aggiungi a To Do*, che la mette nella lista To Do della Week, ed *Elimina* (se la voce è anche nella Week chiede se toglierla anche da lì). **Tenendo premuti i ⋮** si trascina la voce per cambiarne l'ordine.
+- **Colore della nota**: 22 colori già pronti (chiari e scuri) più *Scegli…* per un colore qualsiasi; sui colori scuri il testo diventa chiaro.
+- **Freccia indietro** in alto a sinistra: torna alla cartella in cui eri prima, anche se sei arrivato a quella attuale dal menu laterale; quando non c'è più niente da ripercorrere sale di un livello.
 - La voce della nota e quella della Week restano **collegate**, anche se nella Week viene spostata in un giorno: testo, orario, tag e spunta cambiati da una parte cambiano anche dall'altra. Nel box di Modifica compare "In: To Do, Progetto" (o il giorno e il nome della nota). Eliminandola dalla Week l'app chiede se toglierla solo da lì o anche dalla nota.
 - **Pressione prolungata** su una cartella: crea sottocartella, rinomina, elimina, cambia colore. Su una nota: selezione multipla (sposta, colore, preferita, elimina).
 - **⋮ della pagina**: Seleziona, Vedi (griglia grande/piccola, elenco, elenco semplice), Ordina (data di modifica, di creazione, titolo), Crea cartella, Gestisci cartelle, Blocca preferiti in alto.
@@ -157,7 +159,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.13'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.14'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

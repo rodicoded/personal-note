@@ -471,6 +471,11 @@
     }
 
     .palette-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .palette-grid.palette-fitta { grid-template-columns: repeat(5, 1fr); gap: 10px 6px; max-height: 60vh; overflow-y: auto; padding: 2px; }
+    .palette-fitta .swatch { font-size: 0.68rem; }
+    .swatch { position: relative; }
+    .swatch-libero { background: conic-gradient(#ff6b6b, #ffd166, #6bdc8b, #4dc3ff, #9b7bff, #ff7bd1, #ff6b6b); color: #fff; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+    .input-colore { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: none; padding: 0; }
     .swatch {
       display: flex;
       flex-direction: column;
@@ -935,6 +940,8 @@
       display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .riga-menu:active { background: rgba(0,0,0,0.08); }
+    .riga-menu { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .riga-nota.dragging { position: relative; z-index: 5; background: var(--nc, var(--surface)); box-shadow: var(--shadow-pop); border-radius: 8px; outline: 2px solid var(--primary); }
     .riga-menu svg.ico { width: 18px; height: 18px; }
     .editor-toolbar {
       position: fixed; z-index: 8; left: 50%; transform: translateX(-50%);
@@ -1202,7 +1209,7 @@
     .mappa-nodo.cartella rect { --nc: #8a9099; fill: color-mix(in srgb, var(--nc) 22%, var(--surface)); stroke: var(--nc); stroke-width: 2; }
     .mappa-nodo.cartella text { font-weight: 600; }
     .mappa-nodo.nota rect { fill: var(--nn, var(--surface)); }
-    .mappa-nodo.nota[style] text { fill: #232323; }
+    .mappa-nodo.nota[style] text { fill: var(--nnt, #232323); }
     .mappa-comandi { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
     .mappa-comandi .top-icon { background: var(--surface); box-shadow: var(--shadow); font-size: 1.05rem; }
 
@@ -1653,7 +1660,7 @@
       if (paginaCorrente === 'obiettivo') tornaAgliObiettivi();
       else if (paginaCorrente === 'notaEdit') tornaDaEditor();
       else if (paginaCorrente === 'cartelle') apriCartella(cartellaCorrente);
-      else if (paginaCorrente === 'note' && cartellaCorrente !== null) apriCartella((trovaCartella(cartellaCorrente) || {}).parentId ?? null);
+      else if (paginaCorrente === 'note' && (cartellaCorrente !== null || cronologiaCartelle.length)) tornaCartellaPrecedente();
       else apriMenu();
     }
 
@@ -1668,7 +1675,7 @@
       paginaCorrente = nome;
       const dettaglio = nome === 'obiettivo';
       const inNote = nome === 'note' || nome === 'notaEdit' || nome === 'cartelle';
-      const indietro = dettaglio || nome === 'notaEdit' || nome === 'cartelle' || (nome === 'note' && cartellaCorrente !== null);
+      const indietro = dettaglio || nome === 'notaEdit' || nome === 'cartelle' || (nome === 'note' && (cartellaCorrente !== null || cronologiaCartelle.length > 0));
       // Il titolo in alto è modificabile solo nel dettaglio di un obiettivo
       const titolo = document.getElementById('titoloPagina');
       titolo.contentEditable = dettaglio ? 'true' : 'false';
@@ -1736,7 +1743,7 @@
     function menuAperto() { return document.getElementById('drawer').classList.contains('open'); }
 
     // Punti da cui lo swipe NON deve aprire il menu (cursori, liste che scorrono di lato, maniglie di trascinamento)
-    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, #mappaSvg, .modal-overlay.open, .pop-menu.open';
+    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, .riga-menu, #mappaSvg, .modal-overlay.open, .pop-menu.open';
 
     function swipeInizio(x, y, target, conMouse) {
       if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false, mouse: conMouse }; return; }
@@ -3185,7 +3192,22 @@
       { id: 'azzurro', nome: 'Azzurro', colore: '#c6e5f8' },
       { id: 'viola', nome: 'Viola', colore: '#ddd0f6' },
       { id: 'rosa', nome: 'Rosa', colore: '#f8cddf' },
-      { id: 'grigio', nome: 'Grigio', colore: '#e6e6e6' }
+      { id: 'grigio', nome: 'Grigio', colore: '#e6e6e6' },
+      { id: 'limone', nome: 'Limone', colore: '#f4f7a1' },
+      { id: 'pesca', nome: 'Pesca', colore: '#ffc2b3' },
+      { id: 'rosso', nome: 'Rosso', colore: '#ffadad' },
+      { id: 'menta', nome: 'Menta', colore: '#b8f2df' },
+      { id: 'salvia', nome: 'Salvia', colore: '#d4e2c0' },
+      { id: 'acqua', nome: 'Acqua', colore: '#b3ecf2' },
+      { id: 'blu', nome: 'Blu', colore: '#b9c8f5' },
+      { id: 'lavanda', nome: 'Lavanda', colore: '#e6d9ff' },
+      { id: 'lilla', nome: 'Lilla', colore: '#f0c7f2' },
+      { id: 'sabbia', nome: 'Sabbia', colore: '#ecdcc2' },
+      { id: 'caffe', nome: 'Caffè', colore: '#d7c0ad' },
+      { id: 'ardesia', nome: 'Ardesia', colore: '#c9d3dc' },
+      { id: 'notte', nome: 'Notte', colore: '#2f3a4d' },
+      { id: 'bosco', nome: 'Bosco', colore: '#2f4a3a' },
+      { id: 'vino', nome: 'Vino', colore: '#4d2b36' }
     ];
     const PREF_NOTE_DEFAULT = {
       vista: 'griglia-grande',                       // griglia-grande | griglia-piccola | elenco | elenco-semplice
@@ -3411,14 +3433,20 @@
     // ----- Popup di scelta -----
     let callbackScelta = null;
 
-    function scegliColore(titolo, colori, attuale, onScegli) {
+    function scegliColore(titolo, colori, attuale, onScegli, { libero = false } = {}) {
       callbackScelta = onScegli;
+      const personale = libero && typeof attuale === 'string' && attuale.startsWith('#') ? attuale : null;
       apriModale(titolo, `
-        <div class="palette-grid">
+        <div class="palette-grid ${colori.length > 8 ? 'palette-fitta' : ''}">
           ${colori.map(c => `
             <button class="swatch ${attuale === c.id ? 'selected' : ''}" onclick="eseguiScelta('${c.id}')">
-              <span class="swatch-dot" style="background:${c.colore};color:#222">${attuale === c.id ? '✓' : ''}</span>${c.nome}
+              <span class="swatch-dot" style="background:${c.colore};color:${testoSuColore(c.colore)}">${attuale === c.id ? '✓' : ''}</span>${c.nome}
             </button>`).join('')}
+          ${libero ? `
+          <label class="swatch ${personale ? 'selected' : ''}">
+            <span class="swatch-dot swatch-libero" style="${personale ? `background:${personale};color:${testoSuColore(personale)}` : ''}">${personale ? '✓' : '+'}</span>Scegli…
+            <input type="color" class="input-colore" aria-label="Colore personalizzato" value="${personale || '#a8d8ff'}" onchange="eseguiScelta(this.value)" />
+          </label>` : ''}
           <button class="swatch ${!attuale ? 'selected' : ''}" onclick="eseguiScelta(null)">
             <span class="swatch-dot swatch-nessuno">${!attuale ? '✓' : ''}</span>Nessuno
           </button>
@@ -3456,7 +3484,15 @@
     }
 
     const coloreCartella = c => (COLORI_CARTELLA.find(x => x.id === c.colore) || {}).colore || null;
-    const coloreNota = n => (COLORI_NOTA.find(x => x.id === n.colore) || {}).colore || null;
+    const coloreNota = n => (n && typeof n.colore === 'string' && /^#[0-9a-f]{6}$/i.test(n.colore))
+      ? n.colore : ((COLORI_NOTA.find(x => x.id === (n && n.colore)) || {}).colore || null);
+    // Colore del testo leggibile su uno sfondo: scuro sui colori chiari, chiaro su quelli scuri
+    function testoSuColore(hex) {
+      const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+      if (!m) return '#232323';
+      const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.25 ? '#232323' : '#f3f3f3';
+    }
 
     // ----- Cartelle: crea, rinomina, colore, sposta, elimina -----
     function apriFormCartella({ id = null, parentId = null } = {}) {
@@ -3666,11 +3702,33 @@
     }
 
     // ----- Navigazione nella sezione Note -----
-    function apriCartella(id) {
+    // Cronologia delle cartelle visitate nella sezione Note: il tasto indietro torna alla cartella
+    // da cui si veniva (anche se ci si è arrivati dal menu laterale), non solo al livello superiore.
+    let cronologiaCartelle = [];
+
+    function apriCartella(id, { indietro = false } = {}) {
+      const daNote = paginaCorrente === 'note' || paginaCorrente === 'notaEdit' || paginaCorrente === 'cartelle';
+      if (!indietro) {
+        if (!daNote) cronologiaCartelle = [];
+        else if (cartellaCorrente !== id) {
+          cronologiaCartelle.push(cartellaCorrente);
+          if (cronologiaCartelle.length > 50) cronologiaCartelle.shift();
+        }
+      }
       cartellaCorrente = id;
       esciSelezioneNote(false);
       chiudiRicerca(false);
       mostraPagina('note');
+    }
+
+    // Indietro nella sezione Note: cartella visitata prima; se non c'è, il livello superiore
+    function tornaCartellaPrecedente() {
+      while (cronologiaCartelle.length) {
+        const prec = cronologiaCartelle.pop();
+        if (prec !== cartellaCorrente && (prec === null || trovaCartella(prec))) { apriCartella(prec, { indietro: true }); return; }
+      }
+      if (cartellaCorrente !== null) apriCartella((trovaCartella(cartellaCorrente) || {}).parentId ?? null, { indietro: true });
+      else apriMenu();
     }
 
     function apriGestisciCartelle() {
@@ -3736,7 +3794,7 @@
 
     function stileNota(n) {
       const c = coloreNota(n);
-      return c ? `style="--nc:${c};--nt:#232323"` : '';
+      return c ? `style="--nc:${c};--nt:${testoSuColore(c)}"` : '';
     }
 
     function htmlNota(n) {
@@ -3874,7 +3932,7 @@
           scelte.forEach(n => { n.colore = colore; });
           salvaNote();
           esciSelezioneNote();
-        });
+        }, { libero: true });
       } else if (tipo === 'preferita') {
         const tutte = scelte.every(n => n.preferita);
         scelte.forEach(n => { n.preferita = !tutte; });
@@ -4067,7 +4125,7 @@
       const c = coloreNota(n);
       const ed = document.getElementById('editorNota');
       ed.style.setProperty('--nc', c || 'var(--surface)');
-      ed.style.setProperty('--nt', c ? '#232323' : 'var(--text)');
+      ed.style.setProperty('--nt', c ? testoSuColore(c) : 'var(--text)');
       ed.classList.toggle('colorata', !!c);
       aggiornaMetaEditor(n);
       renderRigheNota();
@@ -4087,9 +4145,10 @@
       const n = trovaNota(notaAperta);
       if (!n) return;
       if (!n.righe || !n.righe.length) n.righe = [nuovaRigaNota()];
+      n.righe.forEach(r => { if (r.id == null) r.id = nuovoId(); });
       const box = document.getElementById('notaRighe');
       box.innerHTML = n.righe.map((r, i) => `
-        <div class="riga-nota ${r.check != null ? 'lista' : ''} ${r.check ? 'done' : ''}">
+        <div class="riga-nota ${r.check != null ? 'lista' : ''} ${r.check ? 'done' : ''}" data-id="${r.id}">
           ${r.check != null ? `<input type="checkbox" ${r.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaRigaNota(${i}, this.checked)" />` : ''}
           ${r.check != null && r.ora ? `<span class="wk-ora riga-ora">${escapeHtml(r.ora)}</span>` : ''}
           <textarea rows="1" class="riga-testo" data-i="${i}" spellcheck="true"
@@ -4097,7 +4156,7 @@
             oninput="scriviRigaNota(${i}, this)" onkeydown="tastoRigaNota(event, ${i})"
             onfocus="rigaAttiva = ${i}" onpaste="incollaRigheNota(event, ${i})">${escapeHtml(r.testo)}</textarea>
           ${r.check != null ? htmlTagVoce(r.tag) : ''}
-          ${r.check != null ? `<button class="riga-menu" aria-label="Opzioni voce" onpointerdown="event.preventDefault()" onclick="apriMenuRigaNota(${i}, this)">${ICONA_PUNTINI}</button>` : ''}
+          ${r.check != null ? `<button class="riga-menu" aria-label="Opzioni voce" onpointerdown="event.preventDefault()" oncontextmenu="event.preventDefault()" onclick="if (!riordinoAppenaFinito()) apriMenuRigaNota(${i}, this)">${ICONA_PUNTINI}</button>` : ''}
         </div>`).join('');
       box.querySelectorAll('.riga-testo').forEach(adattaAltezza);
       if (focusIndex !== null) focusRigaNota(focusIndex, caret);
@@ -4193,9 +4252,55 @@
       if (!n || !n.righe[i]) return;
       apriMenuGenerico(ancora, [
         { testo: 'Modifica', onClick: () => apriModificaRigaNota(i) },
-        { testo: 'Aggiungi a To Do', onClick: () => aggiungiRigaNotaAToDo(i) }
+        { testo: 'Aggiungi a To Do', onClick: () => aggiungiRigaNotaAToDo(i) },
+        { separatore: true },
+        { testo: 'Elimina', danger: true, onClick: () => eliminaRigaNota(i) }
       ]);
     }
+
+    // Elimina una voce di checklist della nota; se è anche nella Week chiede se toglierla anche da lì
+    function eliminaRigaNota(i) {
+      const n = trovaNota(notaAperta);
+      const riga = n && n.righe[i];
+      if (!riga) return;
+      const togli = (ancheWeek) => {
+        const v = voceCollegata(riga);
+        if (v && ancheWeek) eliminaVoce(v.id);
+        else if (v) { v.daNota = null; v.daRiga = null; salvaWeek(); }
+        const k = n.righe.indexOf(riga);
+        if (k !== -1) n.righe.splice(k, 1);
+        tocca(n);
+        renderRigheNota();
+        mostraToast('Voce eliminata');
+      };
+      const v = voceCollegata(riga);
+      if (!v) { togli(false); return; }
+      const luogo = luogoVoceWeek(v.id);
+      apriModale('Elimina voce', `
+        <p style="margin:0">«${escapeHtml(riga.testo || 'Voce senza testo')}» è anche nella Week (${escapeHtml(luogo)}).
+        Vuoi eliminarla solo dalla nota o anche da lì?</p>`, [
+        { testo: 'Annulla' },
+        { testo: 'Solo dalla nota', onClick: () => togli(false) },
+        { testo: `Anche da ${luogo}`, classe: 'danger', onClick: () => togli(true) }
+      ], { verticale: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+    }
+
+    // Le righe della nota si riordinano tenendo premuti i ⋮ delle voci di checklist
+    abilitaRiordino({
+      maniglia: '#notaRighe .riga-menu',
+      elemento: '.riga-nota',
+      suFine: ids => {
+        const n = trovaNota(notaAperta);
+        if (!n) return;
+        const mappa = new Map(n.righe.map(r => [String(r.id), r]));
+        const nuovo = ids.map(id => mappa.get(id)).filter(Boolean);
+        if (nuovo.length !== n.righe.length) { renderRigheNota(); return; }
+        n.righe = nuovo;
+        tocca(n);
+        renderRigheNota();
+      }
+    });
 
     function aggiungiRigaNotaAToDo(i) {
       const n = trovaNota(notaAperta);
@@ -4256,7 +4361,7 @@
           n.colore = colore;
           salvaNote();
           renderEditor();
-        }) },
+        }, { libero: true }) },
         { testo: n.preferita ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', onClick: () => {
           n.preferita = !n.preferita;
           salvaNote();
@@ -5424,7 +5529,7 @@
       tutti.forEach(a => a.figli.forEach(b => archi.push(`<path class="mappa-arco" d="${percorsoArco(a, b, mappa.vista)}"/>`)));
       const nodi = tutti.map(t => {
         const w = larghezzaNodo(t), h = t.tipo === 'radice' ? 40 : 34;
-        const stile = t.tipo === 'cartella' && t.colore ? `style="--nc:${t.colore}"` : (t.tipo === 'nota' && t.colore ? `style="--nn:${t.colore}"` : '');
+        const stile = t.tipo === 'cartella' && t.colore ? `style="--nc:${t.colore}"` : (t.tipo === 'nota' && t.colore ? `style="--nn:${t.colore};--nnt:${testoSuColore(t.colore)}"` : '');
         const icona = t.tipo === 'cartella' ? '▰ ' : (t.tipo === 'nota' ? '' : '');
         return `<g class="mappa-nodo ${t.tipo}" ${stile} data-tipo="${t.tipo}" data-id="${t.id}" transform="translate(${t.x},${t.y})" role="button" tabindex="0">
             <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2}"/>
@@ -5508,7 +5613,7 @@
         if (!nodo || mosso) return;
         const id = Number(nodo.dataset.id);
         if (nodo.dataset.tipo === 'cartella') apriCartella(id);
-        else if (nodo.dataset.tipo === 'nota') { cartellaCorrente = (trovaNota(id) || {}).cartellaId ?? null; apriNota(id); }
+        else if (nodo.dataset.tipo === 'nota') { cronologiaCartelle = []; cartellaCorrente = (trovaNota(id) || {}).cartellaId ?? null; apriNota(id); }
         else apriCartella(null);
       });
       document.addEventListener('wheel', e => {

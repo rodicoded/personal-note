@@ -37,6 +37,10 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 - **Collegamento nota ↔ Week**: voce Week `daNota`/`daRiga`, riga nota `inToDo`; testo, orario, tag e spunta sincronizzati nei due sensi (`sincronizzaVersoNota` / `sincronizzaVersoWeek`); eliminando dalla Week si chiede se togliere anche dalla nota.
 - Sezioni del menu: ordine, visibilità (occhio) e sezione all'avvio in `preferenzeApp`; la sezione all'avvio non si può nascondere; Impostazioni e Backup restano fissi in fondo.
 - **Mappa**: chiave `mappa` = `{ cartelle: [id], note: [id], vista }`. Pallini `htmlPallinoMappa()` nella sezione Note (riquadri cartelle, note in griglia/elenco, albero di Gestisci); `toggleMappa` a cascata sulle cartelle; `ereditaMappa` fa entrare nella mappa le note/cartelle nuove create dentro una cartella inclusa. `alberoMappa()` aggancia ogni nodo al primo antenato incluso; `disponiMappa()` calcola le posizioni per le viste `orizzontale`/`radiale`/`verticale`. `#mappaSvg` è in `ZONE_SENZA_SWIPE` (trascinamento e zoom con due dita).
+- Cronologia cartelle: `cronologiaCartelle` (pila) riempita da `apriCartella(id)` quando si è già nella sezione Note; `tornaCartellaPrecedente()` la ripercorre, poi sale di livello. `apriCartella(id, { indietro: true })` non registra.
+- Colori nota: `COLORI_NOTA` (id) oppure `n.colore = '#rrggbb'` ("Scegli…"); usare sempre `coloreNota(n)` e `testoSuColore(hex)`.
+- Righe della nota: ⋮ delle checkbox = menu al tocco + `abilitaRiordino` (maniglia `.riga-menu`, servono `data-id`); `eliminaRigaNota(i)`.
+- Piano in corso per l'editor stile Samsung Notes (Fase 2 e 3): vedi memoria `piano-editor-note`.
 - Dentro una cartella `#btnMenu` è la freccia **indietro**, non apre il menu (nei test tornare alla radice prima di `vai()`).
 
 ## Test

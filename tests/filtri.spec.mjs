@@ -103,7 +103,7 @@ test('Note: Modifica sulle voci di checklist e collegamento con To Do nel box "I
 
   const riga = page.locator('#notaRighe .riga-nota').first();
   await riga.locator('.riga-menu').click();
-  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Aggiungi a To Do']);
+  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Aggiungi a To Do', 'Elimina']);
   await page.locator('#genMenu .pop-item', { hasText: 'Modifica' }).click();
   await expect(page.locator('.mv-info')).toContainText('Creato:');
   await expect(page.locator('.mv-info')).toContainText('In: Commissioni');
