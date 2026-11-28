@@ -18,8 +18,16 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 - Nel menu, la voce **Note** apre la pagina principale; la freccetta mostra l'albero delle cartelle (ogni livello si apre e chiude) e **Gestisci cartelle**.
 - Nella pagina: riquadri delle cartelle con il numero di note, poi le note raggruppate per data (Oggi, Ieri, mese). Il titolo grande diventa una barra compatta scorrendo.
 - **✎** in basso a destra crea una nota nella cartella aperta; una nota lasciata vuota viene scartata.
-- **Editor**: titolo, testo su più righe, pulsante **Checklist** per trasformare una riga in voce spuntabile. Dal menu ⋮: sposta in cartella, colore, preferita, copia testo, elimina.
+- **Editor**: titolo e un unico campo di testo in cui si possono **selezionare più righe** insieme (per copiarle, cancellarle, formattarle). Invio crea una riga nuova, Backspace a inizio riga la unisce a quella sopra, incollando un elenco ogni riga diventa una riga della nota.
+- **Barra degli strumenti** sempre visibile: in fondo allo schermo, oppure attaccata sopra la tastiera quando si scrive (il testo scorre da solo per tenere visibile il punto in cui si scrive). Pulsanti:
+  - **☑ Checklist**: trasforma in voci spuntabili tutte le righe selezionate (o la riga col cursore), o di nuovo in testo;
+  - **Aa**: stile della riga, *Titolo 2*, *Titolo 3*, *Corpo 1*, *Corpo 2* (normale);
+  - **dimensione** (il numero): grandezza del testo selezionato, da 10 a 40;
+  - **T rossa**: colore del testo; **T gialla**: sfondo del testo (evidenziatore); il primo cerchio toglie il colore, l'ultimo permette di sceglierne uno qualsiasi. Sul testo evidenziato le lettere diventano scure o chiare per restare leggibili;
+  - **↶ ↷**: annulla e ripeti le modifiche.
+- **Menu ⋮ della nota**: *Stile della nota* (sfondo della pagina: vuota, a righe, a righe strette o larghe, griglia, quadretti), *Sposta in cartella*, *Colore nota*, *Copia testo* e in fondo le icone **stella** (preferita), **lucchetto** (blocca la nota: non si può modificare finché non la sblocchi), **condividi** (manda il testo a un'altra app; se il telefono non lo permette lo copia negli appunti) e **cestino** (elimina).
 - Ogni voce di checklist di una nota ha i suoi **⋮**: *Modifica* (testo, orario, tag, data di creazione, come nella Week), *Aggiungi a To Do*, che la mette nella lista To Do della Week, ed *Elimina* (se la voce è anche nella Week chiede se toglierla anche da lì). **Tenendo premuti i ⋮** si trascina la voce per cambiarne l'ordine.
+- **Più voci di checklist selezionate insieme**: le righe si colorano, i loro ⋮ spariscono e compare un unico **⋮ N voci** con *Aggiungi a To Do* ed *Elimina* per tutte; tenendolo premuto si spostano tutte insieme.
 - **Colore della nota**: 22 colori già pronti (chiari e scuri) più *Scegli…* per un colore qualsiasi; sui colori scuri il testo diventa chiaro.
 - **Freccia indietro** in alto a sinistra: torna alla cartella in cui eri prima, anche se sei arrivato a quella attuale dal menu laterale; quando non c'è più niente da ripercorrere sale di un livello.
 - La voce della nota e quella della Week restano **collegate**, anche se nella Week viene spostata in un giorno: testo, orario, tag e spunta cambiati da una parte cambiano anche dall'altra. Nel box di Modifica compare "In: To Do, Progetto" (o il giorno e il nome della nota). Eliminandola dalla Week l'app chiede se toglierla solo da lì o anche dalla nota.
@@ -137,7 +145,7 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | --- | --- |
 | `contatori` | Contatori |
 | `obiettivi` | Obiettivi |
-| `note` | Note |
+| `note` | Note (per ogni riga: testo, formattazione, stile, checklist; per la nota: colore, sfondo della pagina, bloccata) |
 | `cartelle` | Cartelle (l'ordine nell'elenco è l'ordine di visualizzazione) |
 | `preferenzeApp` | Ordine del menu laterale, sezioni nascoste e sezione all'avvio |
 | `preferenzeNote` | Vista, ordinamento, preferiti in alto, cartelle aperte nel menu |
@@ -159,7 +167,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.14'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.15'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

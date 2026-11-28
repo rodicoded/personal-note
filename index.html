@@ -909,48 +909,171 @@
     .esplora-aiuto { font-size: 0.75rem; margin: 8px 0 0; text-align: center; }
 
     /* ===== Editor della nota ===== */
-    #page-notaEdit { padding-bottom: 70px; }
+    #page-notaEdit { padding-bottom: calc(96px + var(--tastiera, 0px)); }
     .editor {
       width: 100%; max-width: var(--larghezza);
       min-height: calc(100vh / var(--zoom, 1) - 160px); min-height: calc(100dvh / var(--zoom, 1) - 160px);
       background: var(--nc, var(--surface)); color: var(--nt, var(--text));
       border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 24px;
-      display: flex; flex-direction: column;
+      display: flex; flex-direction: column; position: relative;
     }
     .editor-titolo {
       border: none; outline: none; background: transparent; color: inherit;
       font: inherit; font-size: 1.25rem; font-weight: 700; padding: 4px 0;
       user-select: text; -webkit-user-select: text;
     }
-    .editor-titolo::placeholder, .riga-testo::placeholder { color: inherit; opacity: 0.4; }
+    .editor-titolo::placeholder { color: inherit; opacity: 0.4; }
+    .editor-titolo:read-only { cursor: default; }
     .editor-meta { font-size: 0.72rem; opacity: 0.55; margin: 2px 0 12px; }
-    .editor-righe { flex: 1; display: flex; flex-direction: column; cursor: text; }
-    .riga-nota { display: flex; align-items: flex-start; gap: 8px; }
-    .riga-nota input[type="checkbox"] { width: 18px; height: 18px; margin: 4px 0 0; flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
-    .riga-testo {
-      flex: 1; min-width: 0; resize: none; overflow: hidden;
-      border: none; outline: none; background: transparent; color: inherit;
-      font: inherit; font-size: 0.95rem; line-height: 1.6; padding: 0;
-      user-select: text; -webkit-user-select: text;
+    /* Campo unico con un blocco per riga */
+    .editor-righe {
+      flex: 1; outline: none; cursor: text; padding-bottom: 48px; margin: 0 -2px; padding-left: 2px; padding-right: 2px;
+      font-size: 0.95rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
+      user-select: text; -webkit-user-select: text; caret-color: var(--primary);
+      --linea: color-mix(in srgb, currentColor 16%, transparent);
     }
-    .riga-nota.done .riga-testo { text-decoration: line-through; opacity: 0.5; }
+    .editor.bloccata .editor-righe { cursor: default; caret-color: transparent; }
+    .riga-nota { position: relative; min-height: 1.6em; }
+    .editor-righe.vuota > .riga-nota:first-child::before {
+      content: 'Scrivi qui...'; position: absolute; left: 2px; top: 0; opacity: 0.4; pointer-events: none;
+    }
+    .riga-nota.lista { padding-left: 28px; padding-right: 26px; }
+    .riga-nota.done { text-decoration: line-through; color: color-mix(in srgb, currentColor 50%, transparent); }
+    .riga-nota[data-stile="t2"] { font-size: 1.45em; font-weight: 700; line-height: 1.35; }
+    .riga-nota[data-stile="t3"] { font-size: 1.2em; font-weight: 700; line-height: 1.4; }
+    .riga-nota[data-stile="c1"] { font-size: 1.1em; }
+    .riga-ctrl {
+      position: absolute; top: 0; height: 1.6em; height: 1lh; display: flex; align-items: center;
+      user-select: none; -webkit-user-select: none; text-decoration: none; color: var(--nt, var(--text));
+    }
+    .riga-ctrl-sx { left: 0; }
+    .riga-ctrl-sx input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+    .riga-ctrl-dx { right: -8px; }
     .riga-menu {
-      width: 28px; height: 28px; margin: -2px -8px 0 0; flex-shrink: 0;
+      width: 28px; height: 28px; flex-shrink: 0; padding: 0;
       border: none; border-radius: 8px; background: transparent; color: inherit; opacity: 0.45;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     }
     .riga-menu:active { background: rgba(0,0,0,0.08); }
-    .riga-menu { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    .riga-nota.dragging { position: relative; z-index: 5; background: var(--nc, var(--surface)); box-shadow: var(--shadow-pop); border-radius: 8px; outline: 2px solid var(--primary); }
     .riga-menu svg.ico { width: 18px; height: 18px; }
-    .editor-toolbar {
-      position: fixed; z-index: 8; left: 50%; transform: translateX(-50%);
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      display: flex; gap: 8px; padding: 6px; border-radius: 16px;
-      background: var(--surface); box-shadow: var(--shadow-pop);
+    .editor-righe span[style*="--testo-sfondo"] { color: var(--testo-sfondo); }
+    .riga-nota[data-ora]::before {
+      content: attr(data-ora); display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px;
+      font-size: 0.72rem; font-weight: 600; line-height: 1.5; vertical-align: 1px;
+      background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary);
     }
-    .editor-toolbar .btn { display: flex; align-items: center; gap: 6px; }
-    .editor-toolbar svg.ico { width: 18px; height: 18px; }
+    .riga-nota[data-tag]::after {
+      content: attr(data-tag); display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 600; line-height: 1.5; vertical-align: 1px;
+      background: color-mix(in srgb, var(--tc) 18%, transparent); color: var(--tc);
+    }
+    /* Più voci selezionate insieme: un solo ⋮ */
+    .riga-nota.in-gruppo { background: color-mix(in srgb, var(--primary) 13%, transparent); border-radius: 6px; }
+    .in-gruppo .riga-menu { visibility: hidden; }
+    .menu-gruppo {
+      position: absolute; right: 8px; z-index: 7; display: flex; align-items: center; gap: 2px;
+      height: 28px; padding: 0 10px 0 4px; border: none; border-radius: 999px;
+      background: var(--primary); color: var(--on-primary); font: inherit; font-size: 0.75rem; font-weight: 600;
+      box-shadow: var(--shadow-pop); cursor: pointer;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    .menu-gruppo[hidden] { display: none; }
+    .menu-gruppo svg.ico { width: 16px; height: 16px; }
+    .riga-nota.dragging { background: color-mix(in srgb, var(--primary) 16%, var(--nc, var(--surface))); outline: 2px solid var(--primary); border-radius: 6px; }
+    .indicatore-riga { position: absolute; left: 12px; right: 12px; height: 3px; margin-top: -1px; border-radius: 2px; background: var(--primary); pointer-events: none; z-index: 6; }
+    .indicatore-riga[hidden] { display: none; }
+
+    /* Stile della pagina (sfondo della nota) */
+    .editor[data-sfondo="righe"] .editor-righe, .stile-anteprima[data-sfondo="righe"],
+    .editor[data-sfondo="righe-strette"] .editor-righe, .stile-anteprima[data-sfondo="righe-strette"],
+    .editor[data-sfondo="righe-larghe"] .editor-righe, .stile-anteprima[data-sfondo="righe-larghe"] {
+      background-image: linear-gradient(to bottom, transparent calc(var(--passo) - 1px), var(--linea) calc(var(--passo) - 1px));
+      background-size: 100% var(--passo);
+    }
+    .editor[data-sfondo="griglia"] .editor-righe, .stile-anteprima[data-sfondo="griglia"],
+    .editor[data-sfondo="quadretti"] .editor-righe, .stile-anteprima[data-sfondo="quadretti"] {
+      background-image:
+        linear-gradient(to bottom, transparent calc(var(--passo) - 1px), var(--linea) calc(var(--passo) - 1px)),
+        linear-gradient(to right, transparent calc(var(--passo) - 1px), var(--linea) calc(var(--passo) - 1px));
+      background-size: var(--passo) var(--passo);
+    }
+    [data-sfondo="righe"], [data-sfondo="griglia"] { --passo: 1.52rem; }
+    [data-sfondo="righe-strette"] { --passo: 1.14rem; }
+    [data-sfondo="righe-larghe"] { --passo: 2.28rem; }
+    [data-sfondo="quadretti"] { --passo: 0.76rem; }
+    .stili-pagina { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+    .stile-pagina {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px;
+      border: none; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 0.72rem; cursor: pointer;
+    }
+    .stile-anteprima {
+      display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 1px solid var(--border);
+      background-color: var(--surface-2); --linea: color-mix(in srgb, var(--text) 28%, transparent);
+    }
+    .stile-pagina.selected .stile-anteprima { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .stile-pagina.selected .stile-nome { color: var(--primary); font-weight: 600; }
+
+    /* Riga di icone nei menu (preferita, lucchetto, condividi, elimina) */
+    .pop-icone { display: flex; justify-content: space-around; gap: 4px; padding: 4px 6px 2px; }
+    .pop-icona {
+      width: 42px; height: 42px; border: none; border-radius: 50%; background: transparent; color: var(--text);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .pop-icona:active { background: var(--surface-2); }
+    .pop-icona.attivo { color: var(--primary); }
+    .pop-icona.danger { color: var(--danger); }
+    .pop-icona svg.ico { width: 22px; height: 22px; }
+
+    /* Barra degli strumenti della nota */
+    .barra-nota {
+      position: fixed; z-index: 8; left: 0; right: 0; bottom: var(--tastiera, 0px);
+      display: flex; align-items: center; justify-content: space-around; gap: 2px;
+      padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+      background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .barra-nota::-webkit-scrollbar { display: none; }
+    body.tastiera-su .barra-nota { padding-bottom: 4px; }
+    .bn-btn {
+      flex-shrink: 0; min-width: 40px; height: 42px; padding: 0 6px; border: none; border-radius: 12px;
+      background: transparent; color: var(--text); display: flex; align-items: center; justify-content: center; gap: 2px;
+      font: inherit; font-size: 1.05rem; cursor: pointer;
+    }
+    .bn-btn:active, .bn-btn.aperto { background: var(--surface-2); }
+    .bn-btn:disabled { opacity: 0.3; cursor: default; }
+    .bn-btn svg.ico { width: 23px; height: 23px; }
+    .bn-freccia { font-size: 0.6rem; opacity: 0.7; margin-left: 1px; }
+    .barra-nota.bloccata .bn-btn { opacity: 0.3; }
+    .pannello-barra {
+      position: fixed; z-index: 9; left: 8px; right: 8px; margin: 0 auto; max-width: 420px;
+      bottom: calc(var(--tastiera, 0px) + 58px + env(safe-area-inset-bottom));
+      background: var(--surface); color: var(--text); border-radius: 18px; box-shadow: var(--shadow-pop); padding: 12px 14px 14px;
+    }
+    body.tastiera-su .pannello-barra { bottom: calc(var(--tastiera, 0px) + 58px); }
+    .pannello-barra[hidden] { display: none; }
+    .pb-testa { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.95rem; }
+    .pb-chiudi { width: 30px; height: 30px; border: none; border-radius: 50%; background: var(--surface-2); color: var(--text); font-size: 0.85rem; cursor: pointer; }
+    .pb-lista { display: flex; flex-direction: column; }
+    .pb-voce {
+      display: flex; justify-content: space-between; align-items: center; padding: 9px 8px; border: none; border-radius: 10px;
+      background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+    }
+    .pb-voce:active { background: var(--surface-2); }
+    .pb-voce.attivo { color: var(--primary); }
+    .pb-stile-t2 { font-size: 1.3rem; font-weight: 700; }
+    .pb-stile-t3 { font-size: 1.1rem; font-weight: 700; }
+    .pb-stile-c1 { font-size: 1rem; }
+    .pb-stile-c2 { font-size: 0.9rem; }
+    .pb-check { color: var(--primary); font-size: 1rem; }
+    .pb-dimensioni { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .pb-dim { height: 38px; border: none; border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+    .pb-dim.attivo { background: var(--primary); color: var(--on-primary); }
+    .pb-colori { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pb-col { position: relative; width: 34px; height: 34px; flex-shrink: 0; padding: 0; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; overflow: hidden; }
+    .pb-nessuno { background: linear-gradient(135deg, transparent 45%, var(--danger) 45%, var(--danger) 55%, transparent 55%), var(--surface); }
+    .pb-libero { background: conic-gradient(#ff5a5a, #ffee33, #14e3a2, #2f96f0, #a63dff, #ff5ab4, #ff5a5a); }
+    .pb-libero input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: none; padding: 0; cursor: pointer; }
 
     /* ===== Gestisci cartelle ===== */
     #page-cartelle { padding-bottom: 90px; }
@@ -1091,8 +1214,6 @@
     .filtro-chip:first-child.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
     .wk-item.nascosta { display: none; }
     /* Orario e tag sulle voci di checklist delle note */
-    .riga-ora { margin-top: 3px; }
-    .riga-nota .wk-tags { margin-top: 3px; }
     /* Popup Modifica della voce */
     .mv-ora { display: flex; gap: 8px; align-items: center; }
     .mv-ora input {
@@ -1344,13 +1465,37 @@
       <input type="text" class="editor-titolo" id="notaTitolo" placeholder="Titolo" maxlength="120" autocomplete="off"
              oninput="scriviTitoloNota(this.value)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); focusRigaNota(0, 'fine'); }" />
       <div class="editor-meta" id="notaMeta"></div>
-      <div class="editor-righe" id="notaRighe" onclick="focusFineNota(event)"></div>
-    </div>
-    <div class="editor-toolbar">
-      <button class="btn" onpointerdown="event.preventDefault()" onclick="toggleChecklistRiga()">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="m4.5 7 1 1 2-2M13 7h8M3 15h6v6H3zM13 18h8"/></svg>
-        Checklist
+      <div class="editor-righe" id="notaRighe" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Testo della nota"></div>
+      <button type="button" class="menu-gruppo" id="menuGruppo" hidden aria-label="Opzioni delle voci selezionate"
+              onpointerdown="onPointerGruppo(event)" oncontextmenu="event.preventDefault()" onclick="apriMenuGruppo(this)">
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+        <span id="menuGruppoN"></span>
       </button>
+      <div class="indicatore-riga" id="indicatoreRiga" hidden></div>
+    </div>
+    <!-- Barra degli strumenti: in fondo allo schermo, o sopra la tastiera quando è aperta -->
+    <div class="barra-nota" id="barraNota" onpointerdown="if (!event.target.closest('input')) event.preventDefault()">
+      <button type="button" class="bn-btn" id="bnChecklist" aria-label="Checklist" onclick="toggleChecklistRiga()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12 3 3 5-6"/></svg>
+      </button>
+      <button type="button" class="bn-btn bn-testo" id="bnStile" data-pannello="stile" aria-label="Stile del testo" onclick="apriPannelloStile()">Aa<span class="bn-freccia">▾</span></button>
+      <button type="button" class="bn-btn bn-testo" id="bnDimensione" data-pannello="dimensione" aria-label="Dimensione del testo" onclick="apriPannelloDimensione()"><span id="bnDimValore">15</span><span class="bn-freccia">▾</span></button>
+      <button type="button" class="bn-btn" id="bnColore" data-pannello="testo" aria-label="Colore del testo" onclick="apriPannelloColore('testo')">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M6 4.5h12M12 4.5v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="4" y="18.5" width="16" height="3.5" rx="1.2" style="fill:var(--ultimo, #d50000)"/></svg>
+      </button>
+      <button type="button" class="bn-btn" id="bnSfondo" data-pannello="sfondo" aria-label="Sfondo del testo" onclick="apriPannelloColore('sfondo')">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.5" style="fill:var(--ultimo, #ffee33)"/><path d="M8 7.5h8M12 7.5v9" fill="none" stroke="#222" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="bn-btn" id="bnAnnulla" aria-label="Annulla" onclick="annullaNota()" disabled>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+      </button>
+      <button type="button" class="bn-btn" id="bnRipeti" aria-label="Ripeti" onclick="ripetiNota()" disabled>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>
+      </button>
+    </div>
+    <div class="pannello-barra" id="pannelloBarra" hidden onpointerdown="if (!event.target.closest('input')) event.preventDefault()">
+      <div class="pb-testa"><b id="pbTitolo"></b><button type="button" class="pb-chiudi" aria-label="Chiudi" onclick="chiudiPannelloBarra()">✕</button></div>
+      <div class="pb-corpo" id="pbCorpo"></div>
     </div>
   </main>
 
@@ -1668,7 +1813,7 @@
       // Uscendo dal dettaglio, conferma il titolo (se lasciato vuoto torna quello precedente)
       if (paginaCorrente === 'obiettivo') salvaTitoloDettaglio();
       // Uscendo dall'editor, una nota vuota viene scartata
-      if (paginaCorrente === 'notaEdit' && nome !== 'notaEdit') chiudiNotaCorrente();
+      if (paginaCorrente === 'notaEdit' && nome !== 'notaEdit') { chiudiNotaCorrente(); chiudiPannelloBarra(); }
       if (paginaCorrente === 'note' && nome !== 'note') { esciSelezioneNote(false); chiudiRicerca(false); }
       if (nome !== 'cartelle') selezioneCartelle = null;
       fineSposta();
@@ -1743,7 +1888,7 @@
     function menuAperto() { return document.getElementById('drawer').classList.contains('open'); }
 
     // Punti da cui lo swipe NON deve aprire il menu (cursori, liste che scorrono di lato, maniglie di trascinamento)
-    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, .riga-menu, #mappaSvg, .modal-overlay.open, .pop-menu.open';
+    const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, .riga-menu, .menu-gruppo, #barraNota, #pannelloBarra, #mappaSvg, .modal-overlay.open, .pop-menu.open';
 
     function swipeInizio(x, y, target, conMouse) {
       if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false, mouse: conMouse }; return; }
@@ -3230,7 +3375,6 @@
     let selezioneNote = null;      // Set di id durante la selezione multipla, altrimenti null
     let ricercaAttiva = false;
     let ricercaNote = '';
-    let rigaAttiva = 0;            // riga dell'editor con il cursore
     let gestisciChiuso = false;    // radice compressa in "Gestisci cartelle"
     let selezioneCartelle = null;  // Set di id in "Gestisci cartelle" → Seleziona
 
@@ -3410,12 +3554,15 @@
       menuApertoIl = Date.now();
     }
 
-    // voci: [{ testo, onClick, danger, attivo }] oppure { separatore: true }
+    // voci: [{ testo, onClick, danger, attivo }], { separatore: true } oppure
+    //       { icone: [{ ico, etichetta, onClick, attivo, danger }] } (riga di icone)
     function apriMenuGenerico(ancora, voci) {
       vociMenu = voci;
       const menu = document.getElementById('genMenu');
       menu.innerHTML = voci.map((v, i) => v.separatore
         ? '<div class="pop-sep"></div>'
+        : v.icone
+        ? `<div class="pop-icone">${v.icone.map((x, k) => `<button class="pop-icona ${x.attivo ? 'attivo' : ''} ${x.danger ? 'danger' : ''}" aria-label="${escapeHtml(x.etichetta)}" title="${escapeHtml(x.etichetta)}" onclick="sceltaIcona(${i}, ${k})">${x.ico}</button>`).join('')}</div>`
         : `<button class="pop-item ${v.danger ? 'danger' : ''} ${v.attivo ? 'checked' : ''}" role="menuitem" onclick="sceltaMenu(${i})">
              <span>${escapeHtml(v.testo)}</span>${v.attivo ? '<span class="pop-check">✓</span>' : ''}
            </button>`).join('');
@@ -3423,6 +3570,12 @@
       ultimaAncoraMenu = ancora;
     }
     let ultimaAncoraMenu = null;
+
+    function sceltaIcona(i, k) {
+      const x = vociMenu[i] && vociMenu[i].icone && vociMenu[i].icone[k];
+      chiudiAzioni();
+      if (x && x.onClick) x.onClick();
+    }
 
     function sceltaMenu(i) {
       const v = vociMenu[i];
@@ -3489,8 +3642,9 @@
     // Colore del testo leggibile su uno sfondo: scuro sui colori chiari, chiaro su quelli scuri
     function testoSuColore(hex) {
       const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
-      if (!m) return '#232323';
-      const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      const rgb = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(hex || '');
+      if (!m && !rgb) return '#232323';
+      const [r, g, b] = (m ? m.slice(1).map(x => parseInt(x, 16)) : rgb.slice(1).map(Number)).map(x => x / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
       return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.25 ? '#232323' : '#f3f3f3';
     }
 
@@ -4127,13 +4281,18 @@
       ed.style.setProperty('--nc', c || 'var(--surface)');
       ed.style.setProperty('--nt', c ? testoSuColore(c) : 'var(--text)');
       ed.classList.toggle('colorata', !!c);
+      ed.dataset.sfondo = n.sfondo || '';
+      ed.classList.toggle('bloccata', !!n.bloccata);
+      document.getElementById('notaTitolo').readOnly = !!n.bloccata;
+      if (storiaNota.notaId !== n.id) azzeraStoriaNota(n.id);
+      chiudiPannelloBarra();
       aggiornaMetaEditor(n);
       renderRigheNota();
     }
 
     function aggiornaMetaEditor(n) {
       document.getElementById('notaMeta').textContent =
-        (n.preferita ? '★ Preferita · ' : '') + 'Modificata ' + dataBreve(n.modificataIl);
+        (n.bloccata ? '🔒 Bloccata · ' : '') + (n.preferita ? '★ Preferita · ' : '') + 'Modificata ' + dataBreve(n.modificataIl);
     }
 
     function adattaAltezza(el) {
@@ -4141,144 +4300,942 @@
       el.style.height = el.scrollHeight + 'px';
     }
 
-    function renderRigheNota(focusIndex = null, caret = 0) {
-      const n = trovaNota(notaAperta);
-      if (!n) return;
-      if (!n.righe || !n.righe.length) n.righe = [nuovaRigaNota()];
-      n.righe.forEach(r => { if (r.id == null) r.id = nuovoId(); });
-      const box = document.getElementById('notaRighe');
-      box.innerHTML = n.righe.map((r, i) => `
-        <div class="riga-nota ${r.check != null ? 'lista' : ''} ${r.check ? 'done' : ''}" data-id="${r.id}">
-          ${r.check != null ? `<input type="checkbox" ${r.check ? 'checked' : ''} aria-label="Fatto" onchange="spuntaRigaNota(${i}, this.checked)" />` : ''}
-          ${r.check != null && r.ora ? `<span class="wk-ora riga-ora">${escapeHtml(r.ora)}</span>` : ''}
-          <textarea rows="1" class="riga-testo" data-i="${i}" spellcheck="true"
-            placeholder="${i === 0 && n.righe.length === 1 ? 'Scrivi qui...' : ''}"
-            oninput="scriviRigaNota(${i}, this)" onkeydown="tastoRigaNota(event, ${i})"
-            onfocus="rigaAttiva = ${i}" onpaste="incollaRigheNota(event, ${i})">${escapeHtml(r.testo)}</textarea>
-          ${r.check != null ? htmlTagVoce(r.tag) : ''}
-          ${r.check != null ? `<button class="riga-menu" aria-label="Opzioni voce" onpointerdown="event.preventDefault()" oncontextmenu="event.preventDefault()" onclick="if (!riordinoAppenaFinito()) apriMenuRigaNota(${i}, this)">${ICONA_PUNTINI}</button>` : ''}
-        </div>`).join('');
-      box.querySelectorAll('.riga-testo').forEach(adattaAltezza);
-      if (focusIndex !== null) focusRigaNota(focusIndex, caret);
+    // ===================== EDITOR DELLA NOTA =====================
+    // Un unico campo modificabile (#notaRighe, contenteditable) con un blocco per riga: così si possono
+    // selezionare più righe insieme. Ogni blocco corrisponde a un elemento di n.righe:
+    //   { id, testo (solo testo), html (testo con colori e dimensioni; null se è testo semplice),
+    //     stile ('t2' | 't3' | 'c1' | null = Corpo 2), check (null = testo, true/false = checklist),
+    //     ora, tag, inToDo, creataIl }
+    // Mentre si scrive l'app legge il campo (leggiRigheDalCampo). Le operazioni sulle righe (Invio,
+    // cancella a inizio riga, checklist, stili, annulla, trascinamento) cambiano i dati e ridisegnano
+    // il campo (renderRigheNota) rimettendo il cursore dov'era.
+    const STILI_RIGA = [
+      { id: 't2', nome: 'Titolo 2' },
+      { id: 't3', nome: 'Titolo 3' },
+      { id: 'c1', nome: 'Corpo 1' },
+      { id: null, nome: 'Corpo 2' }
+    ];
+    const DIMENSIONI_TESTO = [10, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 36, 40];
+    const COLORI_TESTO = ['#d50000', '#ffb300', '#f4e000', '#1de9b6', '#2f96f0', '#1a3cff', '#9b30ff', '#9e9e9e'];
+    const COLORI_SFONDO_TESTO = ['#ff5a5a', '#ffad33', '#ffee33', '#14e3a2', '#1e4dff', '#a63dff', '#ffffff'];
+    const SFONDI_NOTA = [
+      { id: null, nome: 'Pagina vuota' },
+      { id: 'righe', nome: 'A righe' },
+      { id: 'righe-strette', nome: 'A righe (strette)' },
+      { id: 'righe-larghe', nome: 'A righe (larghe)' },
+      { id: 'griglia', nome: 'Griglia' },
+      { id: 'quadretti', nome: 'A quadretti (stretti)' }
+    ];
+    const COLORE_AUTOMATICO = '#010203'; // segnaposto per "nessun colore": viene tolto subito dopo
+    const eSegnaposto = c => /^(#010203|rgb\(1,\s*2,\s*3\))$/i.test(String(c || '').trim());
+    let dimensioneInAttesa = null;       // dimensione scelta col cursore fermo, per il testo che si scriverà
+    const campoNota = () => document.getElementById('notaRighe');
+    const rigaDaId = (n, id) => n.righe.find(r => String(r.id) === String(id));
+    const indiceRiga = (n, id) => n.righe.findIndex(r => String(r.id) === String(id));
+    const blocchiNota = () => [...campoNota().querySelectorAll(':scope > .riga-nota')];
+    const bloccoDaId = id => campoNota().querySelector(`:scope > .riga-nota[data-id="${id}"]`);
+    const htmlDiRiga = r => r.html != null ? r.html : escapeHtml(r.testo || '');
+
+    // ----- Disegno -----
+    function htmlRiga(r, bloccata) {
+      const lista = r.check != null;
+      const tag = r.tag || [];
+      const attr = [
+        `data-id="${r.id}"`,
+        r.stile ? `data-stile="${r.stile}"` : '',
+        lista && r.ora ? `data-ora="${escapeHtml(r.ora)}"` : '',
+        lista && tag.length ? `data-tag="${escapeHtml(tag.slice(0, 2).join(' · ') + (tag.length > 2 ? ` +${tag.length - 2}` : ''))}" style="--tc:${coloreTag(tag[0])}"` : ''
+      ].filter(Boolean).join(' ');
+      // I controlli (casella e ⋮) stanno all'inizio del blocco, fuori dal testo e non modificabili
+      const controlli = lista ? `<span class="riga-ctrl riga-ctrl-sx" contenteditable="false"><input type="checkbox" tabindex="-1" aria-label="Fatto" ${r.check ? 'checked' : ''} ${bloccata ? 'disabled' : ''}></span>`
+        + `<span class="riga-ctrl riga-ctrl-dx" contenteditable="false"><button type="button" class="riga-menu" tabindex="-1" aria-label="Opzioni voce">${ICONA_PUNTINI}</button></span>` : '';
+      return `<div class="riga-nota${lista ? ' lista' : ''}${r.check ? ' done' : ''}" ${attr}>${controlli}${htmlDiRiga(r) || '<br>'}</div>`;
     }
 
+    function renderRigheNota(sel = null) {
+      const n = trovaNota(notaAperta);
+      const campo = campoNota();
+      if (!n || !campo) return;
+      if (!n.righe || !n.righe.length) n.righe = [nuovaRigaNota()];
+      n.righe.forEach(r => { if (r.id == null) r.id = nuovoId(); });
+      campo.innerHTML = n.righe.map(r => htmlRiga(r, n.bloccata)).join('');
+      campo.contentEditable = n.bloccata ? 'false' : 'true';
+      aggiornaVuota();
+      if (sel) impostaSelezione(sel);
+      aggiornaGruppo();
+      aggiornaBarraNota();
+    }
+
+    function aggiornaVuota() {
+      const n = trovaNota(notaAperta);
+      const campo = campoNota();
+      if (!n || !campo) return;
+      campo.classList.toggle('vuota', n.righe.length === 1 && !n.righe[0].testo && n.righe[0].check == null);
+    }
+
+    // ----- Posizioni del cursore: { id della riga, numero di caratteri dall'inizio della riga } -----
+    function bloccoDi(nodo) {
+      const el = nodo && (nodo.nodeType === 1 ? nodo : nodo.parentNode);
+      const b = el && el.closest ? el.closest('.riga-nota') : null;
+      return b && b.parentNode === campoNota() ? b : null;
+    }
+
+    function nodiTesto(blocco) {
+      const out = [];
+      const w = document.createTreeWalker(blocco, NodeFilter.SHOW_TEXT, {
+        acceptNode: t => t.parentNode.closest('.riga-ctrl') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+      });
+      while (w.nextNode()) out.push(w.currentNode);
+      return out;
+    }
+
+    function aPosizione(nodo, offset) {
+      const campo = campoNota();
+      if (nodo === campo) {
+        const figli = blocchiNota();
+        if (!figli.length) return null;
+        if (offset >= campo.childNodes.length) { const u = figli[figli.length - 1]; return { id: u.dataset.id, off: lunghezzaBlocco(u) }; }
+        const b = bloccoDi(campo.childNodes[offset]) || figli[0];
+        return { id: b.dataset.id, off: 0 };
+      }
+      const b = bloccoDi(nodo);
+      if (!b) return null;
+      if (nodo.nodeType === 1 && nodo.closest('.riga-ctrl')) return { id: b.dataset.id, off: 0 };
+      const p = document.createRange();
+      try { p.setStart(nodo, offset); } catch (e) { return { id: b.dataset.id, off: 0 }; }
+      p.collapse(true);
+      let off = 0;
+      for (const t of nodiTesto(b)) {
+        if (t === nodo) { off += offset; break; }
+        if (p.comparePoint(t, 0) >= 0) break;
+        off += t.length;
+      }
+      return { id: b.dataset.id, off };
+    }
+
+    const lunghezzaBlocco = b => nodiTesto(b).reduce((s, t) => s + t.length, 0);
+
+    function puntoNelBlocco(b, off) {
+      let resto = off;
+      const testi = nodiTesto(b);
+      for (const t of testi) {
+        if (resto <= t.length) return [t, resto];
+        resto -= t.length;
+      }
+      if (testi.length) { const u = testi[testi.length - 1]; return [u, u.length]; }
+      return [b, b.querySelectorAll(':scope > .riga-ctrl').length];
+    }
+
+    function leggiSelezione() {
+      const s = window.getSelection();
+      const campo = campoNota();
+      if (!s || !s.rangeCount || !campo || !campo.contains(s.anchorNode)) return null;
+      const r = s.getRangeAt(0);
+      const inizio = aPosizione(r.startContainer, r.startOffset);
+      const fine = aPosizione(r.endContainer, r.endOffset);
+      return inizio && fine ? { inizio, fine } : null;
+    }
+
+    function impostaSelezione(sel) {
+      const campo = campoNota();
+      const bi = bloccoDaId(sel.inizio.id), bf = bloccoDaId(sel.fine.id);
+      if (!bi || !bf) return;
+      const [ni, oi] = puntoNelBlocco(bi, sel.inizio.off);
+      const [nf, of] = puntoNelBlocco(bf, sel.fine.off);
+      if (document.activeElement !== campo) campo.focus({ preventScroll: true });
+      const r = document.createRange();
+      r.setStart(ni, oi);
+      r.setEnd(nf, of);
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+    }
+
+    const cursore = (id, off) => ({ inizio: { id: String(id), off }, fine: { id: String(id), off } });
+    const selezioneVuota = s => !s || (s.inizio.id === s.fine.id && s.inizio.off === s.fine.off);
+
     function focusRigaNota(i, caret) {
-      const el = document.querySelector(`#notaRighe .riga-testo[data-i="${i}"]`);
-      if (!el) return;
-      el.focus();
-      const pos = caret === 'fine' ? el.value.length : caret;
-      el.setSelectionRange(pos, pos);
-      rigaAttiva = i;
+      const n = trovaNota(notaAperta);
+      if (!n || n.bloccata || !n.righe[i]) return;
+      const r = n.righe[i];
+      impostaSelezione(cursore(r.id, caret === 'fine' ? (r.testo || '').length : caret));
+    }
+
+    // ----- Dal campo ai dati -----
+    // Ripulisce il contenuto di un blocco: tiene solo testo, colori, sfondo e dimensione
+    function contenutoDa(el) {
+      let testo = '', html = '', sporco = false, annidati = false;
+      const visita = nodo => {
+        for (const c of nodo.childNodes) {
+          if (c.nodeType === 3) {
+            const t = c.data.replace(/ /g, ' ').replace(/[\r\n]+/g, ' ');
+            testo += t; html += escapeHtml(t);
+            continue;
+          }
+          if (c.nodeType !== 1 || c.classList.contains('riga-ctrl') || c.tagName === 'BR') continue;
+          if (/^(DIV|P|LI|UL|OL|H\d)$/.test(c.tagName)) {
+            annidati = true;
+            if (testo && !testo.endsWith(' ')) { testo += ' '; html += ' '; }
+            visita(c);
+            continue;
+          }
+          const s = c.style || {};
+          const stili = [];
+          let colore = s.color || (c.tagName === 'FONT' ? c.getAttribute('color') : '') || '';
+          if (eSegnaposto(colore)) { colore = ''; sporco = true; }
+          if (colore) stili.push('color:' + colore);
+          let sfondo = s.backgroundColor || '';
+          if (eSegnaposto(sfondo)) { sfondo = ''; sporco = true; }
+          if (sfondo && sfondo !== 'transparent' && sfondo !== 'rgba(0, 0, 0, 0)') {
+            stili.push('background-color:' + sfondo);
+            // Testo leggibile sullo sfondo scelto (vale solo se non c'è un colore del testo)
+            stili.push('--testo-sfondo:' + testoSuColore(sfondo));
+          }
+          let dim = s.fontSize || '';
+          if (c.tagName === 'FONT') {
+            sporco = true;
+            if (c.getAttribute('size') === '7' && dimensioneInAttesa) dim = dimensioneInAttesa + 'px';
+          }
+          if (/^\d+(\.\d+)?px$/.test(dim)) stili.push('font-size:' + dim);
+          if (/^(B|STRONG)$/.test(c.tagName) || /^(bold|[6-9]00)$/.test(s.fontWeight || '')) stili.push('font-weight:700');
+          if (/^(I|EM)$/.test(c.tagName) || s.fontStyle === 'italic') stili.push('font-style:italic');
+          if (c.tagName === 'U' || /underline/.test(s.textDecorationLine || s.textDecoration || '')) stili.push('text-decoration:underline');
+          if (stili.length) { html += `<span style="${escapeHtml(stili.join(';'))}">`; visita(c); html += '</span>'; }
+          else visita(c);
+        }
+      };
+      visita(el);
+      html = html.replace(/<span style="[^"]*"><\/span>/g, '');
+      return { testo, html: html === escapeHtml(testo) ? null : html, sporco, annidati };
+    }
+
+    // Aggiorna n.righe da quello che c'è nel campo. Restituisce { riparare } se il campo va ridisegnato.
+    function leggiRigheDalCampo() {
+      const n = trovaNota(notaAperta);
+      const campo = campoNota();
+      if (!n || !campo) return { riparare: false, cambiate: [] };
+      const vecchie = new Map(n.righe.map(r => [String(r.id), r]));
+      const visti = new Set();
+      const nuove = [];
+      const cambiate = [];
+      let riparare = false;
+
+      // Testo finito fuori dai blocchi (es. dopo aver cancellato tutto): lo rimette in un blocco
+      const sciolti = [...campo.childNodes].filter(x => !(x.nodeType === 1 && /^(DIV|P)$/.test(x.tagName)) && !(x.nodeType === 3 && !x.data.length));
+      if (sciolti.length) {
+        const s = window.getSelection();
+        const punto = s && s.rangeCount ? [s.anchorNode, s.anchorOffset] : null;
+        let gruppo = null;
+        [...campo.childNodes].forEach(x => {
+          if (x.nodeType === 1 && /^(DIV|P)$/.test(x.tagName)) { gruppo = null; return; }
+          if (!gruppo) {
+            gruppo = document.createElement('div');
+            gruppo.className = 'riga-nota';
+            campo.insertBefore(gruppo, x);
+          }
+          gruppo.appendChild(x);
+        });
+        if (punto && punto[0] && campo.contains(punto[0])) { try { s.collapse(punto[0], punto[1]); } catch (e) {} }
+      }
+
+      for (const b of [...campo.children]) {
+        let r = vecchie.get(b.dataset.id);
+        if (!r || visti.has(String(r.id))) {
+          // Blocco nuovo creato dal browser (es. Invio non intercettato dalla tastiera)
+          r = nuovaRigaNota('', r && r.check != null ? false : null);
+          if (b.dataset.stile) r.stile = b.dataset.stile;
+          b.dataset.id = r.id;
+          b.classList.remove('done');
+          riparare = true;
+        }
+        visti.add(String(r.id));
+        if (!b.classList.contains('riga-nota')) { b.classList.add('riga-nota'); riparare = true; }
+        const c = contenutoDa(b);
+        if (c.sporco || c.annidati) riparare = true;
+        const haCasella = !!b.querySelector(':scope > .riga-ctrl-sx input');
+        if ((r.check != null) !== haCasella || (r.check != null && !b.querySelector(':scope > .riga-ctrl-dx'))) riparare = true;
+        if (r.testo !== c.testo || (r.html || null) !== c.html) {
+          r.testo = c.testo;
+          r.html = c.html;
+          cambiate.push(r);
+        }
+        nuove.push(r);
+      }
+      if (!nuove.length) { nuove.push(nuovaRigaNota()); riparare = true; }
+      n.righe = nuove;
+      return { riparare, cambiate };
     }
 
     function scriviTitoloNota(valore) {
       const n = trovaNota(notaAperta);
-      if (!n) return;
+      if (!n || n.bloccata) return;
       n.titolo = valore;
       tocca(n);
     }
 
-    function scriviRigaNota(i, el) {
+    // ----- Annulla / Ripeti -----
+    const storiaNota = { notaId: null, passato: [], futuro: [], ultimo: 0 };
+
+    function azzeraStoriaNota(id) {
+      storiaNota.notaId = id;
+      storiaNota.passato = [];
+      storiaNota.futuro = [];
+      storiaNota.ultimo = 0;
+    }
+
+    const statoNota = n => ({ righe: JSON.stringify(n.righe), sel: leggiSelezione() });
+
+    // Salva lo stato prima di una modifica. Le lettere scritte di seguito contano come una sola modifica.
+    function memorizzaPerAnnulla(tipo = 'struttura') {
       const n = trovaNota(notaAperta);
       if (!n) return;
-      n.righe[i].testo = el.value;
-      adattaAltezza(el);
-      tocca(n);
-      sincronizzaVersoWeek(n.righe[i]);
-    }
-
-    function spuntaRigaNota(i, valore) {
-      const n = trovaNota(notaAperta);
-      n.righe[i].check = valore;
-      tocca(n);
-      sincronizzaVersoWeek(n.righe[i]);
-      document.querySelectorAll('#notaRighe .riga-nota')[i].classList.toggle('done', valore);
-    }
-
-    function tastoRigaNota(e, i) {
-      const n = trovaNota(notaAperta);
-      const el = e.target;
-      const inizio = el.selectionStart, fine = el.selectionEnd;
-      const riga = n.righe[i];
-
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        // Invio su una voce di checklist vuota: torna testo normale
-        if (riga.check != null && !el.value) { riga.check = null; tocca(n); renderRigheNota(i, 0); return; }
-        const prima = el.value.slice(0, inizio), dopo = el.value.slice(fine);
-        riga.testo = prima;
-        sincronizzaVersoWeek(riga);
-        n.righe.splice(i + 1, 0, nuovaRigaNota(dopo, riga.check != null ? false : null));
-        tocca(n);
-        renderRigheNota(i + 1, 0);
-      } else if (e.key === 'Backspace' && inizio === 0 && fine === 0) {
-        if (riga.check != null) { e.preventDefault(); riga.check = null; tocca(n); renderRigheNota(i, 0); return; }
-        if (i === 0) return;
-        e.preventDefault();
-        const pos = n.righe[i - 1].testo.length;
-        n.righe[i - 1].testo += riga.testo;
-        n.righe.splice(i, 1);
-        tocca(n);
-        renderRigheNota(i - 1, pos);
-      } else if (e.key === 'ArrowUp' && inizio === 0 && i > 0) {
-        e.preventDefault();
-        focusRigaNota(i - 1, 'fine');
-      } else if (e.key === 'ArrowDown' && fine === el.value.length && i < n.righe.length - 1) {
-        e.preventDefault();
-        focusRigaNota(i + 1, 0);
+      const ora = Date.now();
+      if (tipo === 'scrittura' && ora - storiaNota.ultimo < 900) { storiaNota.ultimo = ora; return; }
+      storiaNota.ultimo = tipo === 'scrittura' ? ora : 0;
+      const s = statoNota(n);
+      const cima = storiaNota.passato[storiaNota.passato.length - 1];
+      if (!cima || cima.righe !== s.righe) {
+        storiaNota.passato.push(s);
+        if (storiaNota.passato.length > 150) storiaNota.passato.shift();
       }
+      storiaNota.futuro = [];
+      aggiornaBarraNota();
     }
 
-    function incollaRigheNota(e, i) {
-      const testo = (e.clipboardData || window.clipboardData).getData('text');
-      if (!testo || !/[\r\n]/.test(testo)) return;
+    function applicaStatoNota(n, s) {
+      n.righe = JSON.parse(s.righe);
+      n.righe.forEach(r => sincronizzaVersoWeek(r));
+      tocca(n);
+      storiaNota.ultimo = 0;
+      renderRigheNota(s.sel && bloccoValido(n, s.sel) ? s.sel : null);
+    }
+
+    const bloccoValido = (n, sel) => rigaDaId(n, sel.inizio.id) && rigaDaId(n, sel.fine.id);
+
+    function annullaNota() {
+      const n = trovaNota(notaAperta);
+      if (!n || n.bloccata) return;
+      leggiRigheDalCampo();
+      const attuale = statoNota(n);
+      let prec = storiaNota.passato.pop();
+      while (prec && prec.righe === attuale.righe) prec = storiaNota.passato.pop();
+      if (!prec) { aggiornaBarraNota(); return; }
+      storiaNota.futuro.push(attuale);
+      applicaStatoNota(n, prec);
+    }
+
+    function ripetiNota() {
+      const n = trovaNota(notaAperta);
+      if (!n || n.bloccata) return;
+      leggiRigheDalCampo();
+      const succ = storiaNota.futuro.pop();
+      if (!succ) { aggiornaBarraNota(); return; }
+      storiaNota.passato.push(statoNota(n));
+      applicaStatoNota(n, succ);
+    }
+
+    // ----- Operazioni sulle righe -----
+    // Divide il contenuto del blocco nel punto indicato: [prima, dopo], ognuno { testo, html }
+    function dividiBlocco(b, off) {
+      const [nodo, o] = puntoNelBlocco(b, off);
+      const prima = document.createRange();
+      prima.selectNodeContents(b);
+      prima.setEnd(nodo, o);
+      const dopo = document.createRange();
+      dopo.selectNodeContents(b);
+      dopo.setStart(nodo, o);
+      const d1 = document.createElement('div'); d1.appendChild(prima.cloneContents());
+      const d2 = document.createElement('div'); d2.appendChild(dopo.cloneContents());
+      return [contenutoDa(d1), contenutoDa(d2)];
+    }
+
+    const unisciHtml = (a, b) => {
+      const html = htmlDiRiga(a) + htmlDiRiga(b);
+      const testo = (a.testo || '') + (b.testo || '');
+      return { testo, html: html === escapeHtml(testo) ? null : html };
+    };
+
+    // Toglie il testo selezionato (anche su più righe) lasciando il cursore al suo posto
+    function cancellaSelezione() {
+      const s = leggiSelezione();
+      if (selezioneVuota(s)) return;
+      document.execCommand('delete');
+      leggiRigheDalCampo();
+    }
+
+    function invioNota() {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      memorizzaPerAnnulla('struttura');
+      cancellaSelezione();
+      leggiRigheDalCampo();
+      const s = leggiSelezione();
+      if (!s) return;
+      const i = indiceRiga(n, s.inizio.id);
+      const r = n.righe[i];
+      const b = bloccoDaId(r.id);
+      if (!r || !b) return;
+      // Invio su una voce di checklist vuota: torna testo normale
+      if (r.check != null && !r.testo.trim()) {
+        r.check = null;
+        tocca(n);
+        renderRigheNota(cursore(r.id, 0));
+        return;
+      }
+      const [prima, dopo] = dividiBlocco(b, s.inizio.off);
+      r.testo = prima.testo; r.html = prima.html;
+      const nuova = nuovaRigaNota(dopo.testo, r.check != null ? false : null);
+      nuova.html = dopo.html;
+      // Dopo un titolo si torna al testo normale
+      nuova.stile = (r.stile === 't2' || r.stile === 't3') && !dopo.testo ? null : (r.stile || null);
+      n.righe.splice(i + 1, 0, nuova);
+      sincronizzaVersoWeek(r);
+      tocca(n);
+      renderRigheNota(cursore(nuova.id, 0));
+      assicuraCursoreVisibile();
+    }
+
+    // Backspace all'inizio di una riga: la checklist torna testo, altrimenti si unisce alla riga sopra
+    function cancellaInizioRiga(id) {
+      const n = trovaNota(notaAperta);
+      const i = indiceRiga(n, id);
+      const r = n.righe[i];
+      if (!r) return;
+      memorizzaPerAnnulla('struttura');
+      if (r.check != null) {
+        r.check = null;
+        tocca(n);
+        renderRigheNota(cursore(r.id, 0));
+        return;
+      }
+      if (i === 0) return;
+      const p = n.righe[i - 1];
+      const off = (p.testo || '').length;
+      Object.assign(p, unisciHtml(p, r));
+      n.righe.splice(i, 1);
+      sincronizzaVersoWeek(p);
+      tocca(n);
+      renderRigheNota(cursore(p.id, off));
+    }
+
+    // Canc alla fine di una riga: la riga sotto si unisce a questa
+    function unisciConSuccessiva(id) {
+      const n = trovaNota(notaAperta);
+      const i = indiceRiga(n, id);
+      const r = n.righe[i], succ = n.righe[i + 1];
+      if (!r || !succ) return;
+      memorizzaPerAnnulla('struttura');
+      const off = (r.testo || '').length;
+      Object.assign(r, unisciHtml(r, succ));
+      n.righe.splice(i + 1, 1);
+      sincronizzaVersoWeek(r);
+      tocca(n);
+      renderRigheNota(cursore(r.id, off));
+    }
+
+    function incollaNota(e) {
       e.preventDefault();
       const n = trovaNota(notaAperta);
-      const el = e.target;
-      const prima = el.value.slice(0, el.selectionStart), dopo = el.value.slice(el.selectionEnd);
-      const righe = testo.replace(/\r/g, '').split('\n');
-      const ultimo = righe.length - 1;
-      const check = n.righe[i].check != null ? false : null;
-      n.righe[i].testo = prima + righe[0];
-      const nuove = righe.slice(1).map((t, k) => nuovaRigaNota(k === ultimo - 1 ? t + dopo : t, check));
+      if (!n || n.bloccata) return;
+      const testo = ((e.clipboardData || window.clipboardData).getData('text/plain') || '').replace(/\r/g, '');
+      if (!testo) return;
+      memorizzaPerAnnulla('struttura');
+      const pezzi = testo.split('\n');
+      if (pezzi.length === 1) { document.execCommand('insertText', false, testo); return; }
+      cancellaSelezione();
+      leggiRigheDalCampo();
+      const s = leggiSelezione();
+      if (!s) return;
+      const i = indiceRiga(n, s.inizio.id);
+      const r = n.righe[i];
+      const [prima, dopo] = dividiBlocco(bloccoDaId(r.id), s.inizio.off);
+      const check = r.check != null ? false : null;
+      Object.assign(r, unisciHtml(prima, { testo: pezzi[0] }));
+      const ultimo = pezzi.length - 1;
+      const nuove = pezzi.slice(1).map((t, k) => {
+        const x = nuovaRigaNota(t, check);
+        if (k === ultimo - 1) Object.assign(x, unisciHtml({ testo: t }, dopo));
+        return x;
+      });
       n.righe.splice(i + 1, 0, ...nuove);
+      sincronizzaVersoWeek(r);
       tocca(n);
-      renderRigheNota(i + ultimo, righe[ultimo].length);
+      const fine = nuove[nuove.length - 1];
+      renderRigheNota(cursore(fine.id, pezzi[ultimo].length));
+      assicuraCursoreVisibile();
     }
 
-    // Menu ⋮ di una voce di checklist della nota: la copia nella lista To Do della Week
-    function apriMenuRigaNota(i, ancora) {
+    // Righe toccate dalla selezione (o quella col cursore)
+    function righeNellaSelezione() {
       const n = trovaNota(notaAperta);
-      if (!n || !n.righe[i]) return;
+      const s = leggiSelezione();
+      if (!n || !s) return [];
+      let a = indiceRiga(n, s.inizio.id), b = indiceRiga(n, s.fine.id);
+      if (a === -1 || b === -1) return [];
+      if (a > b) [a, b] = [b, a];
+      // Una selezione che finisce all'inizio di una riga non la comprende
+      if (b > a && s.fine.off === 0 && s.fine.id === String(n.righe[b].id)) b--;
+      return n.righe.slice(a, b + 1);
+    }
+
+    // Trasforma le righe selezionate in voci di checklist (o di nuovo in testo)
+    function toggleChecklistRiga() {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      if (n.bloccata) { avvisoBloccata(); return; }
+      leggiRigheDalCampo();
+      let righe = righeNellaSelezione();
+      let sel = leggiSelezione();
+      if (!righe.length) {
+        const u = n.righe[n.righe.length - 1];
+        righe = [u];
+        sel = cursore(u.id, (u.testo || '').length);
+      }
+      memorizzaPerAnnulla('struttura');
+      const tutteLista = righe.every(r => r.check != null);
+      righe.forEach(r => { r.check = tutteLista ? null : (r.check != null ? r.check : false); });
+      tocca(n);
+      renderRigheNota(sel);
+    }
+
+    // ----- Stile, dimensione e colori del testo -----
+    function applicaStileRiga(stile) {
+      const n = trovaNota(notaAperta);
+      if (!n || n.bloccata) return;
+      leggiRigheDalCampo();
+      const righe = righeNellaSelezione();
+      if (!righe.length) { mostraToast('Tocca prima una riga della nota'); return; }
+      memorizzaPerAnnulla('struttura');
+      const sel = leggiSelezione();
+      righe.forEach(r => { r.stile = stile || null; });
+      tocca(n);
+      renderRigheNota(sel);
+      chiudiPannelloBarra();
+    }
+
+    function selezioneNelCampo() {
+      const s = leggiSelezione();
+      if (!s) { mostraToast('Tocca prima il testo della nota'); return null; }
+      return s;
+    }
+
+    // Applica un comando di formattazione e poi ripulisce il campo
+    function formatta(comando, valore, css) {
+      const n = trovaNota(notaAperta);
+      if (!n || n.bloccata) return;
+      const s = selezioneNelCampo();
+      if (!s) return;
+      memorizzaPerAnnulla('struttura');
+      impostaSelezione(s);
+      document.execCommand('styleWithCSS', false, css);
+      document.execCommand(comando, false, valore);
+      if (selezioneVuota(s)) return; // vale per il testo che si scriverà
+      const dopo = leggiSelezione() || s;
+      leggiRigheDalCampo();
+      tocca(n);
+      renderRigheNota(dopo);
+    }
+
+    function applicaDimensione(px) {
+      dimensioneInAttesa = px;
+      chiudiPannelloBarra();
+      formatta('fontSize', '7', false);
+      aggiornaBarraNota();
+    }
+
+    function applicaColoreTesto(tipo, colore) {
+      chiudiPannelloBarra();
+      formatta(tipo === 'sfondo' ? 'hiliteColor' : 'foreColor', colore || COLORE_AUTOMATICO, true);
+      if (tipo === 'testo' && colore) document.getElementById('bnColore').style.setProperty('--ultimo', colore);
+      if (tipo === 'sfondo' && colore) document.getElementById('bnSfondo').style.setProperty('--ultimo', colore);
+    }
+
+    // ----- Pannello sopra la barra degli strumenti -----
+    let pannelloAperto = null;
+
+    function apriPannelloBarra(tipo, titolo, html) {
+      if (pannelloAperto === tipo) { chiudiPannelloBarra(); return; }
+      pannelloAperto = tipo;
+      document.getElementById('pbTitolo').textContent = titolo;
+      document.getElementById('pbCorpo').innerHTML = html;
+      document.getElementById('pannelloBarra').hidden = false;
+      document.querySelectorAll('#barraNota .bn-btn').forEach(b => b.classList.toggle('aperto', b.dataset.pannello === tipo));
+    }
+
+    function chiudiPannelloBarra() {
+      pannelloAperto = null;
+      const p = document.getElementById('pannelloBarra');
+      if (p) p.hidden = true;
+      document.querySelectorAll('#barraNota .bn-btn.aperto').forEach(b => b.classList.remove('aperto'));
+    }
+
+    function apriPannelloStile() {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      if (n.bloccata) { avvisoBloccata(); return; }
+      const righe = righeNellaSelezione();
+      const attuale = righe.length ? (righe[0].stile || null) : undefined;
+      apriPannelloBarra('stile', 'Stile del testo', `<div class="pb-lista">${STILI_RIGA.map(st => `
+        <button class="pb-voce pb-stile-${st.id || 'c2'} ${attuale === st.id ? 'attivo' : ''}" onclick="applicaStileRiga(${st.id ? `'${st.id}'` : 'null'})">${st.nome}${attuale === st.id ? '<span class="pb-check">✓</span>' : ''}</button>`).join('')}</div>`);
+    }
+
+    function dimensioneAlCursore() {
+      const s = window.getSelection();
+      const campo = campoNota();
+      if (!s || !s.rangeCount || !campo.contains(s.focusNode)) return null;
+      const el = s.focusNode.nodeType === 1 ? s.focusNode : s.focusNode.parentNode;
+      return Math.round(parseFloat(getComputedStyle(el).fontSize) || 0) || null;
+    }
+
+    function apriPannelloDimensione() {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      if (n.bloccata) { avvisoBloccata(); return; }
+      const attuale = dimensioneAlCursore();
+      apriPannelloBarra('dimensione', 'Dimensione del testo', `<div class="pb-dimensioni">${DIMENSIONI_TESTO.map(px => `
+        <button class="pb-dim ${attuale === px ? 'attivo' : ''}" onclick="applicaDimensione(${px})">${px}</button>`).join('')}</div>`);
+    }
+
+    function apriPannelloColore(tipo) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      if (n.bloccata) { avvisoBloccata(); return; }
+      const colori = tipo === 'sfondo' ? COLORI_SFONDO_TESTO : COLORI_TESTO;
+      const titolo = tipo === 'sfondo' ? 'Sfondo carattere' : 'Colore carattere';
+      // La scelta libera apre il selettore del telefono: si ricorda prima dov'era la selezione
+      selezionePerColore = leggiSelezione();
+      apriPannelloBarra(tipo, titolo, `<div class="pb-colori">
+        <button class="pb-col pb-nessuno" aria-label="${tipo === 'sfondo' ? 'Nessuno sfondo' : 'Colore automatico'}" onclick="applicaColoreTesto('${tipo}', null)"></button>
+        ${colori.map(c => `<button class="pb-col" style="background:${c}" aria-label="Colore ${c}" onclick="applicaColoreTesto('${tipo}', '${c}')"></button>`).join('')}
+        <label class="pb-col pb-libero" aria-label="Scegli un colore">
+          <input type="color" value="${tipo === 'sfondo' ? '#ffee33' : '#2f96f0'}" onchange="coloreLiberoTesto('${tipo}', this.value)" />
+        </label>
+      </div>`);
+    }
+
+    let selezionePerColore = null;
+    function coloreLiberoTesto(tipo, valore) {
+      if (selezionePerColore) impostaSelezione(selezionePerColore);
+      applicaColoreTesto(tipo, valore);
+    }
+
+    // ----- Barra degli strumenti: stato dei pulsanti -----
+    function aggiornaBarraNota() {
+      const n = trovaNota(notaAperta);
+      const barra = document.getElementById('barraNota');
+      if (!barra || !n) return;
+      barra.classList.toggle('bloccata', !!n.bloccata);
+      document.getElementById('bnAnnulla').disabled = !storiaNota.passato.length || !!n.bloccata;
+      document.getElementById('bnRipeti').disabled = !storiaNota.futuro.length || !!n.bloccata;
+      const px = dimensioneAlCursore();
+      if (px) document.getElementById('bnDimValore').textContent = px;
+    }
+
+    function avvisoBloccata() {
+      mostraToast('Nota bloccata: sbloccala col lucchetto nel menu ⋮');
+    }
+
+    // ----- Tastiera: la barra resta attaccata sopra la tastiera e il cursore resta visibile -----
+    function aggiornaTastiera() {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      const zoom = Number(tema && tema.zoom) || 1;
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      const su = kb > 60;
+      document.documentElement.style.setProperty('--tastiera', (su ? kb / zoom : 0) + 'px');
+      document.body.classList.toggle('tastiera-su', su);
+      if (paginaCorrente === 'notaEdit') assicuraCursoreVisibile();
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', aggiornaTastiera);
+      window.visualViewport.addEventListener('scroll', aggiornaTastiera);
+    }
+
+    let attesaCursore = 0;
+    function assicuraCursoreVisibile() {
+      cancelAnimationFrame(attesaCursore);
+      attesaCursore = requestAnimationFrame(() => {
+        if (paginaCorrente !== 'notaEdit') return;
+        const s = window.getSelection();
+        const campo = campoNota();
+        if (!s || !s.rangeCount || !campo.contains(s.focusNode)) return;
+        const r = document.createRange();
+        try { r.setStart(s.focusNode, s.focusOffset); } catch (e) { return; }
+        r.collapse(true);
+        let rect = r.getClientRects()[0];
+        if (!rect) { const b = bloccoDi(s.focusNode); if (!b) return; rect = b.getBoundingClientRect(); }
+        const barra = document.getElementById('barraNota').getBoundingClientRect();
+        const pannello = document.getElementById('pannelloBarra');
+        const sopra = pannello && !pannello.hidden ? pannello.getBoundingClientRect().top : barra.top;
+        const limite = sopra - 8;
+        const alto = document.querySelector('.topbar').getBoundingClientRect().bottom + 8;
+        const riga = rect.height || 22;
+        if (rect.bottom > limite) window.scrollBy(0, rect.bottom - limite + riga);
+        else if (rect.top < alto) window.scrollBy(0, rect.top - alto - riga);
+      });
+    }
+
+    // ----- Eventi del campo -----
+    (function eventiCampoNota() {
+      const campo = campoNota();
+      if (!campo) return;
+
+      campo.addEventListener('beforeinput', e => {
+        const n = trovaNota(notaAperta);
+        if (!n) return;
+        if (n.bloccata) { e.preventDefault(); return; }
+        const t = e.inputType;
+        if (t === 'historyUndo') { e.preventDefault(); annullaNota(); return; }
+        if (t === 'historyRedo') { e.preventDefault(); ripetiNota(); return; }
+        if (t === 'insertParagraph' || t === 'insertLineBreak') { e.preventDefault(); invioNota(); return; }
+        if (t === 'insertFromDrop') { e.preventDefault(); return; }
+        if (t === 'deleteContentBackward' || t === 'deleteContentForward') {
+          const s = leggiSelezione();
+          if (s && selezioneVuota(s)) {
+            if (t === 'deleteContentBackward' && s.inizio.off === 0) { e.preventDefault(); cancellaInizioRiga(s.inizio.id); return; }
+            const b = bloccoDaId(s.inizio.id);
+            if (t === 'deleteContentForward' && b && s.inizio.off === lunghezzaBlocco(b)) { e.preventDefault(); unisciConSuccessiva(s.inizio.id); return; }
+          } else if (s) {
+            memorizzaPerAnnulla('struttura');
+            return;
+          }
+        }
+        if (t === 'insertFromPaste') return; // gestito da "paste"
+        memorizzaPerAnnulla('scrittura');
+      });
+
+      campo.addEventListener('input', e => {
+        const n = trovaNota(notaAperta);
+        if (!n) return;
+        const { riparare, cambiate } = leggiRigheDalCampo();
+        cambiate.forEach(r => sincronizzaVersoWeek(r));
+        tocca(n);
+        if (riparare && !e.isComposing) renderRigheNota(leggiSelezione());
+        else { aggiornaVuota(); aggiornaGruppo(); }
+        assicuraCursoreVisibile();
+      });
+
+      campo.addEventListener('compositionend', () => {
+        const { riparare } = leggiRigheDalCampo();
+        if (riparare) renderRigheNota(leggiSelezione());
+      });
+
+      campo.addEventListener('paste', incollaNota);
+
+      // Casella e ⋮: non spostano il cursore né aprono la tastiera; tenendo premuti i ⋮ si trascina la voce
+      campo.addEventListener('pointerdown', e => {
+        const ctrl = e.target.closest('.riga-ctrl');
+        if (!ctrl) {
+          const n = trovaNota(notaAperta);
+          if (n && n.bloccata) avvisoBloccata();
+          return;
+        }
+        e.preventDefault();
+        const m = e.target.closest('.riga-menu');
+        if (m) iniziaTrascinaRighe([bloccoDi(m).dataset.id], e);
+      });
+
+      campo.addEventListener('click', e => {
+        const m = e.target.closest('.riga-menu');
+        if (!m) return;
+        e.preventDefault();
+        if (riordinoAppenaFinito()) return;
+        const n = trovaNota(notaAperta);
+        const i = indiceRiga(n, bloccoDi(m).dataset.id);
+        if (i !== -1) apriMenuRigaNota(i, m);
+      });
+
+      campo.addEventListener('change', e => {
+        if (!e.target.matches('input[type="checkbox"]')) return;
+        const n = trovaNota(notaAperta);
+        const b = bloccoDi(e.target);
+        const r = n && b && rigaDaId(n, b.dataset.id);
+        if (!r) return;
+        if (n.bloccata) { e.target.checked = !!r.check; avvisoBloccata(); return; }
+        memorizzaPerAnnulla('struttura');
+        r.check = e.target.checked;
+        b.classList.toggle('done', r.check);
+        tocca(n);
+        sincronizzaVersoWeek(r);
+      });
+
+      document.addEventListener('selectionchange', () => {
+        if (paginaCorrente !== 'notaEdit') return;
+        aggiornaGruppo();
+        aggiornaBarraNota();
+      });
+    })();
+
+    // ----- Più voci di checklist selezionate insieme: un solo ⋮ per tutte -----
+    let gruppoAttuale = [];
+
+    function aggiornaGruppo() {
+      const btn = document.getElementById('menuGruppo');
+      const campo = campoNota();
+      if (!btn || !campo) return;
+      if (trascinaRighe && trascinaRighe.attivo) return;
+      campo.querySelectorAll(':scope > .in-gruppo').forEach(b => b.classList.remove('in-gruppo'));
+      const s = window.getSelection();
+      let gruppo = [];
+      if (s && s.rangeCount && !s.isCollapsed && campo.contains(s.anchorNode)) {
+        gruppo = righeNellaSelezione().filter(r => r.check != null).map(r => bloccoDaId(r.id)).filter(Boolean);
+      }
+      if (gruppo.length < 2) { btn.hidden = true; gruppoAttuale = []; return; }
+      gruppo.forEach(b => b.classList.add('in-gruppo'));
+      gruppoAttuale = gruppo.map(b => b.dataset.id);
+      document.getElementById('menuGruppoN').textContent = `${gruppo.length} voci`;
+      btn.hidden = false;
+      btn.style.top = (gruppo[0].offsetTop - 2) + 'px';
+    }
+
+    function onPointerGruppo(e) {
+      e.preventDefault(); // la selezione resta com'è
+      if (gruppoAttuale.length) iniziaTrascinaRighe([...gruppoAttuale], e);
+    }
+
+    function apriMenuGruppo(ancora) {
+      if (riordinoAppenaFinito()) return;
+      const ids = [...gruppoAttuale];
+      if (!ids.length) return;
       apriMenuGenerico(ancora, [
-        { testo: 'Modifica', onClick: () => apriModificaRigaNota(i) },
-        { testo: 'Aggiungi a To Do', onClick: () => aggiungiRigaNotaAToDo(i) },
+        { testo: `Aggiungi a To Do (${ids.length})`, onClick: () => aggiungiRigheAToDo(ids) },
         { separatore: true },
-        { testo: 'Elimina', danger: true, onClick: () => eliminaRigaNota(i) }
+        { testo: `Elimina (${ids.length})`, danger: true, onClick: () => eliminaRighe(ids) }
       ]);
     }
 
-    // Elimina una voce di checklist della nota; se è anche nella Week chiede se toglierla anche da lì
+    // ----- Trascinamento di una o più voci tenendo premuti i ⋮ -----
+    let trascinaRighe = null;
+
+    function iniziaTrascinaRighe(ids, e) {
+      const n = trovaNota(notaAperta);
+      if (!n || n.bloccata || (e.button != null && e.button !== 0)) return;
+      trascinaRighe = {
+        ids: ids.map(String), x: e.clientX, y: e.clientY, attivo: false, dest: null, inizio: Date.now(),
+        timer: setTimeout(attivaTrascinaRighe, 400)
+      };
+    }
+
+    function attivaTrascinaRighe() {
+      const t = trascinaRighe;
+      if (!t || t.attivo) return;
+      clearTimeout(t.timer);
+      t.attivo = true;
+      leggiRigheDalCampo();
+      t.ids.forEach(id => { const b = bloccoDaId(id); if (b) b.classList.add('dragging'); });
+      document.body.classList.add('is-dragging');
+      if (navigator.vibrate) navigator.vibrate(15);
+      muoviTrascinaRighe(t.y);
+    }
+
+    function muoviTrascinaRighe(y) {
+      const t = trascinaRighe;
+      const altri = blocchiNota().filter(b => !t.ids.includes(b.dataset.id));
+      let dest = altri.length;
+      for (let k = 0; k < altri.length; k++) {
+        const r = altri[k].getBoundingClientRect();
+        if (y < r.top + r.height / 2) { dest = k; break; }
+      }
+      t.dest = dest;
+      const ind = document.getElementById('indicatoreRiga');
+      const rif = altri[dest] || altri[altri.length - 1];
+      if (!rif) { ind.hidden = true; return; }
+      ind.hidden = false;
+      ind.style.top = (dest < altri.length ? rif.offsetTop - 2 : rif.offsetTop + rif.offsetHeight) + 'px';
+    }
+
+    document.addEventListener('pointermove', e => {
+      const t = trascinaRighe;
+      if (!t) return;
+      if (!t.attivo) {
+        // Dopo la pressione lunga il movimento sposta la voce; prima, è uno scorrimento della pagina
+        if (Date.now() - t.inizio >= 400) attivaTrascinaRighe();
+        else {
+          if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) { clearTimeout(t.timer); trascinaRighe = null; }
+          return;
+        }
+      }
+      e.preventDefault();
+      t.y = e.clientY;
+      muoviTrascinaRighe(e.clientY);
+      // Vicino ai bordi la pagina scorre da sola
+      if (e.clientY < 90) window.scrollBy(0, -12);
+      else if (e.clientY > window.innerHeight - 150) window.scrollBy(0, 12);
+    });
+
+    function fineTrascinaRighe(annullato) {
+      const t = trascinaRighe;
+      if (!t) return;
+      trascinaRighe = null;
+      clearTimeout(t.timer);
+      if (!t.attivo) return;
+      ultimoRiordino = Date.now();
+      document.body.classList.remove('is-dragging');
+      document.getElementById('indicatoreRiga').hidden = true;
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      if (annullato || t.dest == null) { renderRigheNota(); return; }
+      memorizzaPerAnnulla('struttura');
+      const spostate = n.righe.filter(r => t.ids.includes(String(r.id)));
+      const resto = n.righe.filter(r => !t.ids.includes(String(r.id)));
+      resto.splice(t.dest, 0, ...spostate);
+      n.righe = resto;
+      tocca(n);
+      renderRigheNota();
+    }
+    document.addEventListener('pointerup', () => fineTrascinaRighe(false));
+    document.addEventListener('pointercancel', () => fineTrascinaRighe(true));
+    document.addEventListener('touchmove', e => { if (trascinaRighe && trascinaRighe.attivo) e.preventDefault(); }, { passive: false });
+
+    // ----- Menu ⋮ di una voce di checklist -----
+    function apriMenuRigaNota(i, ancora) {
+      const n = trovaNota(notaAperta);
+      if (!n || !n.righe[i]) return;
+      if (n.bloccata) { avvisoBloccata(); return; }
+      const id = n.righe[i].id;
+      apriMenuGenerico(ancora, [
+        { testo: 'Modifica', onClick: () => apriModificaRigaNota(indiceRiga(n, id)) },
+        { testo: 'Aggiungi a To Do', onClick: () => aggiungiRigaNotaAToDo(indiceRiga(n, id)) },
+        { separatore: true },
+        { testo: 'Elimina', danger: true, onClick: () => eliminaRighe([id]) }
+      ]);
+    }
+
     function eliminaRigaNota(i) {
       const n = trovaNota(notaAperta);
-      const riga = n && n.righe[i];
-      if (!riga) return;
-      const togli = (ancheWeek) => {
-        const v = voceCollegata(riga);
-        if (v && ancheWeek) eliminaVoce(v.id);
-        else if (v) { v.daNota = null; v.daRiga = null; salvaWeek(); }
-        const k = n.righe.indexOf(riga);
-        if (k !== -1) n.righe.splice(k, 1);
+      if (n && n.righe[i]) eliminaRighe([n.righe[i].id]);
+    }
+
+    // Elimina una o più voci; se qualcuna è anche nella Week chiede se toglierla anche da lì
+    function eliminaRighe(ids) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      leggiRigheDalCampo();
+      const righe = ids.map(id => rigaDaId(n, id)).filter(Boolean);
+      if (!righe.length) return;
+      const collegate = righe.filter(r => voceCollegata(r));
+      const togli = ancheWeek => {
+        memorizzaPerAnnulla('struttura');
+        righe.forEach(r => {
+          const v = voceCollegata(r);
+          if (v && ancheWeek) eliminaVoce(v.id);
+          else if (v) { v.daNota = null; v.daRiga = null; }
+        });
+        if (collegate.length) salvaWeek();
+        const via = new Set(righe.map(r => String(r.id)));
+        n.righe = n.righe.filter(r => !via.has(String(r.id)));
         tocca(n);
         renderRigheNota();
-        mostraToast('Voce eliminata');
+        mostraToast(righe.length === 1 ? 'Voce eliminata' : `${righe.length} voci eliminate`);
       };
-      const v = voceCollegata(riga);
-      if (!v) { togli(false); return; }
-      const luogo = luogoVoceWeek(v.id);
-      apriModale('Elimina voce', `
-        <p style="margin:0">«${escapeHtml(riga.testo || 'Voce senza testo')}» è anche nella Week (${escapeHtml(luogo)}).
-        Vuoi eliminarla solo dalla nota o anche da lì?</p>`, [
+      if (!collegate.length) { togli(false); return; }
+      const uno = righe.length === 1;
+      const luogo = uno ? luogoVoceWeek(voceCollegata(righe[0]).id) : 'Week';
+      apriModale(uno ? 'Elimina voce' : 'Elimina voci', `
+        <p style="margin:0">${uno
+          ? `«${escapeHtml(righe[0].testo || 'Voce senza testo')}» è anche nella Week (${escapeHtml(luogo)}).`
+          : `${collegate.length} delle ${righe.length} voci sono anche nella Week.`}
+        Vuoi eliminarle solo dalla nota o anche da lì?</p>`, [
         { testo: 'Annulla' },
         { testo: 'Solo dalla nota', onClick: () => togli(false) },
         { testo: `Anche da ${luogo}`, classe: 'danger', onClick: () => togli(true) }
@@ -4286,29 +5243,22 @@
       document.getElementById('modalBody').style.minHeight = '0';
     }
 
-    // Le righe della nota si riordinano tenendo premuti i ⋮ delle voci di checklist
-    abilitaRiordino({
-      maniglia: '#notaRighe .riga-menu',
-      elemento: '.riga-nota',
-      suFine: ids => {
-        const n = trovaNota(notaAperta);
-        if (!n) return;
-        const mappa = new Map(n.righe.map(r => [String(r.id), r]));
-        const nuovo = ids.map(id => mappa.get(id)).filter(Boolean);
-        if (nuovo.length !== n.righe.length) { renderRigheNota(); return; }
-        n.righe = nuovo;
-        tocca(n);
-        renderRigheNota();
-      }
-    });
+    function aggiungiRigheAToDo(ids) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      leggiRigheDalCampo();
+      let aggiunte = 0;
+      ids.forEach(id => { if (aggiungiRigaNotaAToDo(indiceRiga(n, id), true)) aggiunte++; });
+      mostraToast(aggiunte ? `${aggiunte === 1 ? '1 voce aggiunta' : aggiunte + ' voci aggiunte'} a To Do della Week` : 'Le voci sono già nella Week o vuote');
+    }
 
-    function aggiungiRigaNotaAToDo(i) {
+    function aggiungiRigaNotaAToDo(i, silenzioso = false) {
       const n = trovaNota(notaAperta);
       const riga = n && n.righe[i];
-      if (!riga) return;
-      if (!riga.testo.trim()) { mostraToast('La voce è vuota'); return; }
+      if (!riga) return false;
+      if (!(riga.testo || '').trim()) { if (!silenzioso) mostraToast('La voce è vuota'); return false; }
       const esistente = voceCollegata(riga);
-      if (esistente) { mostraToast('È già nella Week, in ' + luogoVoceWeek(esistente.id)); return; }
+      if (esistente) { if (!silenzioso) mostraToast('È già nella Week, in ' + luogoVoceWeek(esistente.id)); return false; }
       // La copia in To Do ricorda da quale nota arriva, e la riga della nota ricorda la sua copia
       const voce = nuovaVoce(riga.testo.trim());
       voce.ora = riga.ora || '';
@@ -4320,25 +5270,47 @@
       riga.inToDo = voce.id;
       tocca(n);
       salvaWeek();
-      mostraToast('Aggiunta a To Do della Week');
+      if (!silenzioso) mostraToast('Aggiunta a To Do della Week');
+      return true;
     }
 
-    // Trasforma la riga col cursore in voce di checklist (o di nuovo in testo)
-    function toggleChecklistRiga() {
+    // ----- Menu ⋮ della nota: stile della pagina, lucchetto, condivisione -----
+    function apriStileNota() {
       const n = trovaNota(notaAperta);
       if (!n) return;
-      const i = Math.min(rigaAttiva, n.righe.length - 1);
-      const el = document.querySelector(`#notaRighe .riga-testo[data-i="${i}"]`);
-      const caret = el ? el.selectionStart : 0;
-      n.righe[i].check = n.righe[i].check == null ? false : null;
-      tocca(n);
-      renderRigheNota(i, caret);
+      apriModale('Stile della nota', `<div class="stili-pagina">${SFONDI_NOTA.map(sf => `
+        <button class="stile-pagina ${(n.sfondo || null) === sf.id ? 'selected' : ''}" onclick="scegliStileNota(${sf.id ? `'${sf.id}'` : 'null'})">
+          <span class="stile-anteprima" data-sfondo="${sf.id || ''}"></span>
+          <span class="stile-nome">${sf.nome}</span>
+        </button>`).join('')}</div>`);
+      document.getElementById('modalBody').style.minHeight = '0';
     }
 
-    function focusFineNota(e) {
-      if (e.target.id !== 'notaRighe') return;
+    function scegliStileNota(id) {
       const n = trovaNota(notaAperta);
-      if (n) focusRigaNota(n.righe.length - 1, 'fine');
+      if (!n) return;
+      n.sfondo = id || null;
+      tocca(n);
+      chiudiModale();
+      renderEditor();
+    }
+
+    function bloccaNota(n) {
+      n.bloccata = !n.bloccata;
+      salvaNote(); // bloccare non conta come modifica della nota
+      chiudiPannelloBarra();
+      renderEditor();
+      mostraToast(n.bloccata ? 'Nota bloccata: non si può modificare' : 'Nota sbloccata');
+    }
+
+    async function condividiNota(n) {
+      const testo = testoCondivisoNota(n);
+      if (navigator.share) {
+        try { await navigator.share({ title: titoloVisibile(n), text: testo }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const ok = await copiaNegliAppunti(testo);
+      mostraToast(ok ? 'Nota copiata negli appunti: incollala dove vuoi' : 'Impossibile condividere la nota');
     }
 
     function testoCondivisoNota(n) {
@@ -4346,10 +5318,17 @@
       return [n.titolo && n.titolo.trim(), ...righe].filter(x => x != null).join('\n').trim();
     }
 
+    const ICONA_STELLA = pieno => `<svg class="ico" viewBox="0 0 24 24" fill="${pieno ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>`;
+    const ICONA_LUCCHETTO = chiuso => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${chiuso ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/><path d="M12 15v2"/></svg>`;
+    const ICONA_CONDIVIDI = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
+    const ICONA_CESTINO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+
     function apriMenuEditor(ancora) {
       const n = trovaNota(notaAperta);
       if (!n) return;
+      leggiRigheDalCampo();
       apriMenuGenerico(ancora, [
+        { testo: 'Stile della nota', onClick: apriStileNota },
         { testo: 'Sposta in cartella', onClick: () => scegliCartella('Sposta in', 'Note (nessuna cartella)', [], dest => {
           n.cartellaId = dest;
           salvaNote();
@@ -4362,20 +5341,26 @@
           salvaNote();
           renderEditor();
         }, { libero: true }) },
-        { testo: n.preferita ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', onClick: () => {
-          n.preferita = !n.preferita;
-          salvaNote();
-          aggiornaMetaEditor(n);
-        } },
         { testo: 'Copia testo', onClick: async () => {
           const ok = await copiaNegliAppunti(testoCondivisoNota(n));
           mostraToast(ok ? 'Nota copiata negli appunti' : 'Impossibile copiare negli appunti');
         } },
-        { testo: 'Elimina', danger: true, onClick: () => {
-          const id = n.id;
-          tornaDaEditor();
-          setTimeout(() => { if (trovaNota(id)) eliminaNote([id]); }, 0);
-        } }
+        { separatore: true },
+        { icone: [
+          { ico: ICONA_STELLA(n.preferita), etichetta: n.preferita ? 'Togli dai preferiti' : 'Aggiungi ai preferiti', attivo: n.preferita, onClick: () => {
+            n.preferita = !n.preferita;
+            salvaNote();
+            aggiornaMetaEditor(n);
+            mostraToast(n.preferita ? 'Aggiunta ai preferiti' : 'Tolta dai preferiti');
+          } },
+          { ico: ICONA_LUCCHETTO(n.bloccata), etichetta: n.bloccata ? 'Sblocca la nota' : 'Blocca la nota', attivo: n.bloccata, onClick: () => bloccaNota(n) },
+          { ico: ICONA_CONDIVIDI, etichetta: 'Condividi', onClick: () => condividiNota(n) },
+          { ico: ICONA_CESTINO, etichetta: 'Elimina', danger: true, onClick: () => {
+            const id = n.id;
+            tornaDaEditor();
+            setTimeout(() => { if (trovaNota(id)) eliminaNote([id]); }, 0);
+          } }
+        ] }
       ]);
     }
 
@@ -4792,7 +5777,9 @@
         // Un tag scritto ma non ancora confermato con Invio viene aggiunto comunque
         const inSospeso = document.getElementById('mvNuovoTag').value;
         if (inSospeso.trim()) aggiungiTagModifica(inSospeso);
-        v.testo = document.getElementById('mvTesto').value;
+        const nuovoTesto = document.getElementById('mvTesto').value;
+        if (nuovoTesto !== v.testo && v.html != null) v.html = null;
+        v.testo = nuovoTesto;
         v.ora = document.getElementById('mvOra').value || '';
         v.tag = [...tagInModifica];
         onSalva();
@@ -5222,6 +6209,7 @@
     function sincronizzaVersoNota(v) {
       const c = rigaCollegata(v);
       if (!c) return;
+      if (c.riga.testo !== v.testo) c.riga.html = null;
       c.riga.testo = v.testo;
       c.riga.ora = v.ora || '';
       c.riga.tag = [...(v.tag || [])];

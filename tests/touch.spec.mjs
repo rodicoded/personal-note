@@ -34,7 +34,7 @@ test('Note: i ⋮ di una voce di checklist aggiungono la voce a To Do della Week
   await page.locator('#genMenu .pop-item', { hasText: 'Aggiungi a To Do' }).tap();
   await expect(page.locator('#toast')).toContainText('Aggiunta a To Do');
   // La voce resta anche nella nota
-  await expect(page.locator('#notaRighe .riga-testo')).toHaveValue('Ritirare pacco');
+  await expect(page.locator('#notaRighe .riga-nota')).toHaveText('Ritirare pacco');
 
   await page.locator('#btnMenu').click(); // indietro
   await vai(page, 'week');

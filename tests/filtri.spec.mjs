@@ -112,8 +112,8 @@ test('Note: Modifica sulle voci di checklist e collegamento con To Do nel box "I
   await page.locator('#mvNuovoTag').fill('Commissioni');
   await page.keyboard.press('Enter');
   await page.locator('#modalActions .btn', { hasText: 'Salva' }).click();
-  await expect(riga.locator('.riga-ora')).toHaveText('17:00');
-  await expect(riga.locator('.wk-tag')).toHaveText(['Commissioni']);
+  await expect(riga).toHaveAttribute('data-ora', '17:00');
+  await expect(riga).toHaveAttribute('data-tag', 'Commissioni');
 
   // Aggiunta a To Do: la copia porta orario e tag, e ricorda la nota
   await riga.locator('.riga-menu').click();

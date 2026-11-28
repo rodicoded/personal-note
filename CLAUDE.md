@@ -39,7 +39,14 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 - **Mappa**: chiave `mappa` = `{ cartelle: [id], note: [id], vista }`. Pallini `htmlPallinoMappa()` nella sezione Note (riquadri cartelle, note in griglia/elenco, albero di Gestisci); `toggleMappa` a cascata sulle cartelle; `ereditaMappa` fa entrare nella mappa le note/cartelle nuove create dentro una cartella inclusa. `alberoMappa()` aggancia ogni nodo al primo antenato incluso; `disponiMappa()` calcola le posizioni per le viste `orizzontale`/`radiale`/`verticale`. `#mappaSvg` è in `ZONE_SENZA_SWIPE` (trascinamento e zoom con due dita).
 - Cronologia cartelle: `cronologiaCartelle` (pila) riempita da `apriCartella(id)` quando si è già nella sezione Note; `tornaCartellaPrecedente()` la ripercorre, poi sale di livello. `apriCartella(id, { indietro: true })` non registra.
 - Colori nota: `COLORI_NOTA` (id) oppure `n.colore = '#rrggbb'` ("Scegli…"); usare sempre `coloreNota(n)` e `testoSuColore(hex)`.
-- Righe della nota: ⋮ delle checkbox = menu al tocco + `abilitaRiordino` (maniglia `.riga-menu`, servono `data-id`); `eliminaRigaNota(i)`.
+- **Editor della nota** (blocco `EDITOR DELLA NOTA`): un solo `#notaRighe` contenteditable con un `div.riga-nota[data-id]` per riga. Riga = `{ id, testo, html (span con color/background-color/font-size/--testo-sfondo, null se semplice), stile ('t2'|'t3'|'c1'|null), check, ora, tag, inToDo }`. Nota: `sfondo` (righe, griglia…), `bloccata`.
+  - Scrivendo: `leggiRigheDalCampo()` legge il campo (ripulisce con `contenutoDa`, ripara blocchi duplicati/sciolti); le operazioni strutturali (Invio, Backspace a inizio riga, incolla, checklist, stili, trascinamento, annulla) cambiano i dati e chiamano `renderRigheNota(sel)`.
+  - Posizioni del cursore indipendenti dal disegno: `{ inizio: { id, off }, fine: { id, off } }` con `leggiSelezione()` / `impostaSelezione()`; `cursore(id, off)`.
+  - Casella e ⋮ sono `span.riga-ctrl[contenteditable=false]` assoluti all'inizio del blocco; ora e tag sono `data-ora` / `data-tag` mostrati con ::before/::after.
+  - Formattazione con `document.execCommand` (+ segnaposto `#010203` per "nessun colore", `<font size=7>` → px). Annulla/Ripeti: `storiaNota`, `memorizzaPerAnnulla('scrittura'|'struttura')` prima di ogni modifica.
+  - Barra `#barraNota` fissa in basso, sopra la tastiera con `--tastiera` (da `visualViewport`); pannelli `#pannelloBarra`; i pulsanti fanno `preventDefault` sul pointerdown per non perdere la selezione.
+  - Più checkbox selezionate: `#menuGruppo` ("⋮ N voci"); trascinamento righe: `iniziaTrascinaRighe(ids, e)` (pressione 400 ms).
+  - Menu generico: voce `{ icone: [...] }` per la riga di icone (stella, lucchetto, condividi, elimina).
 - Piano in corso per l'editor stile Samsung Notes (Fase 2 e 3): vedi memoria `piano-editor-note`.
 - Dentro una cartella `#btnMenu` è la freccia **indietro**, non apre il menu (nei test tornare alla radice prima di `vai()`).
 

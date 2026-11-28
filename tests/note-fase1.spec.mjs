@@ -24,10 +24,10 @@ async function notaConChecklist(page, titoloNota, voci) {
   await page.locator('#notaTitolo').fill(titoloNota);
   await page.keyboard.press('Enter');
   await page.keyboard.type(voci[0]);
-  await page.locator('.editor-toolbar .btn', { hasText: 'Checklist' }).click();
+  await page.getByRole('button', { name: 'Checklist' }).click();
   for (const v of voci.slice(1)) { await page.keyboard.press('Enter'); await page.keyboard.type(v); }
 }
-const testiRighe = page => page.locator('#notaRighe .riga-testo').evaluateAll(els => els.map(e => e.value));
+const testiRighe = page => page.locator('#notaRighe .riga-nota').allTextContents();
 
 test('colori delle note: più tinte e un colore scelto a piacere, con testo leggibile', async ({ page }) => {
   await apriApp(page);
@@ -82,7 +82,7 @@ test('i ⋮ delle checkbox hanno Elimina, che chiede se togliere la voce anche d
   await expect.poll(() => testiRighe(page)).toEqual(['Corona', 'Catena', 'Pedali']);
 
   const menuDi = async testo => {
-    await page.locator('#notaRighe .riga-nota', { has: page.locator(`textarea:text-is("${testo}")`) }).locator('.riga-menu').click();
+    await page.locator('#notaRighe .riga-nota').filter({ hasText: new RegExp(`^${testo}$`) }).locator('.riga-menu').click();
   };
   await menuDi('Catena');
   await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Aggiungi a To Do', 'Elimina']);

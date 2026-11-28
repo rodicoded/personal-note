@@ -130,9 +130,9 @@ test('collegamento nota ↔ To Do: "In:" su una riga, tag e dati sincronizzati n
   // Nella nota si vedono le modifiche fatte nella Week
   await apriNotaProgetto(page);
   const riga = page.locator('#notaRighe .riga-nota').first();
-  await expect(riga.locator('.riga-testo')).toHaveValue('Preparare slide finali');
-  await expect(riga.locator('.wk-tag')).toHaveText(['Lavoro', 'Urgente']);
-  await expect(riga.locator('.riga-ora')).toHaveText('09:15');
+  await expect(riga).toHaveText('Preparare slide finali');
+  await expect(riga).toHaveAttribute('data-tag', 'Lavoro · Urgente');
+  await expect(riga).toHaveAttribute('data-ora', '09:15');
   await expect(riga.locator('input[type=checkbox]')).toBeChecked();
   await riga.locator('.riga-menu').click();
   await page.locator('#genMenu .pop-item', { hasText: 'Modifica' }).click();
@@ -170,7 +170,7 @@ test('Elimina da To Do di una voce collegata: chiede se eliminarla solo da To Do
   await page.locator('#modalActions .btn', { hasText: 'Solo da To Do' }).click();
   await expect(page.locator('#weekTodo .wk-item')).toHaveCount(0);
   await apriNotaProgetto(page);
-  await expect(page.locator('#notaRighe .riga-testo')).toHaveValue('Preparare slide');
+  await expect(page.locator('#notaRighe .riga-nota')).toHaveText('Preparare slide');
 
   // Di nuovo in To Do (il collegamento era stato tolto, quindi si può riaggiungere), poi "Anche dalla nota"
   await page.locator('#notaRighe .riga-menu').click();
@@ -183,8 +183,8 @@ test('Elimina da To Do di una voce collegata: chiede se eliminarla solo da To Do
   await page.locator('#modalActions .btn', { hasText: 'Anche dalla nota' }).click();
   await expect(page.locator('#weekTodo .wk-item')).toHaveCount(0);
   await apriNotaProgetto(page);
-  await expect(page.locator('#notaRighe .riga-testo')).toHaveCount(1);
-  await expect(page.locator('#notaRighe .riga-testo')).toHaveValue('');
+  await expect(page.locator('#notaRighe .riga-nota')).toHaveCount(1);
+  await expect(page.locator('#notaRighe .riga-nota')).toHaveText('');
 });
 
 test('Elimina di una voce non collegata non chiede niente', async ({ page }) => {

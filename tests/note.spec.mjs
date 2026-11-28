@@ -70,8 +70,8 @@ test.describe('Cartelle', () => {
     await tile(page, 'Workout').click();
     await page.locator('.note-item', { hasText: 'Lunedì' }).click();
     await expect(page.locator('#notaTitolo')).toHaveValue('Lunedì');
-    await expect(page.locator('#notaRighe .riga-testo')).toHaveCount(2);
-    await expect(page.locator('#notaRighe .riga-testo').nth(1)).toHaveValue('Squat 4x8');
+    await expect(page.locator('#notaRighe .riga-nota')).toHaveCount(2);
+    await expect(page.locator('#notaRighe .riga-nota').nth(1)).toHaveText('Squat 4x8');
   });
 
   test('sottocartelle su più livelli: conteggi sommati, percorso e albero nel menu', async ({ page }) => {
@@ -268,7 +268,7 @@ test.describe('Note', () => {
     await page.locator('#notaRighe .riga-nota').first().locator('input[type=checkbox]').check();
     // Invio su una voce vuota della lista torna al testo normale
     await page.keyboard.press('End');
-    await page.locator('#notaRighe .riga-testo').nth(1).click();
+    await page.locator('#notaRighe .riga-nota').nth(1).click();
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
@@ -287,7 +287,7 @@ test.describe('Note', () => {
     await tile(page, 'Temp').click();
     await scriviNota(page, 'Promemoria', ['chiamare']);
     await page.locator('#btnNotaMenu').click();
-    await page.locator('#genMenu .pop-item', { hasText: 'Elimina' }).click();
+    await page.locator('#genMenu [aria-label="Elimina"]').click();
     await expect(page.locator('#page-note')).toHaveClass(/active/);
     await expect(page.locator('.note-item')).toHaveCount(0);
 
@@ -310,7 +310,7 @@ test.describe('Note', () => {
     await indietro(page);
     await scriviNota(page, 'Ciliegia', ['c']);
     await page.locator('#btnNotaMenu').click();
-    await page.locator('#genMenu .pop-item', { hasText: 'Aggiungi ai preferiti' }).click();
+    await page.locator('#genMenu [aria-label="Aggiungi ai preferiti"]').click();
     await indietro(page);
 
     await menuNote(page, 'Ordina');
