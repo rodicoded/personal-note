@@ -89,7 +89,7 @@ Voce del menu subito sopra Impostazioni.
   - *Mostra collegamenti nelle note*: indirizzi web (anche senza www, es. caltopo.com), email e numeri di telefono diventano collegamenti blu sottolineati; toccandoli si aprono (sito, app della posta, telefono).
   - *Trasforma [ ] e [v] in checkbox*: le righe delle note che iniziano con `[ ]` (o `[]`) diventano caselle da spuntare, quelle con `[v]` (o `[x]`) caselle già spuntate. Va bene qualsiasi spazio dentro le parentesi (anche quelli "speciali" delle note copiate da altre app, o più spazi). Vale mentre si scrive, incollando testo da altre app e per le note già presenti. Spegnendolo, le caselle già create restano.
 - **Zoom** dell'app: Piccolo, Normale, Grande, Molto grande (ingrandisce testi, pulsanti e spazi in proporzione).
-- Le barre di sistema di Android (in alto e la barra di navigazione in basso) prendono il colore dello sfondo dell'app.
+- La barra di sistema in alto di Android prende il colore dello sfondo dell'app; la barra di navigazione in basso e la schermata di avvio sono scure (sono fissate nel file `manifest.json`, non seguono il tema scelto).
 
 ### Tasto indietro del telefono
 Su Android il tasto (o il gesto) **indietro** fa come la freccia in alto a sinistra: chiude prima menu, popup e menu laterale, poi esce dalla nota, torna alle cartelle in cui eri prima (anche se le hai aperte dal menu laterale) e poi alle Note. Da qualsiasi altra sezione torna alla **sezione iniziale** (quella con la bandierina nelle Impostazioni); solo da lì un altro "indietro" chiude l'app.
@@ -180,7 +180,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.21'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.22'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

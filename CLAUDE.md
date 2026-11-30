@@ -11,7 +11,7 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
   TEMA · NAVIGAZIONE · DATI (Archivio) · CONTATORI · FORMULE · OBIETTIVI · ELIMINAZIONE · MENU AZIONI (⋮) · MODALE · SPOSTAMENTO · RENDER CONTATORI · LISTA DELLA SPESA · RIORDINO TENENDO PREMUTO (generico) · NOTE E CARTELLE · WORKOUT E WEEK · PREFERENZE DELL'APP · COLLEGAMENTO NOTE ↔ WEEK · BACKUP · MAPPA DELLE NOTE · CESTINO · AVVIO.
 - I nuovi moduli si inseriscono di solito **prima** di `// ===================== CESTINO =====================`.
 - `sw.js`: service worker con cache offline. **A ogni modifica dei file dell'app incrementare `CACHE_NAME`** (`personal-note-vX.Y`) e aggiornare la riga d'esempio nel README. La pagina è servita *prima dalla rete* (cache solo offline), il sw fa `skipWaiting` + `clients.claim`; in `index.html` (blocco AGGIORNAMENTI DELL'APP) `reg.update()` al ritorno in primo piano e ricarica su `controllerchange` (dopo `Archivio.svuota()`, mai mentre un campo ha il focus).
-- `manifest.json`: nome "Personal Note", colori = sfondo dell'app (#f4f6f8).
+- `manifest.json`: nome "Personal Note", colori **scuri** (#121418 = sfondo del tema scuro): Chrome su Android li usa per la barra di navigazione in basso e per la schermata di avvio (non seguono il tema scelto nell'app; l'utente usa il tema scuro). La barra di stato in alto invece segue il tema tramite `<meta name="theme-color">`. Le modifiche al manifest arrivano al telefono quando Chrome aggiorna l'app installata (fino a qualche giorno) o reinstallandola.
 - `icone/icona.svg` è la sorgente dell'icona; `npm run icone` rigenera i PNG.
 
 ## Dati (modulo `Archivio`)
@@ -70,6 +70,6 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 - `.claude/`, `node_modules/`, `test-results/` sono ignorati.
 
 ## Da verificare / aperto
-- Colore della barra di navigazione Android: corretto nel codice (theme-color + viewport-fit), non verificato sul telefono dell'utente.
+- Barra di navigazione Android: dal 2026-11-30 bianca col manifest chiaro (verificato dall'utente); ora manifest scuro, da verificare dopo l'aggiornamento dell'app installata.
 - GitHub Pages (https://rodicoded.github.io/personal-note/) pubblica il ramo su cui si fa push (`sezione-note`): al 2026-11-27 serviva già la v2.12 subito dopo il push. Controllo rapido: `curl -s https://rodicoded.github.io/personal-note/sw.js | head -1`.
 - Fuori ambito per ora: note condivise, importazione PDF, sincronizzazione automatica tra dispositivi (si usa il backup).
