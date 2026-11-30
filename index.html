@@ -4008,13 +4008,13 @@
       mostraPagina('note');
     }
 
-    // Indietro nella sezione Note: cartella visitata prima; se non c'è, il livello superiore
+    // Indietro nella sezione Note: cartella visitata prima; se non c'è, la pagina Note
     function tornaCartellaPrecedente() {
       while (cronologiaCartelle.length) {
         const prec = cronologiaCartelle.pop();
         if (prec !== cartellaCorrente && (prec === null || trovaCartella(prec))) { apriCartella(prec, { indietro: true }); return; }
       }
-      if (cartellaCorrente !== null) apriCartella((trovaCartella(cartellaCorrente) || {}).parentId ?? null, { indietro: true });
+      if (cartellaCorrente !== null) apriCartella(null, { indietro: true });
       else apriMenu();
     }
 
@@ -8024,48 +8024,82 @@
 
     // ===================== TASTO INDIETRO DEL TELEFONO =====================
     // Il tasto "indietro" di Android fa come la freccia in alto a sinistra: chiude menu e popup, esce dalla nota,
-    // torna alla cartella di prima. Dalle altre sezioni torna alla sezione iniziale; solo da lì un altro
-    // "indietro" chiude l'app. Per riuscirci si tiene una voce "di guardia" nella cronologia del browser
-    // finché non si è nella schermata iniziale: il tasto indietro la consuma e l'app fa il passo indietro.
-    let saltaPopstate = false;
+    // torna alla cartella di prima e poi alle Note; dalle altre sezioni torna alla sezione iniziale, e solo da lì
+    // un altro "indietro" chiude l'app.
+    // Come: nella cronologia del browser si tengono tante voci "di guardia" quanti sono i passi indietro
+    // possibili (passiIndietro). Ogni "indietro" ne consuma una e l'app fa un passo.
+    // Attenzione: Chrome salta le voci aggiunte senza che l'utente abbia appena toccato lo schermo, quindi le
+    // voci si aggiungono SOLO subito dopo un tocco (mai nella risposta al tasto indietro).
+    let saltaPopstate = 0;
     let attesaGuardia = 0;
-    // Il browser non deve rimettere la pagina dov'era quando la guardia entra o esce dalla cronologia
+    // Il browser non deve rimettere la pagina dov'era quando le guardie entrano o escono dalla cronologia
     try { history.scrollRestoration = 'manual'; } catch (e) {}
 
     const apertoIndietro = id => { const el = document.getElementById(id); return !!(el && el.classList.contains('open')); };
+    const indiceGuardia = () => (history.state && Number(history.state.pnIndietro)) || 0;
+    const toccoRecente = () => !navigator.userActivation || navigator.userActivation.isActive;
 
-    function inSchermataIniziale() {
-      if (apertoIndietro('drawer') || apertoIndietro('modalOverlay') || apertoIndietro('popOverlay')) return false;
-      if (paginaCorrente !== prefApp.paginaIniziale) return false;
-      if (paginaCorrente === 'note') return cartellaCorrente === null && !cronologiaCartelle.length && !ricercaAttiva && !selezioneNote;
-      return true;
+    // Quante volte si può premere "indietro" prima di arrivare alla schermata iniziale
+    function passiIndietro() {
+      let n = 0;
+      if (apertoIndietro('popOverlay')) n++;
+      if (apertoIndietro('modalOverlay')) n++;
+      if (apertoIndietro('drawer')) n++;
+      if (typeof pannelloAperto !== 'undefined' && pannelloAperto) n++;
+      let pagina = paginaCorrente;
+      if (pagina === 'notaEdit' || pagina === 'cartelle') { n++; pagina = 'note'; }
+      else if (pagina === 'obiettivo') { n++; pagina = 'obiettivi'; }
+      if (pagina === 'note') {
+        if (selezioneNote) n++;
+        if (ricercaAttiva) n++;
+        // Cartelle: si ripercorre la cronologia come farebbe tornaCartellaPrecedente
+        let cur = cartellaCorrente;
+        const pila = [...cronologiaCartelle];
+        for (;;) {
+          let mosso = false;
+          while (pila.length) {
+            const prec = pila.pop();
+            if (prec !== cur && (prec === null || trovaCartella(prec))) { cur = prec; n++; mosso = true; break; }
+          }
+          if (mosso) continue;
+          if (cur !== null) { cur = null; n++; }
+          break;
+        }
+      }
+      if (pagina !== prefApp.paginaIniziale) n++;
+      return n;
     }
+
+    const inSchermataIniziale = () => passiIndietro() === 0;
 
     function aggiornaGuardiaIndietro() {
       clearTimeout(attesaGuardia);
-      const guardia = () => !!(history.state && history.state.pnIndietro);
-      if (!inSchermataIniziale()) {
-        if (!guardia()) { try { history.pushState({ pnIndietro: true }, ''); } catch (e) {} }
+      const servono = passiIndietro(), ci_sono = indiceGuardia();
+      if (servono > ci_sono) {
+        // Si aggiungono solo subito dopo un tocco; altrimenti al prossimo tocco
+        if (!toccoRecente()) return;
+        try { for (let i = ci_sono + 1; i <= servono; i++) history.pushState({ pnIndietro: i }, ''); } catch (e) {}
         return;
       }
-      // Tornati alla schermata iniziale (es. dal menu): si toglie la guardia, così un "indietro" chiude l'app.
-      // Si aspetta un attimo: spesso subito dopo si apre un altro popup.
-      attesaGuardia = setTimeout(() => {
-        if (inSchermataIniziale() && guardia()) {
-          saltaPopstate = true;
-          try { history.back(); } catch (e) { saltaPopstate = false; }
-        }
-      }, 80);
+      if (servono < ci_sono) {
+        // Troppe guardie (es. si è tornati indietro con la freccia o dal menu): si tolgono quelle in più.
+        // Si aspetta un attimo: spesso subito dopo si apre un altro popup.
+        attesaGuardia = setTimeout(() => {
+          const extra = indiceGuardia() - passiIndietro();
+          if (extra > 0) { saltaPopstate++; try { history.go(-extra); } catch (e) { saltaPopstate--; } }
+        }, 80);
+      }
     }
 
     window.addEventListener('popstate', () => {
-      if (saltaPopstate) { saltaPopstate = false; aggiornaGuardiaIndietro(); return; }
+      if (saltaPopstate > 0) { saltaPopstate--; return; }
       indietroTelefono();
-      aggiornaGuardiaIndietro();
+      aggiornaGuardiaIndietro(); // qui può solo togliere guardie: non c'è un tocco recente
     });
 
-    // Dopo ogni tocco (menu, popup, ricerca aperti o chiusi) si controlla se serve la guardia
-    ['click', 'contextmenu'].forEach(tipo => document.addEventListener(tipo, () => setTimeout(aggiornaGuardiaIndietro, 0)));
+    // Dopo ogni tocco si controlla se servono altre guardie (il tocco permette di aggiungerle)
+    ['click', 'contextmenu', 'pointerup', 'touchend', 'keydown'].forEach(tipo =>
+      document.addEventListener(tipo, () => setTimeout(aggiornaGuardiaIndietro, 0), true));
 
     function indietroTelefono() {
       if (apertoIndietro('popOverlay')) { chiudiAzioni(); return; }
