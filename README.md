@@ -25,7 +25,7 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
   - **lazo** (cerchio tratteggiato): si gira intorno ai tratti per selezionarli; poi si trascinano per spostarli, la maniglia in basso a destra li ingrandisce o rimpicciolisce, quella in alto li ruota. Sopra compaiono *Taglia*, *Copia*, *Incolla*, *Elimina*, *Cambia stile*. Dopo Taglia o Copia, un tocco col lazo su un punto vuoto mostra *Incolla*.
   - Annulla e Ripeti valgono anche per il disegno. Il foglio si allunga da solo se si disegna in fondo.
 - **+ in alto a destra** (dentro una nota): *Immagine* (dalla galleria, dai file o da altre app), *Camera* (scatta una foto), *Tabella* (3×3). Le foto vengono rimpicciolite per occupare meno spazio. Ogni immagine e tabella ha i suoi **⋮**: per le immagini *Piccola / Media / Grande* ed *Elimina*; per le tabelle *Aggiungi riga / colonna*, *Togli ultima riga / colonna*, *Elimina tabella*. Nelle celle Invio passa alla cella successiva. Tenendo premuti i ⋮ si sposta il blocco.
-- **Barra degli strumenti** sempre visibile: in fondo allo schermo, oppure attaccata sopra la tastiera quando si scrive (il testo scorre da solo per tenere visibile il punto in cui si scrive). Pulsanti:
+- **Barra degli strumenti** sempre visibile: in fondo allo schermo, oppure attaccata sopra la tastiera quando si scrive (quando si apre la tastiera e a ogni lettera scritta il testo scorre da solo fino al punto in cui si scrive; tra una lettera e l'altra si può scorrere liberamente la nota). Pulsanti:
   - **☑ Checklist**: trasforma in voci spuntabili tutte le righe selezionate (o la riga col cursore), o di nuovo in testo;
   - **Aa**: stile della riga, *Titolo 2*, *Titolo 3*, *Corpo 1*, *Corpo 2* (normale);
   - **dimensione** (il numero): grandezza del testo selezionato, da 10 a 40;
@@ -183,7 +183,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.26'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.27'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

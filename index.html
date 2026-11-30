@@ -5138,7 +5138,10 @@
       mostraToast('Nota bloccata: sbloccala col lucchetto nel menu ⋮');
     }
 
-    // ----- Tastiera: la barra resta attaccata sopra la tastiera e il cursore resta visibile -----
+    // ----- Tastiera: la barra resta attaccata sopra la tastiera -----
+    // Il cursore viene riportato in vista solo quando la tastiera si apre (o si alza) e quando si scrive:
+    // mentre si scorre la nota con la tastiera aperta si è liberi di guardare altrove.
+    let altezzaTastiera = 0;
     function aggiornaTastiera() {
       const vv = window.visualViewport;
       if (!vv) return;
@@ -5147,7 +5150,9 @@
       const su = kb > 60;
       document.documentElement.style.setProperty('--tastiera', (su ? kb / zoom : 0) + 'px');
       document.body.classList.toggle('tastiera-su', su);
-      if (paginaCorrente === 'notaEdit') assicuraCursoreVisibile();
+      const siAlza = su && kb > altezzaTastiera + 60;
+      altezzaTastiera = su ? kb : 0;
+      if (siAlza && paginaCorrente === 'notaEdit') assicuraCursoreVisibile();
     }
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', aggiornaTastiera);
