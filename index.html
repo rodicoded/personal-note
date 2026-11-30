@@ -436,6 +436,7 @@
     .section h3 { margin: 0 0 12px; font-size: 0.95rem; }
     .riga-switch { display: flex; align-items: center; gap: 14px; padding: 10px 0; cursor: pointer; }
     .riga-switch + .riga-switch { border-top: 1px solid var(--border); }
+    .avanzate .riga-switch + h3 { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
     .rs-testo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.88rem; }
     .rs-testo .muted { font-size: 0.74rem; line-height: 1.4; }
     .switch {
@@ -1797,6 +1798,12 @@
         <span class="rs-testo"><b>Trasforma [ ] e [v] in checkbox</b>
           <span class="muted">Una riga che inizia con [ ] diventa una casella da spuntare, con [v] (o [x]) una casella già spuntata. Vale anche per le note già presenti e per il testo incollato da altre app. Spegnendolo le caselle già create restano.</span></span>
         <input type="checkbox" class="switch" role="switch" id="swCheckbox" onchange="impostaAvanzata('checkboxDaTesto', this.checked)" />
+      </label>
+      <h3>Week</h3>
+      <label class="riga-switch">
+        <span class="rs-testo"><b>Togli le attività fatte dopo mezzanotte</b>
+          <span class="muted">Aprendo l'app in un giorno nuovo, le attività spuntate dei giorni e di To Do vanno nel Cestino. Se venivano da una nota, lì restano spuntate.</span></span>
+        <input type="checkbox" class="switch" role="switch" id="swPulisciWeek" onchange="impostaAvanzata('pulisciWeek', this.checked)" />
       </label>
     </section>
   </main>
@@ -7600,7 +7607,7 @@
     const ICONA_OCCHIO_NO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20"/></svg>';
     const ICONA_BANDIERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>';
 
-    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [], avanzate: { collegamenti: false, checkboxDaTesto: false } };
+    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [], avanzate: { collegamenti: false, checkboxDaTesto: false, pulisciWeek: true } };
 
     function caricaPrefApp() {
       const p = leggi(PREF_APP_KEY, {}) || {};
@@ -7613,7 +7620,7 @@
       const nascoste = (p.nascoste || []).filter(id => ids.includes(id) && id !== iniziale);
       const av = p.avanzate || {};
       prefApp = { ordineMenu: ordine, paginaIniziale: iniziale, nascoste,
-        avanzate: { collegamenti: !!av.collegamenti, checkboxDaTesto: !!av.checkboxDaTesto } };
+        avanzate: { collegamenti: !!av.collegamenti, checkboxDaTesto: !!av.checkboxDaTesto, pulisciWeek: av.pulisciWeek !== false } };
     }
     const salvaPrefApp = () => scrivi(PREF_APP_KEY, prefApp);
     const nomeSezione = id => SEZIONI_MENU.find(s => s.id === id).nome;
@@ -7666,6 +7673,7 @@
       const av = prefApp.avanzate;
       document.getElementById('swCollegamenti').checked = !!av.collegamenti;
       document.getElementById('swCheckbox').checked = !!av.checkboxDaTesto;
+      document.getElementById('swPulisciWeek').checked = !!av.pulisciWeek;
     }
 
     function impostaAvanzata(chiave, valore) {
@@ -7674,6 +7682,10 @@
       if (chiave === 'checkboxDaTesto' && valore) {
         const k = convertiCheckboxTutteLeNote();
         mostraToast(k ? `${k === 1 ? '1 riga trasformata' : k + ' righe trasformate'} in checkbox` : 'Attivo: le righe con [ ] o [v] diventeranno checkbox');
+      } else if (chiave === 'pulisciWeek' && valore) {
+        // Si riparte da oggi: le voci spuntate mentre era spento si tolgono alla prossima mezzanotte
+        if (week) { week.ultimaPulizia = chiaveGiorno(); salvaWeek(); }
+        mostraToast('Attivo: le attività fatte si toglieranno dopo mezzanotte');
       } else {
         mostraToast(valore ? 'Attivo' : 'Disattivato');
       }
@@ -8299,7 +8311,7 @@
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
     function pulisciWeekFatte() {
-      if (!week) return;
+      if (!week || !prefApp.avanzate.pulisciWeek) return;
       const oggi = chiaveGiorno();
       if (week.ultimaPulizia === oggi) return;
       // Prima volta: si parte da oggi (le voci spuntate prima di questa versione si tolgono a mezzanotte)

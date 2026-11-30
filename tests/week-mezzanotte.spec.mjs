@@ -68,3 +68,24 @@ test('prima volta con questa versione: niente viene tolto subito, solo alla mezz
   expect(await testiWeek(page)).toEqual({ lun: ['Dentista'], ven: [], todo: ['Catena'] });
   await expect(page.locator('.wk-item', { hasText: 'Palestra' })).toHaveCount(0);
 });
+
+test('Impostazioni avanzate: l\'interruttore è acceso all\'inizio; spento non si toglie niente, riacceso riparte da oggi', async ({ page }) => {
+  await apriApp(page);
+  await page.evaluate(() => mostraPagina('impostazioni'));
+  const sw = page.getByRole('switch', { name: /Togli le attività fatte dopo mezzanotte/ });
+  await expect(sw).toBeChecked();
+  await sw.uncheck();
+  await prepara(page, '2020-01-01');
+  // Spento: dopo il riavvio resta tutto
+  expect(await testiWeek(page)).toEqual({ lun: ['Palestra', 'Dentista'], ven: ['Corona'], todo: ['Catena', 'Bollette'] });
+  await page.evaluate(() => mostraPagina('impostazioni'));
+  await expect(page.getByRole('switch', { name: /Togli le attività fatte/ })).not.toBeChecked();
+
+  // Riacceso: niente sparisce subito, solo dal giorno dopo
+  await page.getByRole('switch', { name: /Togli le attività fatte/ }).check();
+  await expect(page.locator('#toast')).toContainText('dopo mezzanotte');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  expect((await testiWeek(page)).lun).toEqual(['Palestra', 'Dentista']);
+  await page.evaluate(() => { week.ultimaPulizia = '2020-01-01'; document.dispatchEvent(new Event('visibilitychange')); });
+  expect((await testiWeek(page)).lun).toEqual(['Dentista']);
+});
