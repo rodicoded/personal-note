@@ -85,6 +85,9 @@ Voce del menu subito sopra Impostazioni.
 ### Impostazioni
 - Tema chiaro, scuro o automatico (segue il sistema) e colore principale dell'app.
 - **Impostazioni delle sezioni**: per ogni sezione del menu laterale un **occhio** (mostra o nasconde la sezione nel menu), una **bandierina** (la sezione che si apre all'avvio, Week se non si sceglie altro) e i **⋮** da tenere premuti per trascinarla e cambiare l'ordine. La sezione all'avvio non si può nascondere; Impostazioni resta sempre in fondo.
+- **Impostazioni avanzate** (in fondo), con interruttori:
+  - *Mostra collegamenti nelle note*: indirizzi web (anche senza www, es. caltopo.com), email e numeri di telefono diventano collegamenti blu sottolineati; toccandoli si aprono (sito, app della posta, telefono).
+  - *Trasforma [ ] e [v] in checkbox*: le righe delle note che iniziano con `[ ]` (o `[]`) diventano caselle da spuntare, quelle con `[v]` (o `[x]`) caselle già spuntate. Vale mentre si scrive, incollando testo da altre app e per le note già presenti. Spegnendolo, le caselle già create restano.
 - **Zoom** dell'app: Piccolo, Normale, Grande, Molto grande (ingrandisce testi, pulsanti e spazi in proporzione).
 - Le barre di sistema di Android (in alto e la barra di navigazione in basso) prendono il colore dello sfondo dell'app.
 
@@ -157,7 +160,7 @@ I dati sono salvati sul dispositivo in **IndexedDB** (database `personal-note`, 
 | `obiettivi` | Obiettivi |
 | `note` | Note (per ogni riga: testo, formattazione, stile, checklist, oppure immagine/tabella; per la nota: colore, sfondo della pagina, bloccata, disegno) |
 | `cartelle` | Cartelle (l'ordine nell'elenco è l'ordine di visualizzazione) |
-| `preferenzeApp` | Ordine del menu laterale, sezioni nascoste e sezione all'avvio |
+| `preferenzeApp` | Ordine del menu laterale, sezioni nascoste, sezione all'avvio e impostazioni avanzate |
 | `preferenzeNote` | Vista, ordinamento, preferiti in alto, cartelle aperte nel menu |
 | `workout` | Esercizi per giorno, vista scelta e note |
 | `week` | Checklist dei giorni e To Do (con orario, tag, data di creazione), vista scelta |
@@ -177,7 +180,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.18'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.19'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

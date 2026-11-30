@@ -30,6 +30,8 @@ export function pulsantePopup(page, indice) {
 // Ricarica dopo aver atteso che tutte le scritture siano su disco
 export async function ricarica(page) {
   await page.evaluate(() => window.Archivio && window.Archivio.svuota());
+  // Lascia finire il riordino della cronologia del tasto indietro (avviene poco dopo ogni tocco)
+  await page.waitForTimeout(150);
   await page.reload();
   await attendiPronta(page);
 }

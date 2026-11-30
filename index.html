@@ -434,6 +434,26 @@
       margin-bottom: 14px;
     }
     .section h3 { margin: 0 0 12px; font-size: 0.95rem; }
+    .riga-switch { display: flex; align-items: center; gap: 14px; padding: 10px 0; cursor: pointer; }
+    .riga-switch + .riga-switch { border-top: 1px solid var(--border); }
+    .rs-testo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.88rem; }
+    .rs-testo .muted { font-size: 0.74rem; line-height: 1.4; }
+    .switch {
+      -webkit-appearance: none; appearance: none; flex-shrink: 0; position: relative; margin: 0;
+      width: 46px; height: 26px; border-radius: 13px; cursor: pointer;
+      background: color-mix(in srgb, var(--text-muted) 45%, transparent); transition: background 0.15s ease;
+    }
+    .switch::after {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.15s ease;
+    }
+    .switch:checked { background: var(--primary); }
+    .switch:checked::after { transform: translateX(20px); }
+    /* Collegamenti nelle note */
+    :root { --link: #1a62d6; }
+    :root[data-mode="dark"] { --link: #8ab4f8; }
+    @media (prefers-color-scheme: dark) { :root[data-mode="auto"] { --link: #8ab4f8; } }
+    .link-nota { color: var(--link); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
     .settings-group-title {
       width: 100%; max-width: var(--larghezza);
       font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
@@ -1756,6 +1776,20 @@
       <h3>Zoom</h3>
       <p class="muted zoom-nota">Ingrandisce o rimpicciolisce testi e pulsanti di tutta l'app.</p>
       <div class="mode-options zoom-options" id="zoomOptions"></div>
+    </section>
+    <div class="settings-group-title">Impostazioni avanzate</div>
+    <section class="section avanzate">
+      <h3>Note</h3>
+      <label class="riga-switch">
+        <span class="rs-testo"><b>Mostra collegamenti nelle note</b>
+          <span class="muted">Indirizzi web, email e numeri di telefono diventano collegamenti blu da toccare.</span></span>
+        <input type="checkbox" class="switch" role="switch" id="swCollegamenti" onchange="impostaAvanzata('collegamenti', this.checked)" />
+      </label>
+      <label class="riga-switch">
+        <span class="rs-testo"><b>Trasforma [ ] e [v] in checkbox</b>
+          <span class="muted">Una riga che inizia con [ ] diventa una casella da spuntare, con [v] (o [x]) una casella già spuntata. Vale anche per le note già presenti e per il testo incollato da altre app. Spegnendolo le caselle già create restano.</span></span>
+        <input type="checkbox" class="switch" role="switch" id="swCheckbox" onchange="impostaAvanzata('checkboxDaTesto', this.checked)" />
+      </label>
     </section>
   </main>
 
@@ -4379,6 +4413,7 @@
       const ed = document.getElementById('editorNota');
       ed.style.setProperty('--nc', c || 'var(--surface)');
       ed.style.setProperty('--nt', c ? testoSuColore(c) : 'var(--text)');
+      if (c) ed.style.setProperty('--link', testoSuColore(c) === '#232323' ? '#1450b8' : '#9cc3ff'); else ed.style.removeProperty('--link');
       ed.classList.toggle('colorata', !!c);
       ed.dataset.sfondo = n.sfondo || '';
       ed.classList.toggle('bloccata', !!n.bloccata);
@@ -4460,7 +4495,8 @@
       // I controlli (casella e ⋮) stanno all'inizio del blocco, fuori dal testo e non modificabili
       const controlli = lista ? `<span class="riga-ctrl riga-ctrl-sx" contenteditable="false"><input type="checkbox" tabindex="-1" aria-label="Fatto" ${r.check ? 'checked' : ''} ${bloccata ? 'disabled' : ''}></span>`
         + `<span class="riga-ctrl riga-ctrl-dx" contenteditable="false"><button type="button" class="riga-menu" tabindex="-1" aria-label="Opzioni voce">${ICONA_PUNTINI}</button></span>` : '';
-      return `<div class="riga-nota${lista ? ' lista' : ''}${r.check ? ' done' : ''}" ${attr}>${controlli}${htmlDiRiga(r) || '<br>'}</div>`;
+      const contenuto = prefApp.avanzate && prefApp.avanzate.collegamenti ? linkifica(htmlDiRiga(r)) : htmlDiRiga(r);
+      return `<div class="riga-nota${lista ? ' lista' : ''}${r.check ? ' done' : ''}" ${attr}>${controlli}${contenuto || '<br>'}</div>`;
     }
 
     function renderRigheNota(sel = null) {
@@ -4904,7 +4940,14 @@
       sincronizzaVersoWeek(r);
       tocca(n);
       const fine = nuove[nuove.length - 1];
-      renderRigheNota(cursore(fine.id, pezzi[ultimo].length));
+      let tolti = 0;
+      if (prefApp.avanzate.checkboxDaTesto && pezzi.some(x => RE_CHECKBOX_TESTO.test(x))) {
+        // Elenco incollato con [ ] e [v]: decidono loro quali righe sono caselle (le altre restano testo)
+        nuove.forEach(x => { x.check = null; });
+        if (!prima.testo && RE_CHECKBOX_TESTO.test(pezzi[0])) r.check = null;
+        [r, ...nuove].forEach(x => { const k = convertiRigaCheckbox(x); if (x === fine) tolti = k; });
+      }
+      renderRigheNota(cursore(fine.id, Math.max(0, pezzi[ultimo].length - tolti)));
       assicuraCursoreVisibile();
     }
 
@@ -5163,13 +5206,16 @@
         const { riparare, cambiate } = leggiRigheDalCampo();
         cambiate.forEach(r => sincronizzaVersoWeek(r));
         tocca(n);
+        if (!e.isComposing && convertiCheckboxAlCursore(n, cambiate)) return;
         if (riparare && !e.isComposing) renderRigheNota(leggiSelezione());
         else { aggiornaVuota(); aggiornaGruppo(); }
         assicuraCursoreVisibile();
       });
 
       campo.addEventListener('compositionend', () => {
-        const { riparare } = leggiRigheDalCampo();
+        const n = trovaNota(notaAperta);
+        const { riparare, cambiate } = leggiRigheDalCampo();
+        if (n && convertiCheckboxAlCursore(n, cambiate)) return;
         if (riparare) renderRigheNota(leggiSelezione());
       });
 
@@ -5177,6 +5223,7 @@
 
       // Casella e ⋮: non spostano il cursore né aprono la tastiera; tenendo premuti i ⋮ si trascina la voce
       campo.addEventListener('pointerdown', e => {
+        if (e.target.closest('a.link-nota')) { e.preventDefault(); return; }
         const bm = e.target.closest('.blocco-menu');
         if (bm) {
           e.preventDefault();
@@ -5195,6 +5242,14 @@
       });
 
       campo.addEventListener('click', e => {
+        const link = e.target.closest('a.link-nota');
+        if (link) {
+          e.preventDefault();
+          const s = window.getSelection();
+          if (s && !s.isCollapsed && link.contains(s.anchorNode)) return; // si sta selezionando il testo
+          window.open(link.href, link.href.startsWith('http') ? '_blank' : '_self', 'noopener');
+          return;
+        }
         const bm = e.target.closest('.blocco-menu');
         if (bm) {
           e.preventDefault();
@@ -6145,6 +6200,86 @@
           renderRigheNota(cursore(dopo.id, 0));
         } else impostaSelezione(cursore(dopo.id, 0));
       }
+    }
+
+    // ----- Impostazioni avanzate: collegamenti e [ ] / [v] come checkbox -----
+    // Indirizzi web (http, https, www., oppure nomi come caltopo.com), email e numeri di telefono (almeno 9 cifre)
+    const RE_COLLEGAMENTO = /((?:https?:\/\/|www\.)[^\s<>"]*[^\s<>".,;:!?)\]]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b[a-z0-9][\w-]*(?:\.[\w-]+)*\.(?:com|it|net|org|eu|io|app|dev|info|co|uk|de|fr|es|ch|me|tv|edu|gov|ly|gl|be)\b(?:\/[^\s<>"]*[^\s<>".,;:!?)\]])?|\+?\d[\d .\/-]{7,}\d)/gi;
+
+    // Avvolge i collegamenti in <a> solo nel disegno: non vengono salvati (rileggendo il campo si tolgono)
+    function linkifica(html) {
+      return (html || '').split(/(<[^>]+>)/).map(pezzo => pezzo.startsWith('<') ? pezzo : pezzo.replace(RE_COLLEGAMENTO, m => {
+        const vero = m.replace(/&amp;/g, '&').replace(/&#039;/g, "'");
+        let href;
+        if (/^https?:\/\//i.test(vero)) href = vero;
+        else if (vero.includes('@')) href = 'mailto:' + vero;
+        else if (/[a-z]/i.test(vero)) href = 'https://' + vero;
+        else {
+          const cifre = vero.replace(/[^\d+]/g, '');
+          if (cifre.replace('+', '').length < 9) return m;
+          href = 'tel:' + cifre;
+        }
+        return `<a class="link-nota" href="${escapeHtml(href)}">${m}</a>`;
+      })).join('');
+    }
+
+    // Una riga che inizia con [ ], [] , [v] o [x] diventa una voce di checklist (spuntata con v o x).
+    // Restituisce quanti caratteri ha tolto dall'inizio (0 se non era da trasformare).
+    const RE_CHECKBOX_TESTO = /^[ \t]*\[([ vVxX]?)\][ \t]?/;
+    function convertiRigaCheckbox(r, inScrittura = false) {
+      if (!r || r.tipo || r.check != null) return 0;
+      const m = RE_CHECKBOX_TESTO.exec(r.testo || '');
+      if (!m) return 0;
+      // Mentre si scrive si aspetta il carattere dopo la parentesi (di solito lo spazio), così non resta in testa
+      if (inScrittura && (r.testo || '').length <= m[0].length && !/[ 	]$/.test(m[0])) return 0;
+      const k = m[0].length;
+      r.check = /[vVxX]/.test(m[1]);
+      if (r.html != null) {
+        // Toglie i primi k caratteri anche dal testo formattato
+        const d = document.createElement('div');
+        d.innerHTML = r.html;
+        let resto = k;
+        const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+        while (resto > 0 && w.nextNode()) {
+          const t = w.currentNode, via = Math.min(resto, t.data.length);
+          t.data = t.data.slice(via);
+          resto -= via;
+        }
+        const c = contenutoDa(d);
+        r.testo = c.testo;
+        r.html = c.html;
+      } else {
+        r.testo = r.testo.slice(k);
+      }
+      return k;
+    }
+
+    function convertiCheckboxTutteLeNote() {
+      let k = 0;
+      note.forEach(n => (n.righe || []).forEach(r => { if (convertiRigaCheckbox(r)) k++; }));
+      if (k) {
+        salvaNote();
+        if (paginaCorrente === 'notaEdit') renderRigheNota();
+        if (paginaCorrente === 'note') renderNote();
+      }
+      return k;
+    }
+
+    // Mentre si scrive: trasforma le righe appena cambiate e rimette il cursore al suo posto
+    function convertiCheckboxAlCursore(n, righe) {
+      if (!prefApp.avanzate.checkboxDaTesto || !righe || !righe.length) return false;
+      const sel = leggiSelezione();
+      let cambiato = false;
+      righe.forEach(r => {
+        const k = convertiRigaCheckbox(r, true);
+        if (!k) return;
+        cambiato = true;
+        if (sel) ['inizio', 'fine'].forEach(x => { if (sel[x].id === String(r.id)) sel[x].off = Math.max(0, sel[x].off - k); });
+      });
+      if (!cambiato) return false;
+      tocca(n);
+      renderRigheNota(sel);
+      return true;
     }
 
     function testoCondivisoNota(n) {
@@ -7294,7 +7429,7 @@
     const ICONA_OCCHIO_NO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20"/></svg>';
     const ICONA_BANDIERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>';
 
-    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [] };
+    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [], avanzate: { collegamenti: false, checkboxDaTesto: false } };
 
     function caricaPrefApp() {
       const p = leggi(PREF_APP_KEY, {}) || {};
@@ -7305,7 +7440,9 @@
       const iniziale = ids.includes(p.paginaIniziale) ? p.paginaIniziale : 'week';
       // La sezione all'avvio è sempre visibile
       const nascoste = (p.nascoste || []).filter(id => ids.includes(id) && id !== iniziale);
-      prefApp = { ordineMenu: ordine, paginaIniziale: iniziale, nascoste };
+      const av = p.avanzate || {};
+      prefApp = { ordineMenu: ordine, paginaIniziale: iniziale, nascoste,
+        avanzate: { collegamenti: !!av.collegamenti, checkboxDaTesto: !!av.checkboxDaTesto } };
     }
     const salvaPrefApp = () => scrivi(PREF_APP_KEY, prefApp);
     const nomeSezione = id => SEZIONI_MENU.find(s => s.id === id).nome;
@@ -7354,7 +7491,25 @@
       renderPrefApp();
     }
 
+    function renderAvanzate() {
+      const av = prefApp.avanzate;
+      document.getElementById('swCollegamenti').checked = !!av.collegamenti;
+      document.getElementById('swCheckbox').checked = !!av.checkboxDaTesto;
+    }
+
+    function impostaAvanzata(chiave, valore) {
+      prefApp.avanzate[chiave] = !!valore;
+      salvaPrefApp();
+      if (chiave === 'checkboxDaTesto' && valore) {
+        const k = convertiCheckboxTutteLeNote();
+        mostraToast(k ? `${k === 1 ? '1 riga trasformata' : k + ' righe trasformate'} in checkbox` : 'Attivo: le righe con [ ] o [v] diventeranno checkbox');
+      } else {
+        mostraToast(valore ? 'Attivo' : 'Disattivato');
+      }
+    }
+
     function renderPrefApp() {
+      renderAvanzate();
       document.getElementById('ordineMenu').innerHTML = prefApp.ordineMenu.map(id => {
         const visibile = !prefApp.nascoste.includes(id);
         const avvio = id === prefApp.paginaIniziale;
@@ -8044,6 +8199,7 @@
       caricaWorkoutWeek();
       caricaPrefApp();
       caricaMappa();
+      if (prefApp.avanzate.checkboxDaTesto) convertiCheckboxTutteLeNote();
       applicaOrdineMenu();
 
       aggiornaBadgeCestino();
