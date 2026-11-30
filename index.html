@@ -968,6 +968,11 @@
     }
     .riga-ctrl-sx { left: 0; }
     .riga-ctrl-sx input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+    /* Voce già nella Week (To Do o un giorno): alone colorato intorno alla casella */
+    .riga-nota.in-todo .riga-ctrl-sx input {
+      border-radius: 3px;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent), 0 0 8px 2px color-mix(in srgb, var(--primary) 55%, transparent);
+    }
     .riga-ctrl-dx { right: -8px; }
     .riga-menu {
       width: 28px; height: 28px; flex-shrink: 0; padding: 0;
@@ -4499,7 +4504,8 @@
       const controlli = lista ? `<span class="riga-ctrl riga-ctrl-sx" contenteditable="false"><input type="checkbox" tabindex="-1" aria-label="Fatto" ${r.check ? 'checked' : ''} ${bloccata ? 'disabled' : ''}></span>`
         + `<span class="riga-ctrl riga-ctrl-dx" contenteditable="false"><button type="button" class="riga-menu" tabindex="-1" aria-label="Opzioni voce">${ICONA_PUNTINI}</button></span>` : '';
       const contenuto = prefApp.avanzate && prefApp.avanzate.collegamenti ? linkifica(htmlDiRiga(r)) : htmlDiRiga(r);
-      return `<div class="riga-nota${lista ? ' lista' : ''}${r.check ? ' done' : ''}" ${attr}>${controlli}${contenuto || '<br>'}</div>`;
+      const inWeek = lista && voceCollegata(r) ? ' in-todo' : '';
+      return `<div class="riga-nota${lista ? ' lista' : ''}${r.check ? ' done' : ''}${inWeek}" ${attr}>${controlli}${contenuto || '<br>'}</div>`;
     }
 
     function renderRigheNota(sel = null) {
@@ -5493,6 +5499,8 @@
       voce.check = !!riga.check;
       week.todo.push(voce);
       riga.inToDo = voce.id;
+      const blocco = bloccoDaId(riga.id);
+      if (blocco) blocco.classList.add('in-todo');
       tocca(n);
       salvaWeek();
       if (!silenzioso) mostraToast('Aggiunta a To Do della Week');
