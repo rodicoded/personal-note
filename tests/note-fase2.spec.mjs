@@ -67,7 +67,7 @@ test('Checklist trasforma tutte le righe selezionate; più voci selezionate hann
   await expect(page.locator('#menuGruppoN')).toHaveText('3 voci');
   await expect(page.locator('#notaRighe .in-gruppo')).toHaveCount(3);
   await page.locator('#menuGruppo').click();
-  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Aggiungi a To Do (3)', 'Elimina (3)']);
+  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica (3)', 'Aggiungi a To Do (3)', 'Elimina (3)']);
   await page.locator('#genMenu .pop-item', { hasText: 'Aggiungi a To Do' }).click();
   await expect(page.locator('#toast')).toContainText('3 voci aggiunte');
   expect(await page.evaluate(() => week.todo.map(v => v.testo))).toEqual(['Corona', 'Catena', 'Pedali']);
@@ -161,7 +161,7 @@ test('menu ⋮ della nota: icone, Stile della nota e lucchetto che impedisce le 
   await apriApp(page);
   await nuovaNota(page, 'Bloccami', ['testo']);
   await page.locator('#btnNotaMenu').click();
-  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Stile della nota', 'Sposta in cartella', 'Colore nota', 'Copia testo']);
+  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Stile della nota', 'Sposta in cartella', 'Colore nota', 'Imposta Tag', 'Copia testo']);
   for (const nome of ['Aggiungi ai preferiti', 'Blocca la nota', 'Condividi', 'Elimina']) {
     await expect(page.locator(`#genMenu .pop-icona[aria-label="${nome}"]`)).toBeVisible();
   }

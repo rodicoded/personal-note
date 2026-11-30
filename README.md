@@ -31,9 +31,10 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
   - **dimensione** (il numero): grandezza del testo selezionato, da 10 a 40;
   - **T rossa**: colore del testo; **T gialla**: sfondo del testo (evidenziatore); il primo cerchio toglie il colore, l'ultimo permette di sceglierne uno qualsiasi. Sul testo evidenziato le lettere diventano scure o chiare per restare leggibili;
   - **↶ ↷**: annulla e ripeti le modifiche.
-- **Menu ⋮ della nota**: *Stile della nota* (sfondo della pagina: vuota, a righe, a righe strette o larghe, griglia, quadretti), *Sposta in cartella*, *Colore nota*, *Copia testo* e in fondo le icone **stella** (preferita), **lucchetto** (blocca la nota: non si può modificare finché non la sblocchi), **condividi** (manda il testo a un'altra app; se il telefono non lo permette lo copia negli appunti) e **cestino** (elimina).
+- **Menu ⋮ della nota**: *Stile della nota* (sfondo della pagina: vuota, a righe, a righe strette o larghe, griglia, quadretti), *Sposta in cartella*, *Colore nota*, *Imposta Tag*, *Copia testo* e in fondo le icone **stella** (preferita), **lucchetto** (blocca la nota: non si può modificare finché non la sblocchi), **condividi** (manda il testo a un'altra app; se il telefono non lo permette lo copia negli appunti) e **cestino** (elimina).
+- **Imposta Tag** (menu ⋮ della nota): sceglie un tag della nota (scritto nuovo o tra quelli già usati nell'app, che vengono proposti). Ogni **nuovo** checkbox della nota lo riceve da solo; quelli già presenti solo se si spunta *Aggiungilo anche ai checkbox già presenti*. Da *Modifica* di ogni checkbox lo si può togliere (e non torna) o aggiungerne altri. Il tag della nota compare sotto il titolo (# Lavoro).
 - Ogni voce di checklist di una nota ha i suoi **⋮**: *Modifica* (testo, orario, tag, data di creazione, come nella Week), *Aggiungi a To Do*, che la mette nella lista To Do della Week, ed *Elimina* (se la voce è anche nella Week chiede se toglierla anche da lì). **Tenendo premuti i ⋮** si trascina la voce per cambiarne l'ordine.
-- **Più voci di checklist selezionate insieme**: le righe si colorano, i loro ⋮ spariscono e compare un unico **⋮ N voci** con *Aggiungi a To Do* ed *Elimina* per tutte; tenendolo premuto si spostano tutte insieme.
+- **Più voci di checklist selezionate insieme**: le righe si colorano, i loro ⋮ spariscono e compare un unico **⋮ N voci** con *Modifica*, *Aggiungi a To Do* ed *Elimina* per tutte. *Modifica* aggiunge o toglie tag a tutte le voci insieme (i tag presenti solo in alcune mostrano quante, es. 2/3, e si possono mettere *a tutte*); gli altri tag di ogni voce restano com'erano; tenendolo premuto si spostano tutte insieme.
 - **Colore della nota**: 22 colori già pronti (chiari e scuri) più *Scegli…* per un colore qualsiasi; sui colori scuri il testo diventa chiaro.
 - **Freccia indietro** in alto a sinistra: torna alla cartella in cui eri prima, anche se sei arrivato a quella attuale dal menu laterale; quando non c'è più niente da ripercorrere torna alla pagina Note.
 - La voce della nota e quella della Week restano **collegate**, anche se nella Week viene spostata in un giorno: testo, orario, tag e spunta cambiati da una parte cambiano anche dall'altra. Nel box di Modifica compare "In: To Do, Progetto" (o il giorno e il nome della nota). Eliminandola dalla Week l'app chiede se toglierla solo da lì o anche dalla nota.
@@ -180,7 +181,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.22'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.23'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

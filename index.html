@@ -1321,6 +1321,9 @@
       background: var(--surface-2); border-radius: 8px; padding: 8px 10px;
     }
     .mv-info b { color: var(--text); font-weight: 600; }
+    .mv-check { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; color: var(--text); }
+    .mv-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .mv-parziale { opacity: 0.75; font-size: 0.72em; margin-left: 2px; }
     .wk-testo {
       flex: 1; min-width: 0; min-height: 1.4em; outline: none; color: var(--text);
       font-size: 0.9rem; line-height: 1.4; padding: 9px 0;
@@ -4428,7 +4431,7 @@
 
     function aggiornaMetaEditor(n) {
       document.getElementById('notaMeta').textContent =
-        (n.bloccata ? '🔒 Bloccata · ' : '') + (n.preferita ? '★ Preferita · ' : '') + 'Modificata ' + dataBreve(n.modificataIl);
+        (n.bloccata ? '🔒 Bloccata · ' : '') + (n.preferita ? '★ Preferita · ' : '') + (n.tagNota ? '# ' + n.tagNota + ' · ' : '') + 'Modificata ' + dataBreve(n.modificataIl);
     }
 
     function adattaAltezza(el) {
@@ -4505,6 +4508,7 @@
       if (!n || !campo) return;
       if (!n.righe || !n.righe.length) n.righe = [nuovaRigaNota()];
       n.righe.forEach(r => { if (r.id == null) r.id = nuovoId(); });
+      applicaTagNota(n);
       campo.innerHTML = n.righe.map(r => htmlRiga(r, n.bloccata)).join('');
       campo.contentEditable = n.bloccata ? 'false' : 'true';
       aggiornaVuota();
@@ -5318,6 +5322,7 @@
       const ids = [...gruppoAttuale];
       if (!ids.length) return;
       apriMenuGenerico(ancora, [
+        { testo: `Modifica (${ids.length})`, onClick: () => apriModificaGruppo(ids) },
         { testo: `Aggiungi a To Do (${ids.length})`, onClick: () => aggiungiRigheAToDo(ids) },
         { separatore: true },
         { testo: `Elimina (${ids.length})`, danger: true, onClick: () => eliminaRighe(ids) }
@@ -6316,6 +6321,7 @@
           salvaNote();
           renderEditor();
         }, { libero: true }) },
+        { testo: n.tagNota ? `Imposta Tag (${n.tagNota})` : 'Imposta Tag', onClick: apriImpostaTagNota },
         { testo: 'Copia testo', onClick: async () => {
           const ok = await copiaNegliAppunti(testoCondivisoNota(n));
           mostraToast(ok ? 'Nota copiata negli appunti' : 'Impossibile copiare negli appunti');
@@ -7158,6 +7164,7 @@
     // dove: elenco dei posti in cui si trova la voce (es. ["To Do", "Nota «Commissioni»"])
     function apriModificaMeta(v, dove, onSalva) {
       tagInModifica = [...(v.tag || [])];
+      tagParziali = new Map();
       salvataggioModifica = () => {
         // Un tag scritto ma non ancora confermato con Invio viene aggiunto comunque
         const inSospeso = document.getElementById('mvNuovoTag').value;
@@ -7229,15 +7236,25 @@
       apriModificaMeta(riga, dove, () => { tocca(n); sincronizzaVersoWeek(riga); renderRigheNota(); });
     }
 
+    // Tag presenti solo in alcune delle voci modificate insieme (chiave in minuscolo → "2/3")
+    let tagParziali = new Map();
+    const chiaveTag = t => t.toLocaleLowerCase('it');
+    const argTag = t => JSON.stringify(t).replace(/'/g, '&#39;');
+
     function renderTagModifica() {
-      const scelti = new Set(tagInModifica.map(t => t.toLocaleLowerCase('it')));
+      const scelti = new Set(tagInModifica.map(chiaveTag));
       document.getElementById('mvTags').innerHTML = tagInModifica.length
-        ? tagInModifica.map((t, i) => `
-            <button type="button" class="wk-tag mv-tag" style="--tc:${coloreTag(t)}" aria-label="Togli il tag ${escapeHtml(t)}" onclick="rimuoviTagModifica(${i})">${escapeHtml(t)} ✕</button>`).join('')
+        ? tagInModifica.map((t, i) => {
+            const parz = tagParziali.get(chiaveTag(t));
+            return `
+            <button type="button" class="wk-tag mv-tag" style="--tc:${coloreTag(t)}" aria-label="Togli il tag ${escapeHtml(t)}" onclick="rimuoviTagModifica(${i})">${escapeHtml(t)}${parz ? ` <span class="mv-parziale">${parz}</span>` : ''} ✕</button>`;
+          }).join('')
         : '<span class="muted mv-vuoto">Nessun tag</span>';
-      const suggeriti = tuttiITag().filter(t => !scelti.has(t.toLocaleLowerCase('it')));
+      // Proposti: i tag già usati nell'app, più quelli presenti solo in alcune voci (per metterli a tutte)
+      const parziali = tagInModifica.filter(t => tagParziali.has(chiaveTag(t)));
+      const suggeriti = [...parziali, ...tuttiITag().filter(t => !scelti.has(chiaveTag(t)))];
       document.getElementById('mvSugg').innerHTML = suggeriti.map(t => `
-        <button type="button" class="wk-tag mv-tag sugg" style="--tc:${coloreTag(t)}" onclick='aggiungiTagModifica(${JSON.stringify(t).replace(/'/g, '&#39;')})'>+ ${escapeHtml(t)}</button>`).join('');
+        <button type="button" class="wk-tag mv-tag sugg" style="--tc:${coloreTag(t)}" onclick='aggiungiTagModifica(${argTag(t)})'>+ ${escapeHtml(t)}${tagParziali.has(chiaveTag(t)) ? ' a tutte' : ''}</button>`).join('');
     }
 
     function aggiungiTagModifica(nome) {
@@ -7246,12 +7263,155 @@
       if (input) input.value = '';
       if (!pulito) return;
       if (!tagInModifica.some(t => stessoNome(t, pulito))) tagInModifica.push(pulito);
+      tagParziali.delete(chiaveTag(pulito)); // ora va messo a tutte le voci
       renderTagModifica();
     }
 
     function rimuoviTagModifica(i) {
-      tagInModifica.splice(i, 1);
+      const [tolto] = tagInModifica.splice(i, 1);
+      if (tolto) tagParziali.delete(chiaveTag(tolto));
       renderTagModifica();
+    }
+
+    const htmlCampoTag = (segnaposto, invio) => `
+          <div class="field">
+            <span>Tag</span>
+            <div class="mv-tags" id="mvTags"></div>
+            <input type="text" id="mvNuovoTag" maxlength="20" autocomplete="off" placeholder="${segnaposto}"
+                   onkeydown="if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); ${invio}(this.value); }" />
+            <div class="mv-sugg" id="mvSugg"></div>
+          </div>`;
+
+    // ----- Più voci di checklist di una nota: aggiungere o togliere tag a tutte insieme -----
+    function apriModificaGruppo(ids) {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      leggiRigheDalCampo();
+      const righe = ids.map(id => n.righe.find(r => String(r.id) === String(id))).filter(r => r && r.check != null);
+      if (!righe.length) return;
+      const conta = new Map();
+      righe.forEach(r => (r.tag || []).forEach(t => {
+        const k = chiaveTag(t);
+        if (!conta.has(k)) conta.set(k, { nome: t, volte: 0 });
+        conta.get(k).volte++;
+      }));
+      tagInModifica = [...conta.values()].map(x => x.nome);
+      tagParziali = new Map([...conta].filter(([, x]) => x.volte < righe.length).map(([k, x]) => [k, `${x.volte}/${righe.length}`]));
+      salvataggioModifica = () => {
+        const inSospeso = document.getElementById('mvNuovoTag').value;
+        if (inSospeso.trim()) aggiungiTagModifica(inSospeso);
+        memorizzaPerAnnulla('struttura');
+        righe.forEach(r => {
+          // Restano i tag non tolti; quelli "a tutte" si aggiungono dove mancano
+          const t = (r.tag || []).filter(x => tagInModifica.some(y => stessoNome(x, y)));
+          tagInModifica.forEach(x => {
+            if (!tagParziali.has(chiaveTag(x)) && !t.some(y => stessoNome(y, x))) t.push(x);
+          });
+          r.tag = t;
+          sincronizzaVersoWeek(r);
+        });
+        tocca(n);
+        renderRigheNota();
+        mostraToast(`Tag aggiornati su ${righe.length} voci`);
+        return true;
+      };
+      apriModale('Modifica', `
+        <form class="form" onsubmit="event.preventDefault(); if (salvaModificaVoce()) chiudiModale();">
+          ${htmlCampoTag('Nuovo tag per tutte (Invio per aggiungere)', 'aggiungiTagModifica')}
+          <div class="mv-info">Le modifiche ai tag valgono per tutte le <b>${righe.length} voci</b> selezionate: ogni tag resta separato dagli altri.</div>
+          <button type="submit" hidden></button>
+        </form>`, [
+        { testo: 'Annulla' },
+        { testo: 'Salva', classe: 'primary', onClick: salvaModificaVoce }
+      ], { divisi: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+      renderTagModifica();
+    }
+
+    // ----- Tag della nota: aggiunto da solo a ogni nuovo checkbox della nota -----
+    // n.tagNota = nome del tag; r.tagNotaOk = la voce è già stata considerata (così, se dopo si toglie
+    // il tag da "Modifica", non torna).
+    function applicaTagNota(n) {
+      if (!n || !n.tagNota) return false;
+      let cambiato = false;
+      (n.righe || []).forEach(r => {
+        // Checkbox tornato testo (es. Invio su una voce vuota): il tag automatico va via
+        if (r.check == null && r.tagNotaOk) {
+          delete r.tagNotaOk;
+          if ((r.tag || []).some(t => stessoNome(t, n.tagNota))) r.tag = r.tag.filter(t => !stessoNome(t, n.tagNota));
+          cambiato = true;
+          return;
+        }
+        if (r.check == null || r.tipo || r.tagNotaOk) return;
+        r.tagNotaOk = true;
+        if (!(r.tag || []).some(t => stessoNome(t, n.tagNota))) r.tag = [...(r.tag || []), n.tagNota];
+        cambiato = true;
+      });
+      if (cambiato) salvaNote();
+      return cambiato;
+    }
+
+    let tagNotaScelto = null;
+
+    function apriImpostaTagNota() {
+      const n = trovaNota(notaAperta);
+      if (!n) return;
+      leggiRigheDalCampo();
+      tagNotaScelto = n.tagNota || null;
+      const presenti = n.righe.filter(r => r.check != null && !r.tipo).length;
+      apriModale('Imposta Tag', `
+        <form class="form" onsubmit="event.preventDefault(); if (salvaTagNota()) chiudiModale();">
+          <div class="mv-info">Il tag scelto viene aggiunto da solo a ogni nuovo checkbox di questa nota. Da "Modifica" di ogni checkbox puoi toglierlo o aggiungerne altri.</div>
+          ${htmlCampoTag('Nuovo tag, es. Lavoro (Invio per scegliere)', 'scegliTagNota')}
+          ${presenti ? `<label class="mv-check"><input type="checkbox" id="tnPresenti" /> Aggiungilo anche ai ${presenti} checkbox già presenti</label>` : ''}
+          <button type="submit" hidden></button>
+        </form>`, [
+        { testo: 'Annulla' },
+        { testo: 'Salva', classe: 'primary', onClick: salvaTagNota }
+      ], { divisi: true });
+      document.getElementById('modalBody').style.minHeight = '0';
+      renderTagNotaScelto();
+    }
+
+    function renderTagNotaScelto() {
+      const t = tagNotaScelto;
+      document.getElementById('mvTags').innerHTML = t
+        ? `<button type="button" class="wk-tag mv-tag" style="--tc:${coloreTag(t)}" aria-label="Togli il tag ${escapeHtml(t)}" onclick="scegliTagNota('')">${escapeHtml(t)} ✕</button>`
+        : '<span class="muted mv-vuoto">Nessun tag</span>';
+      document.getElementById('mvSugg').innerHTML = tuttiITag().filter(x => !t || !stessoNome(x, t)).map(x => `
+        <button type="button" class="wk-tag mv-tag sugg" style="--tc:${coloreTag(x)}" onclick='scegliTagNota(${argTag(x)})'>+ ${escapeHtml(x)}</button>`).join('');
+    }
+
+    function scegliTagNota(nome) {
+      const pulito = String(nome).replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+      const input = document.getElementById('mvNuovoTag');
+      if (input) input.value = '';
+      tagNotaScelto = pulito || null;
+      renderTagNotaScelto();
+    }
+
+    function salvaTagNota() {
+      const n = trovaNota(notaAperta);
+      if (!n) return true;
+      const inSospeso = document.getElementById('mvNuovoTag').value;
+      if (inSospeso.trim()) scegliTagNota(inSospeso);
+      const ancheVecchie = !!(document.getElementById('tnPresenti') || {}).checked;
+      memorizzaPerAnnulla('struttura');
+      if (tagNotaScelto) n.tagNota = tagNotaScelto; else delete n.tagNota;
+      // I checkbox già presenti non ricevono il tag (a meno che non lo si chieda)
+      n.righe.forEach(r => {
+        if (r.check == null || r.tipo) return;
+        if (ancheVecchie && n.tagNota && !(r.tag || []).some(t => stessoNome(t, n.tagNota))) {
+          r.tag = [...(r.tag || []), n.tagNota];
+          sincronizzaVersoWeek(r);
+        }
+        r.tagNotaOk = true;
+      });
+      tocca(n);
+      renderRigheNota();
+      aggiornaMetaEditor(n);
+      mostraToast(n.tagNota ? `Tag della nota: ${n.tagNota}` : 'Tag della nota tolto');
+      return true;
     }
 
     // ----- Filtro per tag della lista To Do -----
