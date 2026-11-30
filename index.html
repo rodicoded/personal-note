@@ -6443,6 +6443,7 @@
     }
 
     function titoloCestino(c) {
+      if (c.tipo === 'voceWeek') return c.testo || 'Attività senza testo';
       return c.tipo === 'nota' ? titoloVisibile(c) : c.titolo;
     }
 
@@ -8289,6 +8290,64 @@
       }
     }
 
+    // ===================== PULIZIA DELLA WEEK A MEZZANOTTE =====================
+    // A fine giornata le attività spuntate (giorni e To Do) sono fatte: vanno nel Cestino. Quelle arrivate da
+    // una nota restano nella nota, spuntate, e non sono più collegate alla Week.
+    // Non c'è nessun timer: si controlla solo quando si apre l'app o la si riporta in primo piano; se da
+    // allora è passata la mezzanotte, si fa la pulizia. week.ultimaPulizia = giorno dell'ultima pulizia ("AAAA-MM-GG").
+    const chiaveGiorno = (d = new Date()) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    function pulisciWeekFatte() {
+      if (!week) return;
+      const oggi = chiaveGiorno();
+      if (week.ultimaPulizia === oggi) return;
+      // Prima volta: si parte da oggi (le voci spuntate prima di questa versione si tolgono a mezzanotte)
+      if (!week.ultimaPulizia) { week.ultimaPulizia = oggi; salvaWeek(); return; }
+      // Mentre si scrive nella Week si aspetta un attimo
+      const attivo = document.activeElement;
+      if (attivo && attivo.closest && attivo.closest('.wk-list')) { setTimeout(pulisciWeekFatte, 30000); return; }
+      let tolte = 0, noteToccate = false;
+      [...GIORNI.map(g => g.id), 'todo'].forEach(chiave => {
+        const lista = listaWeek(chiave);
+        for (let i = lista.length - 1; i >= 0; i--) {
+          const v = lista[i];
+          if (!v.check) continue;
+          const c = rigaCollegata(v);
+          if (c && c.riga.inToDo === v.id) { c.riga.inToDo = null; noteToccate = true; }
+          lista.splice(i, 1);
+          cestino.unshift({ ...v, tipo: 'voceWeek', inWeek: chiave, posizione: i, eliminatoIl: Date.now() });
+          tolte++;
+        }
+      });
+      week.ultimaPulizia = oggi;
+      salvaWeek();
+      if (!tolte) return;
+      if (noteToccate) salvaNote();
+      salvaCestino();
+      aggiornaBadgeCestino();
+      if (paginaCorrente === 'week') renderWeek();
+      if (paginaCorrente === 'cestino') renderCestino();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && week) pulisciWeekFatte();
+    });
+
+    // Attività della Week ripristinata dal Cestino: torna dov'era, da fare, e di nuovo collegata alla nota
+    function ripristinaVoceWeek(voce) {
+      const { tipo, inWeek, posizione, eliminatoIl, ...v } = voce;
+      v.check = false;
+      const lista = listaWeek(inWeek) || week.todo;
+      lista.splice(Math.min(posizione ?? lista.length, lista.length), 0, v);
+      const c = rigaCollegata(v);
+      if (c && !voceCollegata(c.riga)) {
+        c.riga.inToDo = v.id;
+        sincronizzaVersoNota(v);
+      }
+      salvaWeek();
+    }
+
     // ===================== CESTINO =====================
     function aggiornaBadgeCestino() {
       document.getElementById('badgeCestino').textContent = cestino.length || '';
@@ -8298,6 +8357,13 @@
       const i = cestino.findIndex(c => c.id === id);
       if (i === -1) return;
       const voce = cestino[i];
+      if (voce.tipo === 'voceWeek') {
+        cestino.splice(i, 1);
+        ripristinaVoceWeek(voce);
+        salvaCestino();
+        renderCestino();
+        return;
+      }
       if (voce.tipo === 'nota' || voce.tipo === 'cartella') {
         cestino.splice(i, 1);
         if (voce.tipo === 'nota') ripristinaNota(voce); else ripristinaCartella(voce);
@@ -8347,6 +8413,11 @@
       if (c.tipo === 'cartella') {
         const s = c.sottocartelle.length, n = c.note.length;
         return `Cartella · ${s} ${s === 1 ? 'sottocartella' : 'sottocartelle'} · ${n} ${n === 1 ? 'nota' : 'note'}`;
+      }
+      if (c.tipo === 'voceWeek') {
+        const dove = c.inWeek === 'todo' ? 'To Do' : (GIORNI.find(g => g.id === c.inWeek) || {}).nome || 'Week';
+        const nota = c.daNota != null ? trovaNota(c.daNota) : null;
+        return `Attività fatta · Week, ${dove}` + (nota ? ` · dalla nota «${escapeHtml(titoloVisibile(nota))}»` : '');
       }
       if (c.tipo === 'obiettivo') {
         return `Obiettivo · ${c.percentuale || 0}%` + (c.descrizione ? ` · ${escapeHtml(c.descrizione)}` : '');
@@ -8403,6 +8474,7 @@
       caricaWorkoutWeek();
       caricaPrefApp();
       caricaMappa();
+      pulisciWeekFatte();
       if (prefApp.avanzate.checkboxDaTesto) convertiCheckboxTutteLeNote();
       applicaOrdineMenu();
 
