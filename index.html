@@ -6224,16 +6224,18 @@
     }
 
     // Una riga che inizia con [ ], [] , [v] o [x] diventa una voce di checklist (spuntata con v o x).
+    // Dentro e intorno alle parentesi va bene qualsiasi spazio: le note copiate da altre app spesso hanno
+    // spazi "non separabili", tab o più spazi (es. "[ ]", "[  ]", "[ V ]").
     // Restituisce quanti caratteri ha tolto dall'inizio (0 se non era da trasformare).
-    const RE_CHECKBOX_TESTO = /^[ \t]*\[([ vVxX]?)\][ \t]?/;
+    const RE_CHECKBOX_TESTO = /^[\s​]*\[[\s​]*([vVxX✓✔])?[\s​]*\][^\S\r\n]?/;
     function convertiRigaCheckbox(r, inScrittura = false) {
       if (!r || r.tipo || r.check != null) return 0;
       const m = RE_CHECKBOX_TESTO.exec(r.testo || '');
       if (!m) return 0;
       // Mentre si scrive si aspetta il carattere dopo la parentesi (di solito lo spazio), così non resta in testa
-      if (inScrittura && (r.testo || '').length <= m[0].length && !/[ 	]$/.test(m[0])) return 0;
+      if (inScrittura && (r.testo || '').length <= m[0].length && !/\s$/.test(m[0])) return 0;
       const k = m[0].length;
-      r.check = /[vVxX]/.test(m[1]);
+      r.check = !!m[1];
       if (r.html != null) {
         // Toglie i primi k caratteri anche dal testo formattato
         const d = document.createElement('div');

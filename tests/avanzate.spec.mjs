@@ -116,3 +116,36 @@ test('[ ] all\'avvio: con l\'opzione accesa le note importate da un backup vengo
   await ricarica(page);
   expect(await page.evaluate(() => note[0].righe.map(r => [r.testo, r.check]))).toEqual([['Bollette', true], ['Dentista', false]]);
 });
+
+test('[ ] incollato da altre app con spazi "speciali" (non separabili, tab, doppi) diventa comunque checkbox', async ({ page }) => {
+  await apriApp(page);
+  await page.evaluate(() => impostaAvanzata('checkboxDaTesto', true));
+  await nuovaNota(page, 'Appunti', ['Titolo lista']);
+  await page.keyboard.press('Enter');
+  const testo = ['[\u00a0] Spazio non separabile', '[v]\u00a0Fatto con nbsp', '[  ] Due spazi', '[\t] Tab', '\u00a0[ ] Rientrata', '[ V ] Maiuscola con spazi', 'riga normale'].join('\r\n');
+  await page.evaluate(t => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', t);
+    document.getElementById('notaRighe').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, testo);
+  await expect.poll(async () => (await righe(page)).slice(1)).toEqual([
+    { testo: 'Spazio non separabile', check: false },
+    { testo: 'Fatto con nbsp', check: true },
+    { testo: 'Due spazi', check: false },
+    { testo: 'Tab', check: false },
+    { testo: 'Rientrata', check: false },
+    { testo: 'Maiuscola con spazi', check: true },
+    { testo: 'riga normale', check: null }]);
+});
+
+test('[ ] con spazio non separabile già salvato in una nota viene trasformato all\'avvio', async ({ page }) => {
+  await apriApp(page);
+  await page.evaluate(async () => {
+    const ora = Date.now();
+    Archivio.scrivi('note', [{ id: 1, titolo: 'Vecchia', righe: [{ id: 2, testo: '[\u00a0] Da fare', check: null }], creataIl: ora, modificataIl: ora }]);
+    Archivio.scrivi('preferenzeApp', { ...prefApp, avanzate: { collegamenti: false, checkboxDaTesto: true } });
+    await Archivio.svuota();
+  });
+  await ricarica(page);
+  expect(await page.evaluate(() => note[0].righe.map(r => [r.testo, r.check]))).toEqual([['Da fare', false]]);
+});
