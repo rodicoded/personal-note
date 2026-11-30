@@ -88,6 +88,9 @@ Voce del menu subito sopra Impostazioni.
 - **Zoom** dell'app: Piccolo, Normale, Grande, Molto grande (ingrandisce testi, pulsanti e spazi in proporzione).
 - Le barre di sistema di Android (in alto e la barra di navigazione in basso) prendono il colore dello sfondo dell'app.
 
+### Tasto indietro del telefono
+Su Android il tasto (o il gesto) **indietro** fa come la freccia in alto a sinistra: chiude prima menu, popup e menu laterale, poi esce dalla nota, torna alla cartella in cui eri prima e poi alle Note. Da qualsiasi altra sezione torna alla **sezione iniziale** (quella con la bandierina nelle Impostazioni); solo da lì un altro "indietro" chiude l'app.
+
 ### Riordinare
 Tieni premuto su una carta per circa mezzo secondo e trascinala, oppure usa *⋮ → Sposta* e le frecce ▲ ▼.
 
@@ -174,7 +177,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.17'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.18'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

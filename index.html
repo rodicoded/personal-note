@@ -1898,6 +1898,7 @@
     function apriMenu() {
       document.getElementById('drawer').classList.add('open');
       document.getElementById('drawerOverlay').classList.add('open');
+      aggiornaGuardiaIndietro();
     }
 
     function chiudiMenu() {
@@ -1976,6 +1977,7 @@
       renderDrawerCartelle();
       chiudiMenu();
       window.scrollTo(0, 0);
+      aggiornaGuardiaIndietro();
     }
 
     // Il "+" in alto a destra crea un elemento del tipo della pagina corrente
@@ -2604,21 +2606,11 @@
     function apriObiettivo(id) {
       obiettivoAperto = id;
       mostraPagina('obiettivo');
-      // Così il tasto "indietro" del telefono riporta all'elenco
-      try { history.pushState({ obiettivo: id }, ''); } catch (e) {}
     }
 
     function tornaAgliObiettivi() {
-      let indietro = false;
-      try { indietro = !!(history.state && history.state.obiettivo); } catch (e) {}
-      if (indietro) history.back();
-      else mostraPagina('obiettivi');
+      mostraPagina('obiettivi');
     }
-
-    window.addEventListener('popstate', () => {
-      if (paginaCorrente === 'obiettivo') mostraPagina('obiettivi');
-      else if (paginaCorrente === 'notaEdit') mostraPagina('note');
-    });
 
     function renderDettaglio() {
       const o = trovaObiettivo(obiettivoAperto);
@@ -2760,6 +2752,7 @@
       });
       box.style.display = azioni.length ? 'flex' : 'none';
       document.getElementById('modalOverlay').classList.add('open');
+      aggiornaGuardiaIndietro();
     }
 
     function chiudiModale() {
@@ -4359,7 +4352,6 @@
     function apriNota(id, nuova = false) {
       notaAperta = id;
       mostraPagina('notaEdit');
-      try { history.pushState({ nota: id }, ''); } catch (e) {}
       // Subito, non in ritardo: altrimenti potrebbe riportare il cursore nel titolo mentre si scrive già il testo
       if (nuova) document.getElementById('notaTitolo').focus();
     }
@@ -4375,10 +4367,7 @@
     }
 
     function tornaDaEditor() {
-      let indietro = false;
-      try { indietro = !!(history.state && history.state.nota); } catch (e) {}
-      if (indietro) history.back();
-      else mostraPagina('note');
+      mostraPagina('note');
     }
 
     function renderEditor() {
@@ -7167,14 +7156,15 @@
         el, handle, id: Number(handle.dataset.id),
         scope: el.parentNode.dataset.scope,
         x: e.clientX, y: e.clientY, ultimoX: e.clientX, ultimoY: e.clientY,
-        attivo: false, annullato: false,
+        attivo: false, annullato: false, inizio: Date.now(),
         timer: setTimeout(avviaTrascinaVoce, 400)
       };
     });
 
     function avviaTrascinaVoce() {
       const t = trascinaVoce;
-      if (!t || t.annullato) return;
+      if (!t || t.annullato || t.attivo) return;
+      clearTimeout(t.timer);
       t.attivo = true;
       t.presa = t.y - t.el.getBoundingClientRect().top;
       t.el.classList.add('dragging');
@@ -7243,8 +7233,12 @@
       t.ultimoY = e.clientY;
       t.ultimoX = e.clientX;
       if (!t.attivo) {
-        if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) { clearTimeout(t.timer); t.annullato = true; trascinaVoce = null; }
-        return;
+        // Dopo la pressione lunga il movimento sposta la voce; prima, è uno scorrimento della pagina
+        if (Date.now() - t.inizio >= 400) avviaTrascinaVoce();
+        else {
+          if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) { clearTimeout(t.timer); t.annullato = true; trascinaVoce = null; }
+          return;
+        }
       }
       e.preventDefault();
     });
@@ -7871,6 +7865,71 @@
       }, { passive: false });
     })();
 
+    // ===================== TASTO INDIETRO DEL TELEFONO =====================
+    // Il tasto "indietro" di Android fa come la freccia in alto a sinistra: chiude menu e popup, esce dalla nota,
+    // torna alla cartella di prima. Dalle altre sezioni torna alla sezione iniziale; solo da lì un altro
+    // "indietro" chiude l'app. Per riuscirci si tiene una voce "di guardia" nella cronologia del browser
+    // finché non si è nella schermata iniziale: il tasto indietro la consuma e l'app fa il passo indietro.
+    let saltaPopstate = false;
+    let attesaGuardia = 0;
+    // Il browser non deve rimettere la pagina dov'era quando la guardia entra o esce dalla cronologia
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+
+    const apertoIndietro = id => { const el = document.getElementById(id); return !!(el && el.classList.contains('open')); };
+
+    function inSchermataIniziale() {
+      if (apertoIndietro('drawer') || apertoIndietro('modalOverlay') || apertoIndietro('popOverlay')) return false;
+      if (paginaCorrente !== prefApp.paginaIniziale) return false;
+      if (paginaCorrente === 'note') return cartellaCorrente === null && !cronologiaCartelle.length && !ricercaAttiva && !selezioneNote;
+      return true;
+    }
+
+    function aggiornaGuardiaIndietro() {
+      clearTimeout(attesaGuardia);
+      const guardia = () => !!(history.state && history.state.pnIndietro);
+      if (!inSchermataIniziale()) {
+        if (!guardia()) { try { history.pushState({ pnIndietro: true }, ''); } catch (e) {} }
+        return;
+      }
+      // Tornati alla schermata iniziale (es. dal menu): si toglie la guardia, così un "indietro" chiude l'app.
+      // Si aspetta un attimo: spesso subito dopo si apre un altro popup.
+      attesaGuardia = setTimeout(() => {
+        if (inSchermataIniziale() && guardia()) {
+          saltaPopstate = true;
+          try { history.back(); } catch (e) { saltaPopstate = false; }
+        }
+      }, 80);
+    }
+
+    window.addEventListener('popstate', () => {
+      if (saltaPopstate) { saltaPopstate = false; aggiornaGuardiaIndietro(); return; }
+      indietroTelefono();
+      aggiornaGuardiaIndietro();
+    });
+
+    // Dopo ogni tocco (menu, popup, ricerca aperti o chiusi) si controlla se serve la guardia
+    ['click', 'contextmenu'].forEach(tipo => document.addEventListener(tipo, () => setTimeout(aggiornaGuardiaIndietro, 0)));
+
+    function indietroTelefono() {
+      if (apertoIndietro('popOverlay')) { chiudiAzioni(); return; }
+      if (apertoIndietro('modalOverlay')) { chiudiModale(); return; }
+      if (apertoIndietro('drawer')) { chiudiMenu(); return; }
+      if (pannelloAperto) { chiudiPannelloBarra(); return; }
+      if (paginaCorrente === 'notaEdit') { tornaDaEditor(); return; }
+      if (paginaCorrente === 'obiettivo') { tornaAgliObiettivi(); return; }
+      if (paginaCorrente === 'cartelle') { apriCartella(cartellaCorrente); return; }
+      if (paginaCorrente === 'note') {
+        if (selezioneNote) { esciSelezioneNote(); return; }
+        if (ricercaAttiva) { chiudiRicerca(); return; }
+        if (cartellaCorrente !== null || cronologiaCartelle.length) { tornaCartellaPrecedente(); return; }
+      }
+      // Da qualsiasi altra sezione: alla sezione iniziale
+      if (paginaCorrente !== prefApp.paginaIniziale) {
+        if (prefApp.paginaIniziale === 'note') apriCartella(null);
+        else mostraPagina(prefApp.paginaIniziale);
+      }
+    }
+
     // ===================== CESTINO =====================
     function aggiornaBadgeCestino() {
       document.getElementById('badgeCestino').textContent = cestino.length || '';
@@ -7997,6 +8056,7 @@
       if (new URLSearchParams(location.search).get('importato')) {
         mostraToast('Backup importato');
         try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        aggiornaGuardiaIndietro();
       }
     }
     avvio();
