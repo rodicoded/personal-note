@@ -75,13 +75,13 @@ test.describe('Week', () => {
 
     // Tocco sui ⋮ di una voce del giorno: Elimina / Sposta in To Do
     await giorno(page, 'Lunedì').locator('.wk-item', { has: page.locator('.wk-testo', { hasText: /^Chiamare Ludo$/ }) }).locator('.wk-handle').click();
-    await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Sposta in To Do', 'Elimina']);
+    await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Aggiungi a una nota', 'Sposta in To Do', 'Elimina']);
     await page.locator('#genMenu .pop-item', { hasText: 'Sposta in To Do' }).click();
     await valori(page.locator('#weekTodo'), ['Chiamare Ludo']);
 
     // Tocco sui ⋮ di una voce di To Do: Elimina / Sposta nella settimana → giorno
     await page.locator('#weekTodo .wk-handle').click();
-    await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Sposta nella settimana', 'Elimina']);
+    await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Aggiungi a una nota', 'Sposta nella settimana', 'Elimina']);
     await page.locator('#genMenu .pop-item', { hasText: 'Sposta nella settimana' }).click();
     await page.locator('#genMenu .pop-item', { hasText: 'Mercoledì' }).click();
     await valori(giorno(page, 'Mercoledì'), ['Chiamare Ludo']);

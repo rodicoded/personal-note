@@ -902,6 +902,13 @@
     /* Popup: scelta colore e cartella di destinazione */
     .swatch-nessuno { background: var(--surface-2) !important; color: var(--text) !important; border: 2px dashed var(--border); }
     .field-error { color: var(--danger); font-size: 0.78rem; min-height: 1em; margin-top: -6px; }
+    .riga-nota.riga-lampo { animation: rigaLampo 1.6s ease-out; border-radius: 6px; }
+    @keyframes rigaLampo { 0%, 40% { background: color-mix(in srgb, var(--primary) 28%, transparent); } 100% { background: transparent; } }
+    .cerca-nota-voce {
+      width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 9px 12px; font: inherit; font-size: 0.9rem;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text);
+    }
+    .dest-percorso { display: block; font-size: 0.75rem; color: var(--text-muted); }
     .dest-list { display: flex; flex-direction: column; max-height: 55vh; overflow-y: auto; margin: 0 -6px; }
     .dest-row {
       display: flex; align-items: center; gap: 10px; padding: 10px 12px;
@@ -1968,7 +1975,7 @@
       // Uscendo dal dettaglio, conferma il titolo (se lasciato vuoto torna quello precedente)
       if (paginaCorrente === 'obiettivo') salvaTitoloDettaglio();
       // Uscendo dall'editor, una nota vuota viene scartata
-      if (paginaCorrente === 'notaEdit' && nome !== 'notaEdit') { chiudiNotaCorrente(); chiudiPannelloBarra(); modoDisegno = false; }
+      if (paginaCorrente === 'notaEdit' && nome !== 'notaEdit') { chiudiNotaCorrente(); chiudiPannelloBarra(); modoDisegno = false; ritornoDaNota = null; }
       if (paginaCorrente === 'note' && nome !== 'note') { esciSelezioneNote(false); chiudiRicerca(false); }
       if (nome !== 'cartelle') selezioneCartelle = null;
       fineSposta();
@@ -3509,6 +3516,7 @@
       espanse: []                                    // cartelle con le sottocartelle visibili nel menu
     };
 
+    const ICONA_NOTA_PICCOLA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>';
     const ICONA_CARTELLA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
     const ICONA_CARTELLA_PIENA = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
     const ICONA_CHEVRON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
@@ -4416,7 +4424,9 @@
     }
 
     function tornaDaEditor() {
-      mostraPagina('note');
+      const dest = ritornoDaNota;
+      ritornoDaNota = null;
+      mostraPagina(dest || 'note');
     }
 
     function renderEditor() {
@@ -6960,6 +6970,15 @@
       document.addEventListener('selectionchange', () => { if (paginaCorrente === 'week') aggiornaGruppoWeek(); });
     })();
 
+    // Tastiera chiusa col tasto Indietro: il campo resta "attivo" (il cursore lampeggia) e toccando una casella
+    // o i ⋮ Android riaprirebbe la tastiera. Se la tastiera è chiusa, il tocco sui controlli toglie il focus.
+    document.addEventListener('pointerdown', e => {
+      if (!e.target.closest || !e.target.closest('.wk-ctrl, .riga-ctrl')) return;
+      if (document.body.classList.contains('tastiera-su')) return; // mentre si scrive resta tutto com'è
+      const attivo = document.activeElement;
+      if (attivo && attivo.isContentEditable && attivo.blur) attivo.blur();
+    }, true);
+
     // ----- Più voci selezionate insieme: un solo ⋮ (Sposta, Elimina) e trascinamento in blocco -----
     let gruppoWeek = [];
 
@@ -7153,9 +7172,13 @@
       const t = trovaVoce(id);
       if (!t) return;
       const modifica = { testo: 'Modifica', onClick: () => apriModificaVoce(id) };
+      const nota = rigaCollegata(t.lista[t.indice])
+        ? { testo: 'Apri nella nota', onClick: () => apriVoceNellaNota(id) }
+        : { testo: 'Aggiungi a una nota', onClick: () => scegliNotaPerVoce(id) };
       if (t.chiave === 'todo') {
         apriMenuGenerico(ancora, [
           modifica,
+          nota,
           { testo: 'Sposta nella settimana', onClick: () => apriMenuGenerico(ancora, GIORNI.map(g => ({
             testo: g.nome, onClick: () => spostaVoceIn(id, g.id)
           }))) },
@@ -7164,6 +7187,7 @@
       } else {
         apriMenuGenerico(ancora, [
           modifica,
+          nota,
           { testo: 'Sposta in To Do', onClick: () => spostaVoceIn(id, 'todo') },
           { testo: 'Elimina', danger: true, onClick: () => eliminaVoceConDomanda(id) }
         ]);
@@ -7825,6 +7849,75 @@
       salvaWeek();
     }
 
+    // ----- Dalla Week alla nota: "Apri nella nota" e "Aggiungi a una nota" -----
+    // Aperta dalla Week, la freccia (o il tasto indietro) riporta alla Week
+    let ritornoDaNota = null;
+
+    function apriVoceNellaNota(id) {
+      const t = trovaVoce(id);
+      const c = t && rigaCollegata(t.lista[t.indice]);
+      if (!c) return;
+      const tornaA = paginaCorrente;
+      apriNota(c.nota.id);
+      ritornoDaNota = tornaA === 'week' ? 'week' : null;
+      // La riga si vede e si illumina un attimo
+      const b = bloccoDaId(c.riga.id);
+      if (b) {
+        b.scrollIntoView({ block: 'center' });
+        b.classList.add('riga-lampo');
+        setTimeout(() => b.classList.remove('riga-lampo'), 1600);
+      }
+    }
+
+    // Elenco delle note da scegliere, con ricerca
+    let voceDaAggiungere = null;
+    function scegliNotaPerVoce(id) {
+      voceDaAggiungere = id;
+      apriModale('Aggiungi a una nota', `
+        <input type="search" id="cercaNotaVoce" class="cerca-nota-voce" placeholder="Cerca una nota" autocomplete="off" oninput="renderNotePerVoce(this.value)" />
+        <div class="dest-list" id="elencoNotaVoce"></div>`);
+      document.getElementById('modalBody').style.minHeight = '0';
+      renderNotePerVoce('');
+    }
+
+    function renderNotePerVoce(cerca) {
+      const q = normalizza(cerca || '').trim();
+      const elenco = [...note]
+        .filter(n => !q || normalizza(titoloVisibile(n)).includes(q) || (n.cartellaId != null && normalizza(percorsoCartella(n.cartellaId)).includes(q)))
+        .sort((a, b) => (b.modificataIl || 0) - (a.modificataIl || 0));
+      document.getElementById('elencoNotaVoce').innerHTML = elenco.length ? elenco.map(n => `
+        <button class="dest-row" onclick="aggiungiVoceANota(${voceDaAggiungere}, ${n.id})">
+          <span class="dest-ico" style="color:${coloreNota(n) || 'var(--text-muted)'}">${ICONA_NOTA_PICCOLA}</span>
+          <span class="dest-nome">${escapeHtml(titoloVisibile(n))}${n.cartellaId != null ? `<span class="dest-percorso">${escapeHtml(percorsoCartella(n.cartellaId))}</span>` : ''}</span>
+        </button>`).join('') : '<p class="muted" style="padding:8px 12px;margin:0">Nessuna nota trovata.</p>';
+    }
+
+    // La voce diventa una riga di checklist in fondo alla nota, collegata come "Aggiungi a To Do"
+    function aggiungiVoceANota(id, notaId) {
+      const t = trovaVoce(id);
+      const n = trovaNota(notaId);
+      if (!t || !n) return;
+      const v = t.lista[t.indice];
+      const riga = nuovaRigaNota(v.testo || '', !!v.check);
+      riga.ora = v.ora || '';
+      riga.tag = [...(v.tag || [])];
+      riga.inToDo = v.id;
+      riga.tagNotaOk = true; // ha già i suoi tag: il tag della nota non si aggiunge da solo
+      n.righe = n.righe || [];
+      const ultima = n.righe[n.righe.length - 1];
+      // Una nota vuota (una sola riga senza testo) viene riempita, altrimenti la riga va in fondo
+      if (n.righe.length === 1 && ultima && !ultima.tipo && !(ultima.testo || '').trim() && ultima.check == null) n.righe = [riga];
+      else n.righe.push(riga);
+      v.daNota = n.id;
+      v.daRiga = riga.id;
+      n.modificataIl = Date.now();
+      salvaNote();
+      salvaWeek();
+      chiudiModale();
+      renderWeek();
+      mostraToast(`Aggiunta alla nota «${titoloVisibile(n)}»`);
+    }
+
     // Toglie la voce dalla Week; se è collegata a una nota chiede se eliminarla anche lì
     function eliminaVoceConDomanda(id) {
       const t = trovaVoce(id);
@@ -8233,7 +8326,7 @@
       if (apertoIndietro('drawer')) n++;
       if (typeof pannelloAperto !== 'undefined' && pannelloAperto) n++;
       let pagina = paginaCorrente;
-      if (pagina === 'notaEdit' || pagina === 'cartelle') { n++; pagina = 'note'; }
+      if (pagina === 'notaEdit' || pagina === 'cartelle') { n++; pagina = pagina === 'notaEdit' && ritornoDaNota ? ritornoDaNota : 'note'; }
       else if (pagina === 'obiettivo') { n++; pagina = 'obiettivi'; }
       if (pagina === 'note') {
         if (selezioneNote) n++;

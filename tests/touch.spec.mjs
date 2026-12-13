@@ -11,7 +11,7 @@ test('Week: un tocco sui ⋮ apre il menu e resta aperto', async ({ page }) => {
   await lunedi.locator('.wk-handle').tap();
   await page.waitForTimeout(300);
   await expect(page.locator('#genMenu')).toHaveClass(/open/);
-  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Sposta in To Do', 'Elimina']);
+  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Aggiungi a una nota', 'Sposta in To Do', 'Elimina']);
   await page.locator('#genMenu .pop-item', { hasText: 'Modifica' }).tap();
   await expect(page.locator('#modalTitolo')).toHaveText('Modifica');
 });
