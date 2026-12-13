@@ -32,6 +32,7 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 ## Comportamenti da non rompere
 - **Menu su telefono**: aprire i menu sul `click`, non al rilascio del dito, altrimenti il tocco successivo cade sullo sfondo `#popOverlay` e li richiude. Lo sfondo ignora i tocchi per 350 ms dopo l'apertura (`menuApertoIl`).
 - **Swipe del menu laterale**: a destra apre, a sinistra chiude, da qualsiasi punto; esclusi `ZONE_SENZA_SWIPE` (slider, tab bar, maniglie). Il blocco del clic dopo lo swipe vale solo col mouse.
+- **Blocca zoom con due dita**: `tema.bloccaZoom` (in localStorage col tema, letto nello script in `<head>`): viewport con `maximum-scale=1, user-scalable=no` (Android), `html[data-blocca-zoom] { touch-action: pan-x pan-y }` e `gesturestart` annullato (iPhone); `applicaBloccoZoom()`. Mappa e disegno hanno `touch-action: none` e gestiscono le due dita da soli.
 - **Zoom**: `zoom` CSS su `<html>` + variabile `--zoom`; le altezze a tutto schermo usano `calc(100dvh / var(--zoom, 1) - …)`, la larghezza massima `--larghezza`.
 - **Barre di sistema**: `<meta name="theme-color">` = sfondo del tema; `viewport-fit=cover` con padding `env(safe-area-inset-*)`.
 - **Collegamento nota ↔ Week**: voce Week `daNota`/`daRiga`, riga nota `inToDo`; le righe con una voce collegata (`voceCollegata(r)`) hanno la classe `.in-todo` (alone sulla casella); testo, orario, tag e spunta sincronizzati nei due sensi (`sincronizzaVersoNota` / `sincronizzaVersoWeek`); eliminando dalla Week si chiede se togliere anche dalla nota.

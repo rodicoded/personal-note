@@ -25,6 +25,10 @@
         const zoom = Number(t.zoom) || 1;
         root.style.zoom = zoom;
         root.style.setProperty('--zoom', zoom);
+        if (t.bloccaZoom) {
+          root.dataset.bloccaZoom = 'true';
+          document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+        }
         const scuro = t.mode === 'dark' || ((t.mode || 'auto') === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.querySelector('meta[name="theme-color"]').setAttribute('content', scuro ? '#121418' : '#f4f6f8');
       } catch (e) {}
@@ -33,6 +37,8 @@
 
   <style>
     * { box-sizing: border-box; }
+    html[data-blocca-zoom] { touch-action: pan-x pan-y; }
+    .zoom-dita { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 14px; }
 
     /* ===== Colori: tema chiaro ===== */
     :root {
@@ -1792,6 +1798,11 @@
       <h3>Zoom</h3>
       <p class="muted zoom-nota">Ingrandisce o rimpicciolisce testi e pulsanti di tutta l'app.</p>
       <div class="mode-options zoom-options" id="zoomOptions"></div>
+      <label class="riga-switch zoom-dita">
+        <span class="rs-testo"><b>Blocca lo zoom con due dita</b>
+          <span class="muted">Allargando o stringendo due dita la pagina non si ingrandisce. La Mappa e il disegno nelle note continuano a usare le due dita come sempre.</span></span>
+        <input type="checkbox" class="switch" role="switch" id="swBloccaZoom" onchange="impostaTema('bloccaZoom', this.checked)" />
+      </label>
     </section>
     <div class="settings-group-title">Impostazioni avanzate</div>
     <section class="section avanzate">
@@ -1904,9 +1915,21 @@
       const zoom = Number(tema.zoom) || 1;
       root.style.zoom = zoom;
       root.style.setProperty('--zoom', zoom);
+      applicaBloccoZoom();
       aggiornaColoreBarre();
       renderTema();
     }
+
+    // Zoom con due dita: bloccato dal viewport (Android) e da touch-action / gesturestart (iPhone, che ignora il viewport)
+    const VIEWPORT_NORMALE = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+    const VIEWPORT_BLOCCATO = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+    function applicaBloccoZoom() {
+      const blocca = !!tema.bloccaZoom;
+      if (blocca) document.documentElement.dataset.bloccaZoom = 'true';
+      else delete document.documentElement.dataset.bloccaZoom;
+      document.querySelector('meta[name="viewport"]').setAttribute('content', blocca ? VIEWPORT_BLOCCATO : VIEWPORT_NORMALE);
+    }
+    document.addEventListener('gesturestart', e => { if (tema.bloccaZoom) e.preventDefault(); });
 
     function impostaTema(campo, valore) {
       tema[campo] = valore;
@@ -1926,6 +1949,7 @@
           ${p.nome}
         </button>`).join('');
 
+      document.getElementById('swBloccaZoom').checked = !!tema.bloccaZoom;
       const zoomAttuale = Number(tema.zoom) || 1;
       document.getElementById('zoomOptions').innerHTML = ZOOM.map(z => `
         <button class="mode-btn ${zoomAttuale === z.valore ? 'selected' : ''}" onclick="impostaTema('zoom', ${z.valore})">
