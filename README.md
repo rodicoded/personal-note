@@ -187,7 +187,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.32'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.33'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

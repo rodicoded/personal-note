@@ -39,6 +39,21 @@ test('tastiera chiusa: toccando la casella il campo smette di essere attivo (la 
   await page.evaluate(() => document.body.classList.remove('tastiera-su'));
 });
 
+test('tastiera chiusa: dal campo "Scrivi..." di un giorno vuoto, toccando una casella la tastiera non si riapre', async ({ page }) => {
+  await apriApp(page);
+  await prepara(page);
+  const vuoto = page.locator('.wk-ghost[data-key="lun"]');
+  await vuoto.click();
+  expect(await page.evaluate(() => document.activeElement.classList.contains('wk-ghost'))).toBe(true);
+  await voce(page, 'Dentista').locator('.wk-ctrl-chk input').click();
+  await expect(voce(page, 'Dentista').locator('.wk-ctrl-chk input')).toBeChecked();
+  expect(await page.evaluate(() => document.activeElement.classList.contains('wk-ghost'))).toBe(false);
+  // Anche con i ⋮
+  await vuoto.click();
+  await voce(page, 'Latte').locator('.wk-handle').click();
+  expect(await page.evaluate(() => document.activeElement.classList.contains('wk-ghost'))).toBe(false);
+});
+
 test('"Apri nella nota" apre la nota sulla riga collegata; indietro torna alla Week', async ({ page }) => {
   await apriApp(page);
   await prepara(page);

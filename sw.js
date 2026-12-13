@@ -1,6 +1,6 @@
 // Service worker: fa funzionare l'app anche senza internet, tenendo una copia dei file sul telefono.
 // Nome della copia: va cambiato a ogni nuova versione dell'app, così il telefono scarica i file nuovi.
-const CACHE_NAME = 'personal-note-v2.32';
+const CACHE_NAME = 'personal-note-v2.33';
 // File da tenere in copia
 const ASSETS = [
   './',

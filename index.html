@@ -7357,7 +7357,8 @@
       if (!e.target.closest || !e.target.closest('.wk-ctrl, .riga-ctrl')) return;
       if (document.body.classList.contains('tastiera-su')) return; // mentre si scrive resta tutto com'è
       const attivo = document.activeElement;
-      if (attivo && attivo.isContentEditable && attivo.blur) attivo.blur();
+      // Anche il campo "Scrivi..." di un giorno vuoto (è una casella di testo, non un campo modificabile)
+      if (attivo && (attivo.isContentEditable || attivo.matches('input[type="text"], textarea')) && attivo.blur) attivo.blur();
     }, true);
 
     // ----- Più voci selezionate insieme: un solo ⋮ (Sposta, Elimina) e trascinamento in blocco -----
