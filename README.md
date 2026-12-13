@@ -54,6 +54,7 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 
 ### Obiettivi
 - Carte con un indicatore circolare della percentuale di completamento.
+- Il pulsante in alto (accanto al ＋) passa dalla vista a **lista** (una riga per obiettivo) a quella a **riquadri** in griglia, due per riga, e viceversa. La scelta resta salvata. Anche nei riquadri si cambia l'ordine tenendo premuto e trascinando.
 - Toccando una carta si apre il dettaglio: titolo modificabile, descrizione, uno slider per la percentuale e uno spazio libero per le note.
 
 ### Workout
@@ -186,7 +187,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.30'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.31'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

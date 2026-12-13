@@ -538,6 +538,23 @@
       font-size: 0.72rem; color: var(--text-muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    /* Obiettivi a riquadri */
+    #listaObiettivi.griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    #listaObiettivi.griglia > .empty { grid-column: 1 / -1; }
+    #listaObiettivi.griglia .goal-card {
+      margin: 0; flex-direction: column; align-items: stretch; justify-content: space-between;
+      min-height: 140px; padding: 12px 6px 8px 14px;
+    }
+    #listaObiettivi.griglia .card-title {
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-right: 4px;
+    }
+    #listaObiettivi.griglia .goal-desc-short {
+      white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    }
+    #listaObiettivi.griglia .controls { justify-content: space-between; margin-top: 10px; }
+    #listaObiettivi.griglia .controls .ring { width: 52px; height: 52px; }
+    #listaObiettivi.griglia .controls .ring span { font-size: 0.78rem; }
+    #listaObiettivi.griglia .goal-card.moving .controls { justify-content: flex-start; flex-wrap: wrap; }
     /* Indicatore circolare della percentuale */
     .ring {
       --p: 0;
@@ -762,6 +779,8 @@
     }
     .top-icon:active { background: var(--surface-2); }
     .top-right { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+    /* Obiettivi: il pulsante della vista sta a sinistra del + */
+    body[data-pagina="obiettivi"] #btnVistaWorkout { right: 42px; }
     .btn-testo {
       border: none; background: transparent; color: var(--primary);
       font: inherit; font-size: 0.9rem; font-weight: 600; padding: 6px 4px; cursor: pointer;
@@ -2029,7 +2048,8 @@
       document.getElementById('topNoteActions').hidden = nome !== 'note';
       document.getElementById('topEditorActions').hidden = nome !== 'notaEdit';
       document.getElementById('btnSelCartelle').hidden = nome !== 'cartelle';
-      document.getElementById('btnVistaWorkout').hidden = !(nome === 'workout' || nome === 'week');
+      document.getElementById('btnVistaWorkout').hidden = !(nome === 'workout' || nome === 'week' || nome === 'obiettivi');
+      document.body.dataset.pagina = nome;
       const topbar = document.querySelector('.topbar');
       topbar.classList.toggle('topbar-dettaglio', dettaglio);
       topbar.classList.toggle('topbar-note', nome === 'note');
@@ -2647,6 +2667,9 @@
     function renderObiettivi() {
       const container = document.getElementById('listaObiettivi');
       container.innerHTML = '';
+      const griglia = prefApp.vistaObiettivi === 'griglia';
+      container.classList.toggle('griglia', griglia);
+      if (paginaCorrente === 'obiettivi') aggiornaPulsanteVista(griglia);
 
       if (obiettivi.length === 0) {
         container.innerHTML = '<p class="empty">Nessun obiettivo. Premi + per aggiungerne uno!</p>';
@@ -2913,7 +2936,7 @@
 
       if (spostaId === id) {
         e.preventDefault();
-        avviaTrascinamento(card, e.clientY);
+        avviaTrascinamento(card, e.clientY, e.clientX);
         return;
       }
 
@@ -2922,7 +2945,7 @@
         timer: setTimeout(() => {
           const p = pressione;
           pressione = null;
-          if (p) avviaTrascinamento(p.card, p.y);
+          if (p) avviaTrascinamento(p.card, p.y, p.x);
         }, LONG_PRESS_MS)
       };
     }
@@ -2933,16 +2956,34 @@
       pressione = null;
     }
 
-    function avviaTrascinamento(card, y) {
+    function avviaTrascinamento(card, y, x = null) {
       const r = card.getBoundingClientRect();
-      trascina = { card, startY: y, startTop: card.offsetTop, centro: r.top + r.height / 2 };
+      trascina = { card, startY: y, startTop: card.offsetTop, centro: r.top + r.height / 2,
+        startX: x, startLeft: card.offsetLeft, griglia: x != null && card.parentNode.classList.contains('griglia') };
       card.classList.add('dragging');
       document.body.classList.add('is-dragging');
       if (navigator.vibrate) navigator.vibrate(15);
     }
 
-    function aggiornaTrascinamento(y) {
+    function aggiornaTrascinamento(y, x = null) {
       const { card } = trascina;
+      // Riquadri in griglia: la card prende il posto di quella sotto il dito
+      if (trascina.griglia && x != null) {
+        const fratelli = [...card.parentNode.children].filter(el => el.dataset.id);
+        const sotto = fratelli.find(el => {
+          if (el === card) return false;
+          const r = el.getBoundingClientRect();
+          return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        });
+        if (sotto) {
+          if (fratelli.indexOf(sotto) < fratelli.indexOf(card)) card.parentNode.insertBefore(card, sotto);
+          else card.parentNode.insertBefore(card, sotto.nextSibling);
+        }
+        const dx = (x - trascina.startX) - (card.offsetLeft - trascina.startLeft);
+        const dy = (y - trascina.startY) - (card.offsetTop - trascina.startTop);
+        card.style.transform = `translate(${dx}px, ${dy}px)`;
+        return;
+      }
       const centro = trascina.centro + (y - trascina.startY);
       const prev = card.previousElementSibling;
       const next = card.nextElementSibling;
@@ -2982,7 +3023,7 @@
       }
       if (trascina) {
         e.preventDefault();
-        aggiornaTrascinamento(e.clientY);
+        aggiornaTrascinamento(e.clientY, e.clientX);
       }
     });
     document.addEventListener('pointerup', () => { annullaPressione(); if (trascina) terminaTrascinamento(); });
@@ -6576,7 +6617,16 @@
 
     // Pulsante vista in alto a destra: vale per Workout e per Week
     function toggleVista() {
-      if (paginaCorrente === 'week') toggleVistaWeek(); else toggleVistaWorkout();
+      if (paginaCorrente === 'week') toggleVistaWeek();
+      else if (paginaCorrente === 'obiettivi') toggleVistaObiettivi();
+      else toggleVistaWorkout();
+    }
+
+    // Obiettivi: a lista (una riga per obiettivo) o a riquadri in griglia
+    function toggleVistaObiettivi() {
+      prefApp.vistaObiettivi = prefApp.vistaObiettivi === 'griglia' ? 'lista' : 'griglia';
+      salvaPrefApp();
+      renderObiettivi();
     }
 
     function aggiornaPulsanteVista(griglia) {
@@ -7664,7 +7714,7 @@
     const ICONA_OCCHIO_NO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20"/></svg>';
     const ICONA_BANDIERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>';
 
-    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [], avanzate: { collegamenti: false, checkboxDaTesto: false, pulisciWeek: true } };
+    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [], avanzate: { collegamenti: false, checkboxDaTesto: false, pulisciWeek: true }, vistaObiettivi: 'lista' };
 
     function caricaPrefApp() {
       const p = leggi(PREF_APP_KEY, {}) || {};
@@ -7677,6 +7727,7 @@
       const nascoste = (p.nascoste || []).filter(id => ids.includes(id) && id !== iniziale);
       const av = p.avanzate || {};
       prefApp = { ordineMenu: ordine, paginaIniziale: iniziale, nascoste,
+        vistaObiettivi: p.vistaObiettivi === 'griglia' ? 'griglia' : 'lista',
         avanzate: { collegamenti: !!av.collegamenti, checkboxDaTesto: !!av.checkboxDaTesto, pulisciWeek: av.pulisciWeek !== false } };
     }
     const salvaPrefApp = () => scrivi(PREF_APP_KEY, prefApp);
