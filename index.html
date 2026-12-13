@@ -1518,7 +1518,7 @@
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
       Obiettivi
     </button>
-    <button class="drawer-item" data-page="mappa" onclick="mostraPagina('mappa')">
+    <button class="drawer-item" data-page="mappa" onclick="radiceMappa = null; mostraPagina('mappa')">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="12" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 12h9M7 11l9.5-5M7 13l9.5 5"/></svg>
       Mappa
     </button>
@@ -1967,6 +1967,7 @@
       if (paginaCorrente === 'obiettivo') tornaAgliObiettivi();
       else if (paginaCorrente === 'notaEdit') tornaDaEditor();
       else if (paginaCorrente === 'cartelle') apriCartella(cartellaCorrente);
+      else if (paginaCorrente === 'mappa' && radiceMappa != null) tornaDallaMappa();
       else if (paginaCorrente === 'note' && (cartellaCorrente !== null || cronologiaCartelle.length)) tornaCartellaPrecedente();
       else apriMenu();
     }
@@ -1978,16 +1979,17 @@
       if (paginaCorrente === 'notaEdit' && nome !== 'notaEdit') { chiudiNotaCorrente(); chiudiPannelloBarra(); modoDisegno = false; ritornoDaNota = null; }
       if (paginaCorrente === 'note' && nome !== 'note') { esciSelezioneNote(false); chiudiRicerca(false); }
       if (nome !== 'cartelle') selezioneCartelle = null;
+      if (nome !== 'mappa') radiceMappa = null;
       fineSposta();
       paginaCorrente = nome;
       const dettaglio = nome === 'obiettivo';
       const inNote = nome === 'note' || nome === 'notaEdit' || nome === 'cartelle';
-      const indietro = dettaglio || nome === 'notaEdit' || nome === 'cartelle' || (nome === 'note' && (cartellaCorrente !== null || cronologiaCartelle.length > 0));
+      const indietro = dettaglio || nome === 'notaEdit' || nome === 'cartelle' || (nome === 'mappa' && radiceMappa != null) || (nome === 'note' && (cartellaCorrente !== null || cronologiaCartelle.length > 0));
       // Il titolo in alto è modificabile solo nel dettaglio di un obiettivo
       const titolo = document.getElementById('titoloPagina');
       titolo.contentEditable = dettaglio ? 'true' : 'false';
       titolo.classList.toggle('editable', dettaglio);
-      const voceMenu = dettaglio ? 'obiettivi' : (inNote ? 'note' : nome);
+      const voceMenu = dettaglio ? 'obiettivi' : (inNote || (nome === 'mappa' && radiceMappa != null) ? 'note' : nome);
 
       document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + nome));
       document.querySelectorAll('.drawer-item').forEach(b => b.classList.toggle('active', b.dataset.page === voceMenu));
@@ -4295,6 +4297,8 @@
         { testo: 'Seleziona', onClick: () => attivaSelezioneNote() },
         { testo: 'Vedi', onClick: () => apriMenuVista(ancora) },
         { testo: 'Ordina', onClick: () => apriMenuOrdina(ancora) },
+        ...(cartellaCorrente !== null && inMappa('cartella', cartellaCorrente)
+          ? [{ testo: 'Mappa', onClick: () => apriMappaCartella(cartellaCorrente) }] : []),
         { testo: 'Crea cartella', onClick: () => apriFormCartella({ parentId: cartellaCorrente }) },
         { testo: 'Gestisci cartelle', onClick: apriGestisciCartelle },
         { testo: 'Blocca preferiti in alto', attivo: prefNote.preferitiInAlto, onClick: () => impostaPrefNote({ preferitiInAlto: !prefNote.preferitiInAlto }) }
@@ -8083,6 +8087,20 @@
     ];
     let mappa = { cartelle: [], note: [], vista: 'orizzontale' };
     let vistaMappa = { x: 0, y: 0, s: 1 }; // spostamento e zoom correnti (non salvati)
+    // Mappa aperta da dentro una cartella (menu ⋮ → Mappa): si vede solo l'albero da quella cartella in giù
+    let radiceMappa = null;
+
+    function apriMappaCartella(id) {
+      if (!trovaCartella(id)) return;
+      radiceMappa = id;
+      mostraPagina('mappa');
+    }
+
+    // Freccia o tasto indietro: si torna alla cartella da cui si è aperta la mappa
+    function tornaDallaMappa() {
+      const id = radiceMappa;
+      apriCartella(trovaCartella(id) ? id : null, { indietro: true });
+    }
 
     function caricaMappa() {
       const m = leggi(MAPPA_KEY, {}) || {};
@@ -8129,22 +8147,32 @@
     }
 
     // ----- Albero della mappa: ogni elemento si aggancia al più vicino antenato incluso (o alla radice) -----
-    function alberoMappa() {
-      const radice = { id: 'radice', tipo: 'radice', nome: 'Note', figli: [] };
+    // radiceId: cartella da cui parte la mappa (null = tutte le Note)
+    function alberoMappa(radiceId = null) {
+      const cr = radiceId != null ? trovaCartella(radiceId) : null;
+      const radice = cr
+        ? { id: cr.id, tipo: 'radice', nome: cr.nome, colore: coloreCartella(cr), figli: [] }
+        : { id: 'radice', tipo: 'radice', nome: 'Note', figli: [] };
       const nodi = new Map();
+      // Con una cartella di partenza, solo ciò che sta sotto di lei
+      const dentro = cr ? new Set([cr.id, ...discendenti(cr.id).map(c => c.id)]) : null;
       const antenatoIncluso = pid => {
         let c = trovaCartella(pid);
-        while (c) { if (nodi.has('c' + c.id)) return nodi.get('c' + c.id); c = trovaCartella(c.parentId); }
+        while (c) {
+          if (cr && c.id === cr.id) return radice;
+          if (nodi.has('c' + c.id)) return nodi.get('c' + c.id);
+          c = trovaCartella(c.parentId);
+        }
         return radice;
       };
       // Le cartelle in ordine di profondità, così il genitore esiste già
       const profondita = c => { let d = 0, p = trovaCartella(c.parentId); while (p) { d++; p = trovaCartella(p.parentId); } return d; };
-      cartelle.filter(c => inMappa('cartella', c.id)).sort((a, b) => profondita(a) - profondita(b)).forEach(c => {
+      cartelle.filter(c => inMappa('cartella', c.id) && (!dentro || (dentro.has(c.id) && c.id !== cr.id))).sort((a, b) => profondita(a) - profondita(b)).forEach(c => {
         const nodo = { id: c.id, tipo: 'cartella', nome: c.nome, colore: coloreCartella(c), figli: [] };
         antenatoIncluso(c.parentId).figli.push(nodo);
         nodi.set('c' + c.id, nodo);
       });
-      ordinaNote(note.filter(n => inMappa('nota', n.id))).forEach(n => {
+      ordinaNote(note.filter(n => inMappa('nota', n.id) && (!dentro || dentro.has(n.cartellaId)))).forEach(n => {
         antenatoIncluso(n.cartellaId).figli.push({ id: n.id, tipo: 'nota', nome: titoloVisibile(n), colore: coloreNota(n), figli: [] });
       });
       return radice;
@@ -8194,19 +8222,25 @@
     }
 
     function renderMappa() {
-      const radice = alberoMappa();
-      const vuota = !radice.figli.length;
+      if (radiceMappa != null && !trovaCartella(radiceMappa)) radiceMappa = null;
+      const radice = alberoMappa(radiceMappa);
+      const vuota = radiceMappa == null && !radice.figli.length;
       document.getElementById('mappaVuota').hidden = !vuota;
       document.getElementById('mappaArea').hidden = vuota;
-      const n = mappa.cartelle.filter(id => trovaCartella(id)).length, k = mappa.note.filter(id => trovaNota(id)).length;
-      document.getElementById('mappaInfo').textContent = `${n} ${n === 1 ? 'cartella' : 'cartelle'}, ${k} ${k === 1 ? 'nota' : 'note'} · ${VISTE_MAPPA.find(v => v.id === mappa.vista).nome}`;
+      // Si contano solo gli elementi disegnati
+      let n = 0, k = 0;
+      const conta = x => x.figli.forEach(f => { if (f.tipo === 'cartella') n++; else k++; conta(f); });
+      conta(radice);
+      if (radiceMappa != null) document.getElementById('titoloPagina').textContent = 'Mappa · ' + radice.nome;
+      document.getElementById('mappaInfo').textContent = (radiceMappa != null ? `Da «${percorsoCartella(radiceMappa)}» in giù · ` : '')
+        + `${n} ${n === 1 ? 'cartella' : 'cartelle'}, ${k} ${k === 1 ? 'nota' : 'note'} · ${VISTE_MAPPA.find(v => v.id === mappa.vista).nome}`;
       if (vuota) return;
       const tutti = disponiMappa(radice, mappa.vista);
       const archi = [];
       tutti.forEach(a => a.figli.forEach(b => archi.push(`<path class="mappa-arco" d="${percorsoArco(a, b, mappa.vista)}"/>`)));
       const nodi = tutti.map(t => {
         const w = larghezzaNodo(t), h = t.tipo === 'radice' ? 40 : 34;
-        const stile = t.tipo === 'cartella' && t.colore ? `style="--nc:${t.colore}"` : (t.tipo === 'nota' && t.colore ? `style="--nn:${t.colore};--nnt:${testoSuColore(t.colore)}"` : '');
+        const stile = (t.tipo === 'cartella' || t.tipo === 'radice') && t.colore ? `style="--nc:${t.colore}"` : (t.tipo === 'nota' && t.colore ? `style="--nn:${t.colore};--nnt:${testoSuColore(t.colore)}"` : '');
         const icona = t.tipo === 'cartella' ? '▰ ' : (t.tipo === 'nota' ? '' : '');
         return `<g class="mappa-nodo ${t.tipo}" ${stile} data-tipo="${t.tipo}" data-id="${t.id}" transform="translate(${t.x},${t.y})" role="button" tabindex="0">
             <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2}"/>
@@ -8291,7 +8325,7 @@
         const id = Number(nodo.dataset.id);
         if (nodo.dataset.tipo === 'cartella') apriCartella(id);
         else if (nodo.dataset.tipo === 'nota') { cronologiaCartelle = []; cartellaCorrente = (trovaNota(id) || {}).cartellaId ?? null; apriNota(id); }
-        else apriCartella(null);
+        else apriCartella(radiceMappa != null && trovaCartella(radiceMappa) ? radiceMappa : null);
       });
       document.addEventListener('wheel', e => {
         if (!e.target.closest('#mappaSvg')) return;
@@ -8328,6 +8362,7 @@
       let pagina = paginaCorrente;
       if (pagina === 'notaEdit' || pagina === 'cartelle') { n++; pagina = pagina === 'notaEdit' && ritornoDaNota ? ritornoDaNota : 'note'; }
       else if (pagina === 'obiettivo') { n++; pagina = 'obiettivi'; }
+      else if (pagina === 'mappa' && radiceMappa != null) { n++; pagina = 'note'; }
       if (pagina === 'note') {
         if (selezioneNote) n++;
         if (ricercaAttiva) n++;
@@ -8388,6 +8423,7 @@
       if (paginaCorrente === 'notaEdit') { tornaDaEditor(); return; }
       if (paginaCorrente === 'obiettivo') { tornaAgliObiettivi(); return; }
       if (paginaCorrente === 'cartelle') { apriCartella(cartellaCorrente); return; }
+      if (paginaCorrente === 'mappa' && radiceMappa != null) { tornaDallaMappa(); return; }
       if (paginaCorrente === 'note') {
         if (selezioneNote) { esciSelezioneNote(); return; }
         if (ricercaAttiva) { chiudiRicerca(); return; }

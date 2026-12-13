@@ -50,6 +50,7 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 - Nella sezione Note ogni cartella e ogni nota ha un **pallino** accanto al nome: pieno = inclusa nella mappa, vuoto = esclusa. Il pallino su una cartella include (o toglie) anche tutte le sottocartelle e le note che contiene; poi si possono togliere singole voci. Le note e cartelle nuove create dentro una cartella in mappa entrano da sole nella mappa.
 - Il pulsante in alto a destra cambia la **vista**: *Mappa mentale (orizzontale)*, *Radiale* (a raggiera intorno al centro) o *Albero verticale*. La scelta resta salvata.
 - Si sposta trascinando con un dito e si ingrandisce con due dita (o con i pulsanti ＋ － e ⤢ per ricentrare). Toccando una nota la si apre, toccando una cartella si apre la cartella.
+- **Mappa di una sola cartella**: dentro una cartella inclusa nella mappa, il menu ⋮ in alto ha la voce *Mappa*, che mostra solo l'albero da quella cartella in giù (la cartella al centro, titolo "Mappa · Nome"). La freccia o il tasto indietro riportano nella cartella; dal menu laterale *Mappa* mostra di nuovo la mappa intera.
 
 ### Obiettivi
 - Carte con un indicatore circolare della percentuale di completamento.
@@ -184,7 +185,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.28'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.29'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:
