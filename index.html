@@ -1876,6 +1876,39 @@
   </div>
 
   <script>
+    /* ==========================================================================
+       INDICE DEL CODICE
+       Lo script è diviso in blocchi; ogni blocco inizia con una riga del tipo
+       // ===================== NOME =====================
+       (per trovarlo cerca il nome con Ctrl+F). Sopra ogni funzione c'è un commento
+       che dice cosa fa.
+
+       TEMA ............... chiaro/scuro, colore, zoom, blocco dello zoom
+       NAVIGAZIONE ........ menu laterale, cambio di sezione, swipe
+       DATI ............... Archivio: dove e come si salvano i dati (IndexedDB)
+       CONTATORI, FORMULE . sezione Contatori e contatori calcolati da altri
+       OBIETTIVI .......... elenco (lista o riquadri) e dettaglio di un obiettivo
+       ELIMINAZIONE ....... manda le cose nel Cestino
+       MENU AZIONI (⋮) .... menu a tendina di contatori e obiettivi
+       MODALE ............. popup generico (apriModale, conferma)
+       SPOSTAMENTO ........ riordino di carte con ▲▼ o tenendo premuto
+       LISTA DELLA SPESA .. tab, righe, condividi, importa
+       RIORDINO TENENDO PREMUTO ... riordino generico (righe e tab della spesa)
+       NOTE E CARTELLE .... sezione Note: cartelle, viste, ricerca, selezione
+       EDITOR DELLA NOTA .. scrittura, formattazione, checkbox, annulla/ripeti, tag
+       DISEGNO, IMMAGINI E TABELLE ... penna, gomma, lazo, foto, tabelle
+       WORKOUT E WEEK ..... i 7 giorni, i To Do, trascinamento delle voci
+       PREFERENZE DELL'APP  ordine delle sezioni, sezione all'avvio, avanzate
+       COLLEGAMENTO NOTE ↔ WEEK ... checkbox delle note nei To Do e viceversa
+       BACKUP ............. esporta e importa tutti i dati in un file
+       MAPPA DELLE NOTE ... mappa visiva di cartelle e note
+       TASTO INDIETRO ..... tasto indietro di Android
+       PULIZIA DELLA WEEK . attività fatte nel Cestino dopo mezzanotte
+       CESTINO ............ ripristino ed eliminazione definitiva
+       AVVIO .............. carica i dati e disegna l'app all'apertura
+       AGGIORNAMENTI ...... arrivo di una nuova versione dell'app
+       ========================================================================== */
+
     // Chiavi dei dati nell'archivio (IndexedDB). Il tema resta in localStorage: va letto subito all'apertura.
     const STORAGE_KEY = 'contatori';
     const TRASH_KEY = 'cestino';
@@ -1883,6 +1916,7 @@
     const SPESA_TABS_KEY = 'spesa';
     const THEME_KEY = 'app_contatori_tema';
 
+    // Icona dei tre pallini verticali (⋮) usata nei pulsanti "Altre azioni"
     const ICONA_PUNTINI = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 
     // ===================== TEMA =====================
@@ -1891,6 +1925,7 @@
       { id: 'dark',  nome: 'Scuro',  ico: '🌙' },
       { id: 'auto',  nome: 'Sistema', ico: '📱' }
     ];
+    // Colori principali che si possono scegliere in Impostazioni → Colore
     const PALETTE = [
       { id: 'blu',     nome: 'Blu',     colore: '#007bff' },
       { id: 'verde',   nome: 'Verde',   colore: '#28a745' },
@@ -1913,9 +1948,11 @@
     const SFONDO = { chiaro: '#f4f6f8', scuro: '#121418' };
     const mediaScuro = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
 
+    // Tema scelto dall'utente: chiaro/scuro/sistema, colore, zoom e blocco dello zoom. Salvato in localStorage, non nell'archivio
     let tema = { mode: 'auto', palette: 'blu', zoom: 1 };
     try { tema = { ...tema, ...(JSON.parse(localStorage.getItem(THEME_KEY)) || {}) }; } catch (e) {}
 
+    // Vero se in questo momento l'app è in tema scuro (scelto, oppure "Sistema" con il telefono in modalità scura)
     const temaScuro = () => tema.mode === 'dark' || (tema.mode === 'auto' && !!mediaScuro && mediaScuro.matches);
 
     // Barra di stato e barra di navigazione di Android prendono il colore dello sfondo dell'app
@@ -1927,6 +1964,7 @@
       if (mediaScuro.addEventListener) mediaScuro.addEventListener('change', cambio); else mediaScuro.addListener(cambio);
     }
 
+    // Applica il tema alla pagina: modo chiaro/scuro, colore, zoom, blocco dello zoom e colore delle barre del telefono
     function applicaTema() {
       const root = document.documentElement;
       root.dataset.mode = tema.mode;
@@ -1950,12 +1988,14 @@
     }
     document.addEventListener('gesturestart', e => { if (tema.bloccaZoom) e.preventDefault(); });
 
+    // Cambia una voce del tema (es. impostaTema('mode', 'dark')), la salva e la applica subito
     function impostaTema(campo, valore) {
       tema[campo] = valore;
       try { localStorage.setItem(THEME_KEY, JSON.stringify(tema)); } catch (e) {}
       applicaTema();
     }
 
+    // Disegna in Impostazioni i pulsanti di tema, colore e zoom, evidenziando quelli scelti
     function renderTema() {
       document.getElementById('modeOptions').innerHTML = MODI.map(m => `
         <button class="mode-btn ${tema.mode === m.id ? 'selected' : ''}" onclick="impostaTema('mode', '${m.id}')">
@@ -1989,17 +2029,21 @@
       mappa: 'Mappa',
       week: 'Week'
     };
+    // Icone del pulsante in alto a sinistra: ☰ apre il menu, la freccia torna indietro
     const ICONA_MENU = '☰';
     const ICONA_INDIETRO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
 
+    // Sezione dell'app visibile in questo momento (es. 'note', 'week', 'obiettivi')
     let paginaCorrente = 'contatori';
 
+    // Apre il menu laterale (con le sezioni dell'app)
     function apriMenu() {
       document.getElementById('drawer').classList.add('open');
       document.getElementById('drawerOverlay').classList.add('open');
       aggiornaGuardiaIndietro();
     }
 
+    // Chiude il menu laterale
     function chiudiMenu() {
       document.getElementById('drawer').classList.remove('open');
       document.getElementById('drawerOverlay').classList.remove('open');
@@ -2015,6 +2059,7 @@
       else apriMenu();
     }
 
+    // Passa a un'altra sezione dell'app: aggiorna titolo, pulsanti in alto, freccia indietro e disegna la pagina scelta
     function mostraPagina(nome) {
       // Uscendo dal dettaglio, conferma il titolo (se lasciato vuoto torna quello precedente)
       if (paginaCorrente === 'obiettivo') salvaTitoloDettaglio();
@@ -2094,11 +2139,13 @@
     // Se il dito non va abbastanza lontano, il menu torna com'era.
     let swipe = null;
 
+    // Vero se il menu laterale è aperto
     function menuAperto() { return document.getElementById('drawer').classList.contains('open'); }
 
     // Punti da cui lo swipe NON deve aprire il menu (cursori, liste che scorrono di lato, maniglie di trascinamento)
     const ZONE_SENZA_SWIPE = 'input[type="range"], .tab-bar, .wk-handle, .tree-handle, .sez-handle, .sp-handle, .riga-menu, .menu-gruppo, .wk-ctrl, #barraNota, #pannelloBarra, #mappaSvg, .modal-overlay.open, .pop-menu.open';
 
+    // Swipe del menu laterale: il dito (o il mouse) si appoggia; si ricorda da dove parte
     function swipeInizio(x, y, target, conMouse) {
       if (menuAperto()) { swipe = { x, y, dx: 0, attivo: false, apri: false, mouse: conMouse }; return; }
       if (document.getElementById('modalOverlay').classList.contains('open')) return;
@@ -2108,6 +2155,7 @@
       swipe = { x, y, dx: 0, attivo: false, apri: true, mouse: conMouse };
     }
 
+    // Swipe del menu laterale: il dito si muove; se va abbastanza di lato il menu segue il dito
     function swipeMovimento(x, y, e) {
       if (!swipe) return;
       // Mentre si trascina una voce o una carta lo swipe del menu non interviene
@@ -2140,6 +2188,7 @@
       }
     }
 
+    // Swipe del menu laterale: il dito si alza; il menu si apre o si chiude in base a quanto si è spostato
     function swipeFine() {
       if (!swipe) return;
       const { attivo, dx, apri, mouse } = swipe;
@@ -2162,6 +2211,7 @@
       }
     }
 
+    // Annulla il primo clic dopo uno swipe fatto col mouse (altrimenti aprirebbe ciò che sta sotto)
     function bloccaClick(ev) {
       ev.stopPropagation();
       ev.preventDefault();
@@ -2365,6 +2415,7 @@
     })();
     window.Archivio = Archivio;
 
+    // Scorciatoie per leggere e salvare i dati dell'archivio (vedi il blocco DATI)
     const leggi = (chiave, predefinito) => Archivio.leggi(chiave, predefinito);
     const scrivi = (chiave, valore) => Archivio.scrivi(chiave, valore);
 
@@ -2373,8 +2424,11 @@
     let obiettivi = [];
     let cestino = [];
 
+    // Salva i contatori nell'archivio
     function salvaStato() { scrivi(STORAGE_KEY, contatori); }
+    // Salva gli obiettivi nell'archivio
     function salvaObiettivi() { scrivi(GOALS_KEY, obiettivi); }
+    // Salva il cestino e aggiorna il numerino accanto alla voce Cestino nel menu
     function salvaCestino() {
       scrivi(TRASH_KEY, cestino);
       aggiornaBadgeCestino();
@@ -2387,6 +2441,7 @@
       cartella:  { get: () => cartelle,  salva: () => salvaCartelle(),  render: () => renderTutteLeCartelle() }
     };
 
+    // Ridisegna sia i contatori sia gli obiettivi
     function renderListe() {
       render();
       renderObiettivi();
@@ -2399,6 +2454,7 @@
       render();
     }
 
+    // Contatori: imposta il valore scritto a mano nella casella del numero
     function modificaDiretta(id, nuovoValoreTesto) {
       const valoreNumerico = parseInt(nuovoValoreTesto, 10);
       contatori = contatori.map(c => c.id === id ? { ...c, valore: isNaN(valoreNumerico) ? 0 : valoreNumerico } : c);
@@ -2409,6 +2465,7 @@
       if (box && c) box.textContent = testoRisultato(c);
     }
 
+    // Contatori: salva il testo della nota sotto il contatore
     function modificaNota(id, nuovaNota) {
       contatori = contatori.map(c => c.id === id ? { ...c, nota: nuovaNota } : c);
       salvaStato();
@@ -2476,6 +2533,7 @@
       return risultato;
     }
 
+    // Scrive un numero all'italiana (virgola per i decimali, al massimo 4 cifre dopo la virgola)
     function formattaNumero(n) {
       return n.toLocaleString('it-IT', { maximumFractionDigits: 4 });
     }
@@ -2537,6 +2595,7 @@
       setTimeout(() => document.getElementById('formTitolo').focus(), 50);
     }
 
+    // Popup del contatore: mostra o nasconde le "Opzioni avanzate"
     function toggleAvanzate() {
       const sezione = document.getElementById('advSection');
       const btn = document.getElementById('advToggle');
@@ -2545,6 +2604,7 @@
       btn.setAttribute('aria-expanded', String(!sezione.hidden));
     }
 
+    // Popup del contatore: accende o spegne la formula (valore calcolato da altri contatori)
     function onToggleFormula() {
       const attiva = document.getElementById('formFormulaAttiva').checked;
       document.getElementById('formulaBox').hidden = !attiva;
@@ -2641,6 +2701,7 @@
       setTimeout(() => document.getElementById('formTitolo').focus(), 50);
     }
 
+    // Salva il popup Nuovo/Modifica obiettivo (id = null per un obiettivo nuovo). Restituisce false se manca il titolo, così il popup resta aperto
     function salvaFormObiettivo(id) {
       const titolo = titoloDalPopup();
       if (!titolo) return false;
@@ -2657,6 +2718,7 @@
       return true;
     }
 
+    // Trova un obiettivo dal suo id
     function trovaObiettivo(id) { return obiettivi.find(o => o.id === id); }
 
     // Indicatore circolare con la percentuale al centro
@@ -2664,6 +2726,7 @@
       return `<div class="ring" style="--p:${p}"><span>${p}%</span></div>`;
     }
 
+    // Disegna la pagina Obiettivi: a lista o a riquadri (prefApp.vistaObiettivi), con percentuale e menu ⋮
     function renderObiettivi() {
       const container = document.getElementById('listaObiettivi');
       container.innerHTML = '';
@@ -2708,15 +2771,18 @@
     // ----- Dettaglio obiettivo -----
     let obiettivoAperto = null;
 
+    // Apre il dettaglio di un obiettivo
     function apriObiettivo(id) {
       obiettivoAperto = id;
       mostraPagina('obiettivo');
     }
 
+    // Dal dettaglio torna all'elenco degli obiettivi
     function tornaAgliObiettivi() {
       mostraPagina('obiettivi');
     }
 
+    // Disegna il dettaglio dell'obiettivo aperto: titolo, descrizione, cursore della percentuale e note
     function renderDettaglio() {
       const o = trovaObiettivo(obiettivoAperto);
       if (!o) { mostraPagina('obiettivi'); return; }
@@ -2750,6 +2816,7 @@
       salvaObiettivi();
     }
 
+    // Titolo modificabile in alto: Invio conferma, Esc annulla
     function onTastoTitolo(e) {
       if (e.target.contentEditable !== 'true') return;
       if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
@@ -2760,6 +2827,7 @@
       }
     }
 
+    // Aggiorna cursore e numero della percentuale nel dettaglio dell'obiettivo
     function aggiornaPercentualeUI(p) {
       const slider = document.getElementById('goalSlider');
       slider.value = p;
@@ -2767,6 +2835,7 @@
       document.getElementById('topPercent').textContent = p + '%';
     }
 
+    // Cambia un campo dell'obiettivo aperto (titolo, descrizione, percentuale, note) e salva
     function modificaObiettivo(campo, valore) {
       const o = trovaObiettivo(obiettivoAperto);
       if (!o) return;
@@ -2774,6 +2843,7 @@
       salvaObiettivi();
     }
 
+    // Il cursore della percentuale è stato mosso: aggiorna e salva
     function onSlider(valore) {
       const p = Math.max(0, Math.min(100, parseInt(valore, 10) || 0));
       aggiornaPercentualeUI(p);
@@ -2796,6 +2866,7 @@
     let azioniId = null;
     let azioniTipo = null;
 
+    // Apre il menu ⋮ di un contatore o di un obiettivo (Modifica, Sposta, Elimina…) vicino al pulsante toccato
     function apriAzioni(tipo, id, btn) {
       azioniTipo = tipo;
       azioniId = id;
@@ -2817,6 +2888,7 @@
 
     let menuApertoIl = 0; // momento di apertura dell'ultimo menu a tendina
 
+    // Chiude tutti i menu a tendina aperti
     function chiudiAzioni() {
       document.getElementById('popMenu').classList.remove('open');
       document.getElementById('shareMenu').classList.remove('open');
@@ -2825,6 +2897,7 @@
       document.querySelectorAll('.btn-more.open').forEach(b => b.classList.remove('open'));
     }
 
+    // Esegue la voce scelta nel menu ⋮ di contatori e obiettivi
     function azione(tipoAzione) {
       const id = azioniId, tipo = azioniTipo;
       chiudiAzioni();
@@ -2860,10 +2933,12 @@
       aggiornaGuardiaIndietro();
     }
 
+    // Chiude il popup aperto
     function chiudiModale() {
       document.getElementById('modalOverlay').classList.remove('open');
     }
 
+    // Popup di conferma con "Annulla" e un pulsante rosso (es. "Elimina") che esegue onOk
     function conferma(titolo, messaggio, testoOk, onOk) {
       apriModale(titolo, `<p style="margin:0">${messaggio}</p>`, [
         { testo: 'Annulla' },
@@ -2872,6 +2947,7 @@
       document.getElementById('modalBody').style.minHeight = '0';
     }
 
+    // Apre il popup Modifica giusto: obiettivo o contatore
     function apriModifica(tipo, id) {
       if (tipo === 'obiettivo') apriFormObiettivo(id);
       else apriFormContatore(id);
@@ -2889,17 +2965,20 @@
     let ultimoTrascinamento = 0;  // per non aprire un obiettivo appena rilasciato
     let ultimoIdTrascinato = null;
 
+    // Mette una carta in modalità "Sposta" (frecce ▲▼ e trascinamento)
     function iniziaSposta(id) {
       spostaId = id;
       renderListe();
     }
 
+    // Esce dalla modalità "Sposta"
     function fineSposta() {
       if (spostaId === null) return;
       spostaId = null;
       renderListe();
     }
 
+    // Modalità "Sposta": sposta la carta di un posto in su (delta -1) o in giù (+1)
     function spostaDiUno(tipo, id, delta) {
       const lista = LISTE[tipo].get();
       const i = lista.findIndex(c => c.id === id);
@@ -2910,6 +2989,7 @@
       LISTE[tipo].render();
     }
 
+    // Pulsanti ▲ ▼ e "Fatto" mostrati sulla carta in modalità "Sposta"
     function controlliSposta(tipo, id, index, totale) {
       return `<div class="controls">
           <button class="btn-step" aria-label="Sposta su" onclick="spostaDiUno('${tipo}', ${id}, -1)" ${index === 0 ? 'disabled' : ''}>▲</button>
@@ -2929,6 +3009,7 @@
       return card;
     }
 
+    // Dito appoggiato su una carta: se resta fermo abbastanza a lungo parte il trascinamento
     function onCardPointerDown(e, id) {
       if (e.button !== 0) return;
       if (e.target.closest('button, input, textarea, .card-note')) return;
@@ -2950,12 +3031,14 @@
       };
     }
 
+    // Annulla l'attesa della pressione prolungata (il dito si è mosso o alzato)
     function annullaPressione() {
       if (!pressione) return;
       clearTimeout(pressione.timer);
       pressione = null;
     }
 
+    // Inizia a trascinare una carta (x serve solo nella vista a riquadri, per muoversi anche di lato)
     function avviaTrascinamento(card, y, x = null) {
       const r = card.getBoundingClientRect();
       trascina = { card, startY: y, startTop: card.offsetTop, centro: r.top + r.height / 2,
@@ -2965,6 +3048,7 @@
       if (navigator.vibrate) navigator.vibrate(15);
     }
 
+    // Durante il trascinamento: la carta segue il dito e scambia il posto con quelle vicine
     function aggiornaTrascinamento(y, x = null) {
       const { card } = trascina;
       // Riquadri in griglia: la card prende il posto di quella sotto il dito
@@ -2997,6 +3081,7 @@
       card.style.transform = `translateY(${offset}px)`;
     }
 
+    // Fine del trascinamento: salva il nuovo ordine e ridisegna
     function terminaTrascinamento() {
       const { card } = trascina;
       trascina = null;
@@ -3082,6 +3167,7 @@
       return { id: Date.now() + Math.random(), testo, check: true };
     }
 
+    // Legge le tab della Lista della Spesa; se non ce ne sono crea la tab "Spesa"
     function caricaTabSpesa() {
       const dati = leggi(SPESA_TABS_KEY, null);
       if (dati && Array.isArray(dati.tabs) && dati.tabs.length) return dati;
@@ -3092,12 +3178,15 @@
     let spesaDati = null;
     let spesa = [];
 
+    // La tab della spesa aperta in questo momento
     function tabAttiva() {
       return spesaDati.tabs.find(t => t.id === spesaDati.attiva) || spesaDati.tabs[0];
     }
 
+    // Salva tutte le tab della spesa nell'archivio
     function salvaSpesa() { scrivi(SPESA_TABS_KEY, spesaDati); }
 
+    // Tocco su una tab: la apre; se è già aperta permette di rinominarla
     function selezionaTab(id) {
       if (riordinoAppenaFinito()) return; // il "clic" alla fine di un trascinamento non conta
       if (id === spesaDati.attiva) { rinominaTab(id); return; } // tocco sulla tab attiva = modifica nome
@@ -3107,6 +3196,7 @@
       renderSpesa();
     }
 
+    // Aggiunge una nuova tab alla Lista della Spesa e la apre
     function aggiungiTab() {
       const id = Date.now();
       spesaDati.tabs.push({ id, nome: 'Lista ' + (spesaDati.tabs.length + 1), righe: [nuovaRiga()] });
@@ -3117,6 +3207,7 @@
       rinominaTab(id);
     }
 
+    // Elimina una tab della spesa (chiede conferma; l'ultima tab rimasta non si può eliminare)
     function eliminaTab(id) {
       const tab = spesaDati.tabs.find(t => t.id === id);
       if (!tab || spesaDati.tabs.length < 2) return;
@@ -3160,6 +3251,7 @@
       input.select();
     }
 
+    // Disegna la barra delle tab della spesa
     function renderTabs() {
       const bar = document.getElementById('tabSpesa');
       const multiple = spesaDati.tabs.length > 1;
@@ -3178,6 +3270,7 @@
     // Una tab "con spunte" (contorno colorato) ha almeno una voce spuntata non vuota
     const tabConSpunte = t => t.righe.some(r => r.check && r.testo.trim());
 
+    // Evidenzia le tab che contengono voci spuntate
     function aggiornaEvidenzaTabs() {
       document.querySelectorAll('#tabSpesa .tab[data-id]').forEach(el => {
         const t = spesaDati.tabs.find(x => String(x.id) === el.dataset.id);
@@ -3190,6 +3283,7 @@
       return tab.righe.filter(r => r.check && r.testo.trim()).map(r => '- ' + r.testo.trim());
     }
 
+    // Testo da condividere: le voci spuntate della tab aperta (o di tutte le tab se tutto = true)
     function testoDaCondividere(tutto) {
       const tabs = tutto ? spesaDati.tabs : [tabAttiva()];
       return tabs
@@ -3199,6 +3293,7 @@
         .join('\n\n');
     }
 
+    // Copia un testo negli appunti del telefono. Restituisce true se ci è riuscito
     async function copiaNegliAppunti(testo) {
       try {
         await navigator.clipboard.writeText(testo);
@@ -3218,6 +3313,7 @@
       }
     }
 
+    // Condivide la lista della spesa (con il menu di condivisione del telefono, oppure copiandola)
     async function condividi(tutto) {
       chiudiAzioni();
       const testo = testoDaCondividere(tutto);
@@ -3229,6 +3325,7 @@
       mostraToast(ok ? 'Lista copiata! Incollala in un\'app di messaggi' : 'Impossibile copiare negli appunti');
     }
 
+    // Apre il menu Condividi della spesa vicino al pulsante toccato
     function apriMenuCondividi(btn) {
       const menu = document.getElementById('shareMenu');
       const r = btn.getBoundingClientRect();
@@ -3240,6 +3337,7 @@
       menuApertoIl = Date.now();
     }
 
+    // Messaggio breve che compare in basso per qualche secondo (es. "Copiato")
     let toastTimer = null;
     function mostraToast(testo) {
       const t = document.getElementById('toast');
@@ -3249,6 +3347,7 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
     }
 
+    // Disegna le righe della tab aperta della spesa; focusIndex/caret mettono il cursore in una riga
     function renderSpesa(focusIndex = null, caret = 0) {
       renderTabs();
       if (spesa.length === 0) spesa.push(nuovaRiga());
@@ -3266,6 +3365,7 @@
       if (focusIndex !== null) focusRiga(focusIndex, caret);
     }
 
+    // Mette il cursore nella riga i della spesa, alla posizione caret
     function focusRiga(i, caret) {
       const input = document.querySelector(`#listaSpesa .note-text[data-i="${i}"]`);
       if (!input) return;
@@ -3274,6 +3374,7 @@
       input.setSelectionRange(pos, pos);
     }
 
+    // Tocco sotto la lista: va all'ultima riga (ne aggiunge una vuota se serve)
     function focusUltimaRiga() {
       if (spesa[spesa.length - 1].testo !== '') {
         spesa.push(nuovaRiga());
@@ -3282,6 +3383,7 @@
       } else focusRiga(spesa.length - 1, 'fine');
     }
 
+    // Si scrive in una riga della spesa: salva il testo
     function scriviRiga(i, el) {
       spesa[i].testo = el.value;
       adattaAltezza(el);
@@ -3289,6 +3391,7 @@
       aggiornaEvidenzaTabs();
     }
 
+    // Spunta o toglie la spunta a una riga della spesa
     function spuntaRiga(i, valore) {
       spesa[i].check = valore;
       salvaSpesa();
@@ -3296,6 +3399,7 @@
       aggiornaEvidenzaTabs();
     }
 
+    // Tasti speciali in una riga della spesa: Invio divide la riga, Backspace all'inizio la unisce alla precedente, frecce su/giù
     function tastoRiga(e, i) {
       const input = e.target;
       const inizio = input.selectionStart, fine = input.selectionEnd;
@@ -3353,6 +3457,7 @@
     // Le voci già presenti in una qualsiasi tab vengono spuntate; le altre finiscono, spuntate, nella tab "Importati".
     const NOME_TAB_IMPORTATI = 'Importati';
 
+    // Popup "Importa nella lista": si incolla una lista ricevuta in chat
     function apriImportaSpesa() {
       apriModale('Importa nella lista', `
         <p class="muted importa-nota">Incolla qui la lista ricevuta in chat (quella copiata con il tasto Condividi). Le voci che hai già vengono spuntate, le altre aggiunte nella tab «${NOME_TAB_IMPORTATI}».</p>
@@ -3367,6 +3472,7 @@
       setTimeout(() => document.getElementById('testoImporta').focus(), 50);
     }
 
+    // Pulsante "Incolla" del popup Importa: legge gli appunti del telefono
     async function incollaDagliAppunti() {
       try {
         const testo = await navigator.clipboard.readText();
@@ -3393,6 +3499,7 @@
       return voci;
     }
 
+    // Importa le voci incollate: quelle già presenti vengono spuntate, le nuove aggiunte
     function eseguiImportaSpesa() {
       const voci = vociDaTesto(document.getElementById('testoImporta').value);
       if (!voci.length) {
@@ -3438,6 +3545,7 @@
     let ultimoRiordino = 0;
     const riordinoAppenaFinito = () => Date.now() - ultimoRiordino < 400;
 
+    // Riordino generico tenendo premuto: dopo la pressione prolungata sulla maniglia l'elemento si trascina tra i fratelli (righe della spesa, tab…). suFine riceve il nuovo ordine
     function abilitaRiordino({ maniglia, elemento, asse = 'y', fratelli = elemento, escludi = null, ritardo = 400, suFine, suTocco = null }) {
       let t = null;
       const pos = e => asse === 'y' ? e.clientY : e.clientX;
@@ -3542,6 +3650,7 @@
     const CARTELLE_KEY = 'cartelle';
     const PREF_NOTE_KEY = 'preferenzeNote';
 
+    // Colori che si possono dare alle cartelle delle Note
     const COLORI_CARTELLA = [
       { id: 'rosso', nome: 'Rosso', colore: '#ef5350' },
       { id: 'azzurro', nome: 'Azzurro', colore: '#29b6f6' },
@@ -3551,6 +3660,7 @@
       { id: 'viola', nome: 'Viola', colore: '#ab47bc' },
       { id: 'rosa', nome: 'Rosa', colore: '#ec407a' }
     ];
+    // Colori di sfondo che si possono dare alle note
     const COLORI_NOTA = [
       { id: 'giallo', nome: 'Giallo', colore: '#fff1a8' },
       { id: 'arancio', nome: 'Arancio', colore: '#ffd3a8' },
@@ -3575,6 +3685,7 @@
       { id: 'bosco', nome: 'Bosco', colore: '#2f4a3a' },
       { id: 'vino', nome: 'Vino', colore: '#4d2b36' }
     ];
+    // Preferenze della sezione Note se l'utente non ha ancora scelto nulla (vista, ordinamento…)
     const PREF_NOTE_DEFAULT = {
       vista: 'griglia-grande',                       // griglia-grande | griglia-piccola | elenco | elenco-semplice
       ordinamento: { campo: 'modificataIl', dir: 'desc' }, // campo: modificataIl | creataIl | titolo
@@ -3583,14 +3694,17 @@
       espanse: []                                    // cartelle con le sottocartelle visibili nel menu
     };
 
+    // Icone usate nella sezione Note
     const ICONA_NOTA_PICCOLA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>';
     const ICONA_CARTELLA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
     const ICONA_CARTELLA_PIENA = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
     const ICONA_CHEVRON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
     const ICONA_MANIGLIA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg>';
 
+    // Tutte le note e tutte le cartelle (caricate dall'archivio all'avvio)
     let note = [];
     let cartelle = [];
+    // Preferenze della sezione Note (vista, ordinamento, preferiti in alto)
     let prefNote = { ...PREF_NOTE_DEFAULT };
     let cartellaCorrente = null;   // cartella aperta nella pagina Note (null = radice)
     let notaAperta = null;         // nota nell'editor
@@ -3600,10 +3714,14 @@
     let gestisciChiuso = false;    // radice compressa in "Gestisci cartelle"
     let selezioneCartelle = null;  // Set di id in "Gestisci cartelle" → Seleziona
 
+    // Salva le note nell'archivio
     function salvaNote() { scrivi(NOTE_KEY, note); }
+    // Salva le cartelle nell'archivio
     function salvaCartelle() { scrivi(CARTELLE_KEY, cartelle); }
+    // Salva le preferenze della sezione Note
     function salvaPrefNote() { scrivi(PREF_NOTE_KEY, prefNote); }
 
+    // Ultimo id creato da nuovoId()
     let ultimoId = 0;
     // Id numerico unico anche per elementi creati nello stesso millisecondo
     function nuovoId() {
@@ -3616,6 +3734,7 @@
     const trovaNota = id => note.find(n => n.id === id);
     const figlieDi = pid => cartelle.filter(c => (c.parentId ?? null) === (pid ?? null));
 
+    // Tutte le sottocartelle di una cartella, a qualsiasi profondità
     function discendenti(id) {
       const out = [];
       const visita = pid => figlieDi(pid).forEach(c => { out.push(c); visita(c.id); });
@@ -3634,6 +3753,7 @@
       return figlieDi(null).length + note.filter(n => n.cartellaId == null).length;
     }
 
+    // Percorso di una cartella come testo, es. "Lavoro › Progetti"
     function percorsoCartella(id) {
       const nomi = [];
       let c = trovaCartella(id);
@@ -3641,12 +3761,15 @@
       return nomi.join(' › ');
     }
 
+    // Vero se due nomi sono uguali ignorando maiuscole e spazi ai lati
     const stessoNome = (a, b) => a.trim().toLocaleLowerCase('it') === b.trim().toLocaleLowerCase('it');
 
+    // Vero se nella cartella pid non c'è già una sottocartella con questo nome (escludiId = la cartella che si sta rinominando)
     function nomeLibero(nome, pid, escludiId = null) {
       return !figlieDi(pid).some(c => c.id !== escludiId && stessoNome(c.nome, nome));
     }
 
+    // Se il nome è già usato aggiunge un numero: "Lavoro" → "Lavoro 2", "Lavoro 3"…
     function nomeUnico(nome, pid, escludiId = null) {
       if (nomeLibero(nome, pid, escludiId)) return nome;
       let n = 2;
@@ -3658,15 +3781,18 @@
     const nuovaRigaNota = (testo = '', check = null) => ({ id: nuovoId(), testo, check, ora: '', tag: [], creataIl: Date.now() });
     const testoNota = n => (n.righe || []).map(r => r.testo).join('\n');
 
+    // Titolo da mostrare per una nota: il titolo, oppure la prima riga di testo, oppure "Senza titolo"
     function titoloVisibile(n) {
       if (n.titolo && n.titolo.trim()) return n.titolo.trim();
       const prima = (n.righe || []).find(r => !r.tipo && (r.testo || '').trim());
       return prima ? prima.testo.trim() : 'Nota senza titolo';
     }
 
+    // Vero se la nota non contiene niente (né titolo, né testo, né immagini o disegni)
     const notaVuota = n => !(n.titolo && n.titolo.trim()) && !(n.righe || []).some(r => r.tipo || (r.testo || '').trim())
       && !(n.disegno && n.disegno.tratti && n.disegno.tratti.length);
 
+    // Segna la nota come modificata adesso e salva
     function tocca(n) {
       n.modificataIl = Date.now();
       salvaNote();
@@ -3677,6 +3803,7 @@
       return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
     }
 
+    // Nome del gruppo di date in cui mostrare una nota: "Oggi", "Ieri", "Questa settimana", il mese…
     function etichettaGruppo(ts) {
       const d = new Date(ts), oggi = new Date();
       const ieri = new Date(); ieri.setDate(oggi.getDate() - 1);
@@ -3686,6 +3813,7 @@
       return d.getFullYear() === oggi.getFullYear() ? mese : `${mese} ${d.getFullYear()}`;
     }
 
+    // Data corta sotto la nota: l'ora se è di oggi, altrimenti giorno e mese (e anno se diverso)
     function dataBreve(ts) {
       const d = new Date(ts), oggi = new Date();
       if (stessoGiorno(d, oggi)) return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -3704,6 +3832,7 @@
       });
     }
 
+    // Divide le note in gruppi per data ("Oggi", "Ieri"…) rispettando l'ordinamento scelto
     function gruppiNote(lista) {
       const ordinate = ordinaNote(lista);
       const gruppi = [];
@@ -3731,6 +3860,7 @@
     let pressioneLunga = null;
     let ultimaPressioneLunga = { el: null, quando: 0 };
 
+    // Collega a un elemento la pressione prolungata: tenendo premuto parte onLunga (es. selezione)
     function collegaPressioneLunga(el, onLunga) {
       const scatta = () => {
         ultimaPressioneLunga = { el, quando: Date.now() };
@@ -3749,6 +3879,7 @@
       el.addEventListener('contextmenu', e => { e.preventDefault(); scatta(); });
     }
 
+    // Annulla la pressione prolungata se il dito si sposta troppo o si alza
     function annullaPressioneLunga(e) {
       if (!pressioneLunga) return;
       if (e && e.type === 'pointermove' && Math.hypot(e.clientX - pressioneLunga.x, e.clientY - pressioneLunga.y) < 8) return;
@@ -3765,6 +3896,7 @@
     // ----- Menu a tendina generico -----
     let vociMenu = [];
 
+    // Mette un menu a tendina vicino all'elemento toccato, senza farlo uscire dallo schermo
     function posizionaMenu(menu, ancora) {
       const r = ancora.getBoundingClientRect();
       menu.classList.add('open');
@@ -3794,12 +3926,14 @@
     }
     let ultimaAncoraMenu = null;
 
+    // Menu generico: è stata toccata un'icona della riga di icone (stella, lucchetto…)
     function sceltaIcona(i, k) {
       const x = vociMenu[i] && vociMenu[i].icone && vociMenu[i].icone[k];
       chiudiAzioni();
       if (x && x.onClick) x.onClick();
     }
 
+    // Menu generico: è stata toccata la voce numero i
     function sceltaMenu(i) {
       const v = vociMenu[i];
       chiudiAzioni();
@@ -3809,6 +3943,7 @@
     // ----- Popup di scelta -----
     let callbackScelta = null;
 
+    // Popup per scegliere un colore da un elenco (libero = c'è anche "Scegli…" per un colore qualsiasi)
     function scegliColore(titolo, colori, attuale, onScegli, { libero = false } = {}) {
       callbackScelta = onScegli;
       const personale = libero && typeof attuale === 'string' && attuale.startsWith('#') ? attuale : null;
@@ -3830,6 +3965,7 @@
       document.getElementById('modalBody').style.minHeight = '0';
     }
 
+    // Il colore è stato scelto: chiude il popup e lo passa a chi l'aveva chiesto
     function eseguiScelta(valore) {
       const cb = callbackScelta;
       callbackScelta = null;
@@ -3859,7 +3995,9 @@
       document.getElementById('modalBody').style.minHeight = '0';
     }
 
+    // Colore (#rrggbb) di una cartella, o null se non ne ha
     const coloreCartella = c => (COLORI_CARTELLA.find(x => x.id === c.colore) || {}).colore || null;
+    // Colore di sfondo di una nota: un colore dell'elenco oppure quello scelto con "Scegli…"
     const coloreNota = n => (n && typeof n.colore === 'string' && /^#[0-9a-f]{6}$/i.test(n.colore))
       ? n.colore : ((COLORI_NOTA.find(x => x.id === (n && n.colore)) || {}).colore || null);
     // Colore del testo leggibile su uno sfondo: scuro sui colori chiari, chiaro su quelli scuri
@@ -3893,6 +4031,7 @@
       setTimeout(() => { const i = document.getElementById('formCartella'); i.focus(); i.select(); }, 50);
     }
 
+    // Salva il popup Nuova/Rinomina cartella (controlla che il nome non sia vuoto o già usato)
     function salvaFormCartella(id, pid) {
       const input = document.getElementById('formCartella');
       const errore = document.getElementById('erroreCartella');
@@ -3914,6 +4053,7 @@
       return true;
     }
 
+    // Cambia il colore di una o più cartelle
     function cambiaColoreCartelle(ids) {
       const attuale = ids.length === 1 ? (trovaCartella(ids[0]) || {}).colore : undefined;
       scegliColore('Colore cartella', COLORI_CARTELLA, attuale, colore => {
@@ -3936,6 +4076,7 @@
     // ----- Esplora cartelle: si entra nelle cartelle come in "Esplora risorse" e si sceglie "Sposta qui" -----
     let esplora = null; // { qui, escluse, onScegli }
 
+    // Popup "Sposta in…" che si naviga come Esplora risorse: si entra nelle cartelle e si preme "Sposta qui". escludi = cartelle che non possono essere destinazione
     function esploraCartelle(titolo, escludi, partenza, onScegli) {
       const escluse = new Set();
       escludi.forEach(id => { escluse.add(id); discendenti(id).forEach(c => escluse.add(c.id)); });
@@ -3953,12 +4094,14 @@
       renderEsplora();
     }
 
+    // Popup "Sposta in…": entra nella cartella id
     function esploraVai(id) {
       if (!esplora) return;
       esplora.qui = id;
       renderEsplora();
     }
 
+    // Popup "Sposta in…": disegna il percorso e le cartelle del livello corrente
     function renderEsplora() {
       const corpo = document.getElementById('esploraCorpo');
       if (!esplora || !corpo) return;
@@ -3990,6 +4133,7 @@
       percorso.scrollLeft = percorso.scrollWidth;
     }
 
+    // Sposta una o più cartelle in un'altra cartella scelta con esploraCartelle
     function spostaCartelle(ids, onFatto) {
       const esterne = piuEsterne(ids);
       const genitori = [...new Set(esterne.map(id => (trovaCartella(id) || {}).parentId ?? null))];
@@ -4036,6 +4180,7 @@
       if (ids.has(cartellaCorrente)) cartellaCorrente = trovaCartella(c.parentId) ? c.parentId : null;
     }
 
+    // Testo che descrive cosa c'è dentro le cartelle da eliminare (es. "3 sottocartelle e 12 note")
     function descrizioneContenuto(ids) {
       let sotto = 0, nn = 0;
       ids.forEach(id => {
@@ -4050,6 +4195,7 @@
       return parti.length ? ` con ${parti.join(' e ')}` : '';
     }
 
+    // Elimina una o più cartelle con tutto il contenuto (chiede conferma; vanno nel Cestino)
     function eliminaCartelle(ids, onFatto) {
       const esterne = piuEsterne(ids);
       if (!esterne.length) return;
@@ -4064,6 +4210,7 @@
       });
     }
 
+    // Voci del menu ⋮ di una cartella (Crea sottocartella, Rinomina, Colore, Sposta, Elimina)
     function vociMenuCartella(id) {
       return [
         { testo: 'Crea sottocartella', onClick: () => apriFormCartella({ parentId: id }) },
@@ -4074,6 +4221,7 @@
       ];
     }
 
+    // Apre (espande) una cartella nell'albero del menu laterale
     function espandiInMenu(id) {
       if (!prefNote.espanse.includes(id)) { prefNote.espanse.push(id); salvaPrefNote(); }
     }
@@ -4083,6 +4231,7 @@
     // da cui si veniva (anche se ci si è arrivati dal menu laterale), non solo al livello superiore.
     let cronologiaCartelle = [];
 
+    // Apre una cartella nella sezione Note (null = tutte le note). indietro: true = non la registra nella cronologia
     function apriCartella(id, { indietro = false } = {}) {
       const daNote = paginaCorrente === 'note' || paginaCorrente === 'notaEdit' || paginaCorrente === 'cartelle';
       if (!indietro) {
@@ -4108,11 +4257,13 @@
       else apriMenu();
     }
 
+    // Apre la pagina "Gestisci cartelle"
     function apriGestisciCartelle() {
       selezioneCartelle = null;
       mostraPagina('cartelle');
     }
 
+    // Ridisegna le cartelle ovunque compaiano (menu laterale, Note, Gestisci cartelle)
     function renderTutteLeCartelle() {
       renderDrawerCartelle();
       if (paginaCorrente === 'note') renderNote();
@@ -4126,6 +4277,7 @@
       renderDrawerCartelle();
     }
 
+    // Apre o chiude una cartella nell'albero del menu laterale
     function toggleEspansaDrawer(id) {
       const i = prefNote.espanse.indexOf(id);
       if (i === -1) prefNote.espanse.push(id); else prefNote.espanse.splice(i, 1);
@@ -4133,6 +4285,7 @@
       renderDrawerCartelle();
     }
 
+    // Disegna l'albero delle cartelle nel menu laterale
     function renderDrawerCartelle() {
       const box = document.getElementById('drawerCartelle');
       if (!box) return;
@@ -4163,6 +4316,7 @@
     // ----- Pagina Note: cartelle + note -----
     const ANTEPRIMA_RIGHE = { 'griglia-grande': 9, 'griglia-piccola': 6 };
 
+    // Anteprima delle prime righe di una nota (per i riquadri della sezione Note)
     function anteprimaNota(n, max) {
       const disegno = trattiNota(n).length ? '<div class="pv pv-extra">✎ Disegno</div>' : '';
       return (n.righe || []).slice(0, max).map(r => r.tipo === 'immagine'
@@ -4173,11 +4327,13 @@
         : `<div class="pv">${escapeHtml(r.testo) || '&nbsp;'}</div>`).join('') + disegno;
     }
 
+    // Stile CSS con il colore di sfondo della nota e il colore del testo leggibile sopra
     function stileNota(n) {
       const c = coloreNota(n);
       return c ? `style="--nc:${c};--nt:${testoSuColore(c)}"` : '';
     }
 
+    // HTML di una nota nella sezione Note (riquadro o riga di elenco, con data, stella e pallino della mappa)
     function htmlNota(n) {
       const sel = selezioneNote && selezioneNote.has(n.id);
       const data = dataBreve(prefNote.ordinamento.campo === 'creataIl' ? n.creataIl : n.modificataIl);
@@ -4208,6 +4364,7 @@
         </div>`;
     }
 
+    // Disegna la sezione Note: titolo, cartelle, note raggruppate per data, ricerca, selezione
     function renderNote() {
       if (cartellaCorrente !== null && !trovaCartella(cartellaCorrente)) cartellaCorrente = null;
       const c = cartellaCorrente !== null ? trovaCartella(cartellaCorrente) : null;
@@ -4255,6 +4412,7 @@
       collegaEventiNote(lista);
     }
 
+    // Collega tocchi e pressione prolungata alle note appena disegnate
     function collegaEventiNote(contenitore) {
       contenitore.querySelectorAll('.note-item').forEach(el => {
         const id = Number(el.dataset.id);
@@ -4278,11 +4436,13 @@
       renderNote();
     }
 
+    // Modalità selezione: seleziona o deseleziona una nota
     function toggleSelezioneNota(id) {
       if (selezioneNote.has(id)) selezioneNote.delete(id); else selezioneNote.add(id);
       renderNote();
     }
 
+    // Esce dalla modalità selezione delle note
     function esciSelezioneNote(ridisegna = true) {
       if (!selezioneNote) return;
       selezioneNote = null;
@@ -4290,13 +4450,16 @@
       if (ridisegna && paginaCorrente === 'note') renderNote();
     }
 
+    // Seleziona tutte le note della cartella aperta
     function selezionaTutteNote() {
       note.filter(n => (n.cartellaId ?? null) === cartellaCorrente).forEach(n => selezioneNote.add(n.id));
       renderNote();
     }
 
+    // Le note selezionate in questo momento
     const noteSelezionate = () => note.filter(n => selezioneNote && selezioneNote.has(n.id));
 
+    // Esegue un'azione sulle note selezionate (sposta, elimina, preferite, colore…)
     function azioneSelezione(tipo) {
       const scelte = noteSelezionate();
       if (!scelte.length) { mostraToast('Nessuna nota selezionata'); return; }
@@ -4325,6 +4488,7 @@
       }
     }
 
+    // Manda le note nel Cestino
     function eliminaNote(ids) {
       const set = new Set(ids);
       note.filter(n => set.has(n.id)).forEach(n => {
@@ -4337,6 +4501,7 @@
       mostraToast(ids.length === 1 ? 'Nota spostata nel Cestino' : `${ids.length} note spostate nel Cestino`);
     }
 
+    // Mostra la barra della selezione (in alto e in basso) solo quando serve
     function aggiornaBarreSelezione() {
       const inNote = paginaCorrente === 'note';
       document.getElementById('barraSelNote').hidden = !(inNote && selezioneNote);
@@ -4351,12 +4516,14 @@
       { id: 'elenco', nome: 'Elenco' },
       { id: 'elenco-semplice', nome: 'Elenco semplice' }
     ];
+    // Ordinamenti possibili delle note
     const ORDINAMENTI = [
       { id: 'modificataIl', nome: 'Data di modifica' },
       { id: 'creataIl', nome: 'Data di creazione' },
       { id: 'titolo', nome: 'Titolo' }
     ];
 
+    // Menu ⋮ in alto nella sezione Note (Seleziona, Vedi, Ordina, Mappa, Crea cartella…)
     function apriMenuNote(ancora) {
       apriMenuGenerico(ancora, [
         { testo: 'Seleziona', onClick: () => attivaSelezioneNote() },
@@ -4370,12 +4537,14 @@
       ]);
     }
 
+    // Menu "Vedi": griglia grande, griglia piccola, elenco…
     function apriMenuVista(ancora) {
       apriMenuGenerico(ancora, VISTE.map(v => ({
         testo: v.nome, attivo: prefNote.vista === v.id, onClick: () => impostaPrefNote({ vista: v.id })
       })));
     }
 
+    // Menu "Ordina": per data di modifica, di creazione, titolo; crescente o decrescente
     function apriMenuOrdina(ancora) {
       const o = prefNote.ordinamento;
       apriMenuGenerico(ancora, [
@@ -4386,6 +4555,7 @@
       ]);
     }
 
+    // Cambia una o più preferenze delle Note, le salva e ridisegna
     function impostaPrefNote(modifiche) {
       Object.assign(prefNote, modifiche);
       salvaPrefNote();
@@ -4401,6 +4571,7 @@
       input.focus();
     }
 
+    // Chiude la barra di ricerca delle note
     function chiudiRicerca(ridisegna = true) {
       if (!ricercaAttiva) return;
       ricercaAttiva = false;
@@ -4409,6 +4580,7 @@
       if (ridisegna && paginaCorrente === 'note') renderNote();
     }
 
+    // Si scrive nella ricerca delle note: aggiorna i risultati
     function onRicerca(valore) {
       ricercaNote = valore;
       renderNote();
@@ -4418,6 +4590,7 @@
     function normalizzaPezzi(testo) {
       return [...testo].map(ch => ch.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('it'));
     }
+    // Testo in minuscolo e senza accenti, per confrontare parole ("Perché" = "perche")
     const normalizza = testo => normalizzaPezzi(testo).join('');
 
     // Evidenzia la parola cercata ignorando maiuscole e accenti
@@ -4440,6 +4613,7 @@
       return out + escapeHtml(caratteri.slice(da).join(''));
     }
 
+    // Disegna i risultati della ricerca, con la parola cercata evidenziata
     function renderRisultatiRicerca(lista) {
       const q = ricercaNote.trim();
       const nq = normalizza(q);
@@ -4475,6 +4649,7 @@
       apriNota(n.id, true);
     }
 
+    // Apre una nota nell'editor (nuova = appena creata: il cursore va nel titolo)
     function apriNota(id, nuova = false) {
       notaAperta = id;
       mostraPagina('notaEdit');
@@ -4492,12 +4667,14 @@
       notaAperta = null;
     }
 
+    // Freccia indietro dall'editor: torna alla Week se la nota è stata aperta da lì, altrimenti alle Note
     function tornaDaEditor() {
       const dest = ritornoDaNota;
       ritornoDaNota = null;
       mostraPagina(dest || 'note');
     }
 
+    // Disegna l'editor della nota aperta: titolo, righe, disegno, sfondo, colore
     function renderEditor() {
       const n = trovaNota(notaAperta);
       if (!n) { mostraPagina('note'); return; }
@@ -4520,11 +4697,13 @@
       impostaModoDisegno(stessaNota && modoDisegno && !n.bloccata, { focus: false });
     }
 
+    // Riga sotto il titolo della nota: bloccata, preferita, tag, data
     function aggiornaMetaEditor(n) {
       document.getElementById('notaMeta').textContent =
         (n.bloccata ? '🔒 Bloccata · ' : '') + (n.preferita ? '★ Preferita · ' : '') + (n.tagNota ? '# ' + n.tagNota + ' · ' : '') + 'Modificata ' + dataBreve(n.modificataIl);
     }
 
+    // Fa crescere un campo di testo all'altezza del suo contenuto
     function adattaAltezza(el) {
       el.style.height = 'auto';
       el.style.height = el.scrollHeight + 'px';
@@ -4545,9 +4724,13 @@
       { id: 'c1', nome: 'Corpo 1' },
       { id: null, nome: 'Corpo 2' }
     ];
+    // Dimensioni del testo (in px) che si possono scegliere nella barra della nota
     const DIMENSIONI_TESTO = [10, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 36, 40];
+    // Colori del testo nella barra della nota
     const COLORI_TESTO = ['#d50000', '#ffb300', '#f4e000', '#1de9b6', '#2f96f0', '#1a3cff', '#9b30ff', '#9e9e9e'];
+    // Colori di evidenziazione (sfondo del testo) nella barra della nota
     const COLORI_SFONDO_TESTO = ['#ff5a5a', '#ffad33', '#ffee33', '#14e3a2', '#1e4dff', '#a63dff', '#ffffff'];
+    // Sfondi della pagina della nota (vuota, a righe, a quadretti…)
     const SFONDI_NOTA = [
       { id: null, nome: 'Pagina vuota' },
       { id: 'righe', nome: 'A righe' },
@@ -4594,6 +4777,7 @@
       return `<div class="riga-nota${lista ? ' lista' : ''}${r.check ? ' done' : ''}${inWeek}" ${attr}>${controlli}${contenuto || '<br>'}</div>`;
     }
 
+    // Ridisegna tutte le righe della nota nel campo; sel = dove rimettere il cursore
     function renderRigheNota(sel = null) {
       const n = trovaNota(notaAperta);
       const campo = campoNota();
@@ -4609,6 +4793,7 @@
       aggiornaBarraNota();
     }
 
+    // Mostra la scritta segnaposto quando la nota è vuota
     function aggiornaVuota() {
       const n = trovaNota(notaAperta);
       const campo = campoNota();
@@ -4623,6 +4808,7 @@
       return b && b.parentNode === campoNota() ? b : null;
     }
 
+    // Tutti i pezzi di testo dentro una riga (per contare le lettere e trovare il cursore)
     function nodiTesto(blocco) {
       const out = [];
       const w = document.createTreeWalker(blocco, NodeFilter.SHOW_TEXT, {
@@ -4632,6 +4818,7 @@
       return out;
     }
 
+    // Trasforma una posizione del browser (nodo + offset) in { id della riga, numero di lettere dall'inizio }
     function aPosizione(nodo, offset) {
       const campo = campoNota();
       if (nodo === campo) {
@@ -4656,8 +4843,10 @@
       return { id: b.dataset.id, off };
     }
 
+    // Numero di lettere di una riga
     const lunghezzaBlocco = b => nodiTesto(b).reduce((s, t) => s + t.length, 0);
 
+    // Trasforma "lettera numero off della riga" in una posizione del browser
     function puntoNelBlocco(b, off) {
       let resto = off;
       const testi = nodiTesto(b);
@@ -4669,6 +4858,7 @@
       return [b, b.querySelectorAll(':scope > .riga-ctrl').length];
     }
 
+    // Legge dove è il cursore (o la selezione) nella nota: { inizio: { id, off }, fine: { id, off } }
     function leggiSelezione() {
       const s = window.getSelection();
       const campo = campoNota();
@@ -4679,6 +4869,7 @@
       return inizio && fine ? { inizio, fine } : null;
     }
 
+    // Mette il cursore (o la selezione) nella nota nel punto indicato
     function impostaSelezione(sel) {
       const campo = campoNota();
       const bi = bloccoDaId(sel.inizio.id), bf = bloccoDaId(sel.fine.id);
@@ -4694,9 +4885,12 @@
       s.addRange(r);
     }
 
+    // Posizione del cursore alla lettera off della riga id (senza selezione)
     const cursore = (id, off) => ({ inizio: { id: String(id), off }, fine: { id: String(id), off } });
+    // Vero se non c'è selezione o è solo un cursore (niente testo selezionato)
     const selezioneVuota = s => !s || (s.inizio.id === s.fine.id && s.inizio.off === s.fine.off);
 
+    // Mette il cursore nella riga numero i della nota, alla lettera caret
     function focusRigaNota(i, caret) {
       const n = trovaNota(notaAperta);
       if (!n || n.bloccata || !n.righe[i]) return;
@@ -4820,6 +5014,7 @@
       return { riparare, cambiate };
     }
 
+    // Si scrive nel titolo della nota: lo salva
     function scriviTitoloNota(valore) {
       const n = trovaNota(notaAperta);
       if (!n || n.bloccata) return;
@@ -4830,6 +5025,7 @@
     // ----- Annulla / Ripeti -----
     const storiaNota = { notaId: null, passato: [], futuro: [], ultimo: 0 };
 
+    // Svuota Annulla/Ripeti quando si apre un'altra nota
     function azzeraStoriaNota(id) {
       storiaNota.notaId = id;
       storiaNota.passato = [];
@@ -4837,6 +5033,7 @@
       storiaNota.ultimo = 0;
     }
 
+    // Fotografia della nota (righe + disegno) da salvare per Annulla/Ripeti
     const statoNota = n => {
       const righe = JSON.stringify(n.righe), disegno = JSON.stringify(n.disegno || null);
       return { righe, disegno, chiave: righe + '|' + disegno, sel: modoDisegno ? null : leggiSelezione() };
@@ -4864,6 +5061,7 @@
       aggiornaBarraNota();
     }
 
+    // Rimette la nota com'era in una fotografia di Annulla/Ripeti
     function applicaStatoNota(n, s) {
       n.righe = JSON.parse(s.righe);
       n.disegno = JSON.parse(s.disegno || 'null');
@@ -4875,8 +5073,10 @@
       renderDisegno();
     }
 
+    // Vero se le righe della selezione esistono ancora nella nota
     const bloccoValido = (n, sel) => rigaDaId(n, sel.inizio.id) && rigaDaId(n, sel.fine.id);
 
+    // Annulla l'ultima modifica della nota
     function annullaNota() {
       const n = trovaNota(notaAperta);
       if (!n || n.bloccata) return;
@@ -4889,6 +5089,7 @@
       applicaStatoNota(n, prec);
     }
 
+    // Ripete la modifica appena annullata
     function ripetiNota() {
       const n = trovaNota(notaAperta);
       if (!n || n.bloccata) return;
@@ -4914,6 +5115,7 @@
       return [contenutoDa(d1), contenutoDa(d2)];
     }
 
+    // Unisce due righe tenendo la formattazione (colori, dimensioni) di entrambe
     const unisciHtml = (a, b) => {
       const html = htmlDiRiga(a) + htmlDiRiga(b);
       const testo = (a.testo || '') + (b.testo || '');
@@ -4928,6 +5130,7 @@
       leggiRigheDalCampo();
     }
 
+    // Invio nella nota: divide la riga in due (una checkbox vuota con Invio torna testo normale)
     function invioNota() {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -5008,6 +5211,7 @@
       renderRigheNota(cursore(r.id, off));
     }
 
+    // Incolla nella nota: ogni riga del testo incollato diventa una riga della nota
     function incollaNota(e) {
       e.preventDefault();
       const n = trovaNota(notaAperta);
@@ -5095,6 +5299,7 @@
       chiudiPannelloBarra();
     }
 
+    // La selezione nella nota, oppure avvisa se il cursore non è nel testo
     function selezioneNelCampo() {
       const s = leggiSelezione();
       if (!s) { mostraToast('Tocca prima il testo della nota'); return null; }
@@ -5118,6 +5323,7 @@
       renderRigheNota(dopo);
     }
 
+    // Barra della nota: imposta la dimensione del testo scelta
     function applicaDimensione(px) {
       dimensioneInAttesa = px;
       chiudiPannelloBarra();
@@ -5125,6 +5331,7 @@
       aggiornaBarraNota();
     }
 
+    // Barra della nota: colora il testo (tipo 'testo') o lo evidenzia (tipo 'sfondo'); colore vuoto = nessun colore
     function applicaColoreTesto(tipo, colore) {
       chiudiPannelloBarra();
       formatta(tipo === 'sfondo' ? 'hiliteColor' : 'foreColor', colore || COLORE_AUTOMATICO, true);
@@ -5135,6 +5342,7 @@
     // ----- Pannello sopra la barra degli strumenti -----
     let pannelloAperto = null;
 
+    // Apre un pannello sopra la barra della nota (stile, dimensione, colore); se è già aperto lo chiude
     function apriPannelloBarra(tipo, titolo, html) {
       if (pannelloAperto === tipo) { chiudiPannelloBarra(); return; }
       pannelloAperto = tipo;
@@ -5144,6 +5352,7 @@
       document.querySelectorAll('#barraNota .bn-btn').forEach(b => b.classList.toggle('aperto', b.dataset.pannello === tipo));
     }
 
+    // Chiude il pannello sopra la barra della nota
     function chiudiPannelloBarra() {
       pannelloAperto = null;
       const p = document.getElementById('pannelloBarra');
@@ -5151,6 +5360,7 @@
       document.querySelectorAll('#barraNota .bn-btn.aperto').forEach(b => b.classList.remove('aperto'));
     }
 
+    // Pannello "Stile": titolo grande, titolo, checkbox, testo normale…
     function apriPannelloStile() {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -5161,6 +5371,7 @@
         <button class="pb-voce pb-stile-${st.id || 'c2'} ${attuale === st.id ? 'attivo' : ''}" onclick="applicaStileRiga(${st.id ? `'${st.id}'` : 'null'})">${st.nome}${attuale === st.id ? '<span class="pb-check">✓</span>' : ''}</button>`).join('')}</div>`);
     }
 
+    // Dimensione del testo dove si trova il cursore
     function dimensioneAlCursore() {
       const s = window.getSelection();
       const campo = campoNota();
@@ -5169,6 +5380,7 @@
       return Math.round(parseFloat(getComputedStyle(el).fontSize) || 0) || null;
     }
 
+    // Pannello delle dimensioni del testo
     function apriPannelloDimensione() {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -5178,6 +5390,7 @@
         <button class="pb-dim ${attuale === px ? 'attivo' : ''}" onclick="applicaDimensione(${px})">${px}</button>`).join('')}</div>`);
     }
 
+    // Pannello dei colori (del testo o dell'evidenziazione)
     function apriPannelloColore(tipo) {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -5196,6 +5409,7 @@
     }
 
     let selezionePerColore = null;
+    // Colore libero scelto con "Scegli…": lo applica alla selezione che c'era prima
     function coloreLiberoTesto(tipo, valore) {
       if (selezionePerColore) impostaSelezione(selezionePerColore);
       applicaColoreTesto(tipo, valore);
@@ -5213,6 +5427,7 @@
       if (px) document.getElementById('bnDimValore').textContent = px;
     }
 
+    // Messaggio quando si prova a modificare una nota bloccata
     function avvisoBloccata() {
       mostraToast('Nota bloccata: sbloccala col lucchetto nel menu ⋮');
     }
@@ -5239,6 +5454,7 @@
     }
 
     let attesaCursore = 0;
+    // Scorre la pagina quanto basta perché il cursore non resti sotto la tastiera o la barra
     function assicuraCursoreVisibile() {
       cancelAnimationFrame(attesaCursore);
       attesaCursore = requestAnimationFrame(() => {
@@ -5390,6 +5606,7 @@
     // ----- Più voci di checklist selezionate insieme: un solo ⋮ per tutte -----
     let gruppoAttuale = [];
 
+    // Mostra il pulsante "⋮ N voci" quando la selezione comprende più checkbox
     function aggiornaGruppo() {
       const btn = document.getElementById('menuGruppo');
       const campo = campoNota();
@@ -5409,11 +5626,13 @@
       btn.style.top = (gruppo[0].offsetTop - 2) + 'px';
     }
 
+    // Dito appoggiato su "⋮ N voci": tenendo premuto si trascinano tutte le voci selezionate
     function onPointerGruppo(e) {
       e.preventDefault(); // la selezione resta com'è
       if (gruppoAttuale.length) iniziaTrascinaRighe([...gruppoAttuale], e);
     }
 
+    // Menu "⋮ N voci": Modifica, aggiungi alla Week, elimina…
     function apriMenuGruppo(ancora) {
       if (riordinoAppenaFinito()) return;
       const ids = [...gruppoAttuale];
@@ -5429,6 +5648,7 @@
     // ----- Trascinamento di una o più voci tenendo premuti i ⋮ -----
     let trascinaRighe = null;
 
+    // Prepara il trascinamento di una o più righe della nota (parte dopo una pressione prolungata)
     function iniziaTrascinaRighe(ids, e) {
       const n = trovaNota(notaAperta);
       if (!n || n.bloccata || (e.button != null && e.button !== 0)) return;
@@ -5438,6 +5658,7 @@
       };
     }
 
+    // Il trascinamento delle righe parte davvero (la pressione è durata abbastanza)
     function attivaTrascinaRighe() {
       const t = trascinaRighe;
       if (!t || t.attivo) return;
@@ -5450,6 +5671,7 @@
       muoviTrascinaRighe(t.y);
     }
 
+    // Le righe trascinate seguono il dito; si mostra dove verranno lasciate
     function muoviTrascinaRighe(y) {
       const t = trascinaRighe;
       const altri = blocchiNota().filter(b => !t.ids.includes(b.dataset.id));
@@ -5485,6 +5707,7 @@
       else if (e.clientY > window.innerHeight - 150) window.scrollBy(0, 12);
     });
 
+    // Fine del trascinamento delle righe: le sposta nel punto indicato (annullato = tornano dov'erano)
     function fineTrascinaRighe(annullato) {
       const t = trascinaRighe;
       if (!t) return;
@@ -5523,6 +5746,7 @@
       ]);
     }
 
+    // Elimina la riga numero i della nota
     function eliminaRigaNota(i) {
       const n = trovaNota(notaAperta);
       if (n && n.righe[i]) eliminaRighe([n.righe[i].id]);
@@ -5565,6 +5789,7 @@
       document.getElementById('modalBody').style.minHeight = '0';
     }
 
+    // Aggiunge alla Week (To Do) tutte le checkbox scelte della nota
     function aggiungiRigheAToDo(ids) {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -5574,6 +5799,7 @@
       mostraToast(aggiunte ? `${aggiunte === 1 ? '1 voce aggiunta' : aggiunte + ' voci aggiunte'} a To Do della Week` : 'Le voci sono già nella Week o vuote');
     }
 
+    // Aggiunge una checkbox della nota ai To Do della Week, collegandole (silenzioso = senza messaggio)
     function aggiungiRigaNotaAToDo(i, silenzioso = false) {
       const n = trovaNota(notaAperta);
       const riga = n && n.righe[i];
@@ -5610,6 +5836,7 @@
       document.getElementById('modalBody').style.minHeight = '0';
     }
 
+    // Applica alla nota lo sfondo scelto (a righe, a quadretti…)
     function scegliStileNota(id) {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -5619,6 +5846,7 @@
       renderEditor();
     }
 
+    // Blocca o sblocca una nota (bloccata non si può modificare)
     function bloccaNota(n) {
       n.bloccata = !n.bloccata;
       salvaNote(); // bloccare non conta come modifica della nota
@@ -5627,6 +5855,7 @@
       mostraToast(n.bloccata ? 'Nota bloccata: non si può modificare' : 'Nota sbloccata');
     }
 
+    // Condivide il testo della nota (con il menu di condivisione del telefono, oppure copiandolo)
     async function condividiNota(n) {
       const testo = testoCondivisoNota(n);
       if (navigator.share) {
@@ -5655,6 +5884,7 @@
     const trattiNota = n => (n && n.disegno && n.disegno.tratti) || [];
     const arrot = v => Math.round(v * 10) / 10;
 
+    // Penna ed evidenziatore: colore e spessore scelti l'ultima volta (salvati nelle preferenze delle Note)
     function prefDisegno() {
       const p = prefNote.disegno || {};
       prefNote.disegno = {
@@ -5676,13 +5906,16 @@
       return d + `L${u[0]} ${u[1]}`;
     }
 
+    // Colore di un tratto: 'auto' = nero nel tema chiaro e bianco in quello scuro
     const coloreTratto = c => c === 'auto' ? 'currentColor' : c;
 
+    // HTML (SVG) di un tratto del disegno
     function htmlTratto(t) {
       const ev = t.tipo === 'evidenziatore';
       return `<path class="tratto${ev ? ' ev' : ''}" data-id="${t.id}" d="${percorsoTratto(t.punti)}" stroke="${coloreTratto(t.colore)}" stroke-width="${t.spessore}"${ev ? ' stroke-opacity="0.4"' : ''}/>`;
     }
 
+    // Posiziona lo strato del disegno esattamente sopra il testo della nota
     function posizionaSvg() {
       const svg = svgDisegno(), campo = campoNota();
       if (!svg || !campo || paginaCorrente !== 'notaEdit') return;
@@ -5695,6 +5928,7 @@
       disegnaSelezione();
     }
 
+    // Ridisegna tutti i tratti del disegno della nota aperta
     function renderDisegno() {
       const n = trovaNota(notaAperta);
       const svg = svgDisegno(), campo = campoNota();
@@ -5734,6 +5968,7 @@
       renderDisegno();
     }
 
+    // Sceglie lo strumento di disegno (penna, evidenziatore, gomma, lazo); toccandolo di nuovo si aprono colori e spessore
     function scegliStrumento(s) {
       if (strumento === s && (s === 'penna' || s === 'evidenziatore')) { apriPannelloPenna(s); return; }
       strumento = s;
@@ -5744,6 +5979,7 @@
       disegnaSelezione();
     }
 
+    // Evidenzia nella barra lo strumento di disegno scelto
     function aggiornaStrumenti() {
       document.querySelectorAll('#barraNota [data-strumento]').forEach(b => b.classList.toggle('attivo', b.dataset.strumento === strumento));
       const pd = prefDisegno();
@@ -5778,6 +6014,7 @@
         </div>`);
     }
 
+    // Cambia colore o spessore di penna/evidenziatore (perSelezione = anche ai tratti selezionati col lazo)
     function impostaPenna(tipo, campo, valore, perSelezione) {
       if (perSelezione) {
         const n = trovaNota(notaAperta);
@@ -5801,6 +6038,7 @@
     let azioneDisegno = null;
     let scorrimentoDita = null;
 
+    // Punto toccato, nelle coordinate del disegno
     function puntoSvg(e) {
       const svg = svgDisegno();
       const m = svg.getScreenCTM();
@@ -5809,12 +6047,14 @@
       return [arrot(p.x), arrot(p.y)];
     }
 
+    // Altezza media delle dita appoggiate (per scorrere la pagina con due dita mentre si disegna)
     const mediaDita = () => {
       let y = 0;
       puntatori.forEach(p => { y += p.y; });
       return y / Math.max(1, puntatori.size);
     };
 
+    // Dito appoggiato in modo disegno: inizia un tratto, una cancellatura, un lazo o lo spostamento della selezione
     function iniziaAzioneDisegno(e) {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -5847,6 +6087,7 @@
       }
     }
 
+    // Il dito si muove in modo disegno: allunga il tratto, cancella, disegna il lazo o sposta/ruota la selezione
     function continuaAzioneDisegno(e) {
       const a = azioneDisegno;
       if (!a || a.id !== e.pointerId) return;
@@ -5887,6 +6128,7 @@
       }
     }
 
+    // Il dito si alza in modo disegno: salva il tratto o conclude la selezione
     function fineAzioneDisegno(e, annullata = false) {
       const a = azioneDisegno;
       if (!a || (e && a.id !== e.pointerId)) return;
@@ -5929,6 +6171,7 @@
       } else renderDisegno();
     }
 
+    // Gomma: cancella i tratti vicini al punto toccato
     function cancellaVicino(p) {
       const n = trovaNota(notaAperta);
       const a = azioneDisegno;
@@ -5942,6 +6185,7 @@
       ids.forEach(id => { const el = svgDisegno().querySelector(`.tratto[data-id="${id}"]`); if (el) el.remove(); });
     }
 
+    // Vero se il punto p è entro r pixel da un tratto
     function vicinoAlTratto(p, t, r) {
       const pp = t.punti;
       if (pp.length === 1) return Math.hypot(p[0] - pp[0][0], p[1] - pp[0][1]) <= r;
@@ -5949,6 +6193,7 @@
       return false;
     }
 
+    // Distanza di un punto da un segmento (serve alla gomma)
     function distanzaSegmento(p, a, b) {
       const dx = b[0] - a[0], dy = b[1] - a[1];
       const l2 = dx * dx + dy * dy;
@@ -5956,6 +6201,7 @@
       return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
     }
 
+    // Vero se il punto è dentro il poligono (serve al lazo)
     function dentroPoligono(p, poli) {
       let dentro = false;
       for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) {
@@ -5965,6 +6211,7 @@
       return dentro;
     }
 
+    // Area di un poligono (un lazo troppo piccolo non seleziona niente)
     function areaPoligono(poli) {
       let a = 0;
       for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) a += (poli[j][0] + poli[i][0]) * (poli[j][1] - poli[i][1]);
@@ -5983,6 +6230,7 @@
     }
 
     const MARGINE_SEL = 10;
+    // Lazo: dice se il dito tocca la selezione e dove (dentro, maniglia per ingrandire, maniglia per ruotare)
     function colpoSelezione(p) {
       const b = boxSelezione();
       if (!isFinite(b.x0)) return null;
@@ -5993,6 +6241,7 @@
       return null;
     }
 
+    // Disegna il riquadro tratteggiato intorno ai tratti selezionati col lazo
     function disegnaSelezione() {
       const g = document.getElementById('selezioneBox');
       if (!g) return;
@@ -6013,6 +6262,7 @@
       mostraBarraLazo();
     }
 
+    // Mostra sopra la selezione del lazo la barra con Copia, Taglia, Elimina, Colore…
     function mostraBarraLazo() {
       const barra = document.getElementById('barraLazo');
       const campo = campoNota(); // lo strato del disegno ha la stessa posizione del testo
@@ -6042,8 +6292,10 @@
       barra.style.top = Math.max(4, campo.offsetTop + y) + 'px';
     }
 
+    // Copia indipendente di un elenco di tratti
     const copiaTratti = tt => JSON.parse(JSON.stringify(tt));
 
+    // Lazo: copia i tratti selezionati
     function copiaDisegno() {
       const n = trovaNota(notaAperta);
       appuntiDisegno = copiaTratti(trattiNota(n).filter(t => selezioneDisegno.includes(t.id)));
@@ -6051,12 +6303,14 @@
       mostraBarraLazo();
     }
 
+    // Lazo: taglia i tratti selezionati (copia ed elimina)
     function tagliaDisegno() {
       copiaDisegno();
       eliminaDisegnoScelto(true);
       mostraToast('Tagliato: tocca col lazo un punto vuoto per incollarlo');
     }
 
+    // Lazo: elimina i tratti selezionati
     function eliminaDisegnoScelto(silenzioso = false) {
       const n = trovaNota(notaAperta);
       if (!selezioneDisegno.length) return;
@@ -6069,6 +6323,7 @@
       if (silenzioso !== true) mostraToast('Disegno eliminato');
     }
 
+    // Incolla i tratti copiati, un po' spostati rispetto all'originale
     function incollaDisegno() {
       const n = trovaNota(notaAperta);
       if (!appuntiDisegno || !appuntiDisegno.length) return;
@@ -6129,6 +6384,7 @@
     // ----- Immagini e tabelle -----
     let selezionePiu = null;
 
+    // Menu "+" in alto nell'editor: immagine, foto, tabella…
     function apriMenuPiu(ancora) {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -6143,12 +6399,14 @@
       ]);
     }
 
+    // Apre la scelta di un'immagine dalla galleria o la fotocamera
     function scegliFileImmagine(camera) {
       const input = document.getElementById(camera ? 'inputCamera' : 'inputImmagine');
       input.value = '';
       input.click();
     }
 
+    // Immagine scelta: la rimpicciolisce e la aggiunge alla nota dopo la riga del cursore
     async function immagineScelta(input) {
       const file = input.files && input.files[0];
       if (!file) return;
@@ -6209,8 +6467,10 @@
       mostraToast(blocco.tipo === 'tabella' ? 'Tabella aggiunta' : 'Immagine aggiunta');
     }
 
+    // Testo di una tabella su una riga (per anteprime e condivisione)
     const testoTabella = celle => (celle || []).map(r => r.map(c => c.trim()).join(' | ')).join(' / ');
 
+    // Menu ⋮ di un'immagine o di una tabella nella nota (dimensione, righe/colonne, elimina)
     function apriMenuBlocco(id, ancora) {
       const n = trovaNota(notaAperta);
       const r = n && rigaDaId(n, id);
@@ -6238,6 +6498,7 @@
       }
     }
 
+    // Modifica un'immagine o una tabella della nota con la funzione fn, poi salva e ridisegna
     function cambiaBlocco(id, fn) {
       const n = trovaNota(notaAperta);
       leggiRigheDalCampo();
@@ -6250,6 +6511,7 @@
       renderRigheNota();
     }
 
+    // Elimina un'immagine o una tabella dalla nota
     function eliminaBlocco(id) {
       const n = trovaNota(notaAperta);
       leggiRigheDalCampo();
@@ -6270,6 +6532,7 @@
       return td && campoNota().contains(td) ? td : null;
     }
 
+    // Vero se il cursore è alla fine della cella della tabella
     function posizioneInCella(td) {
       const s = window.getSelection();
       const r = s.getRangeAt(0);
@@ -6279,6 +6542,7 @@
       return { inizio: prima.toString().length, collassata: r.collapsed, lunghezza: td.textContent.length };
     }
 
+    // Invio in una cella della tabella: va alla cella successiva (o aggiunge una riga se è l'ultima)
     function vaiCellaSuccessiva(td) {
       const celle = [...td.closest('table').querySelectorAll('td')];
       const succ = celle[celle.indexOf(td) + 1];
@@ -6360,6 +6624,7 @@
       return k;
     }
 
+    // Trasforma in checkbox le righe "[ ]" e "[v]" di tutte le note (impostazione avanzata)
     function convertiCheckboxTutteLeNote() {
       let k = 0;
       note.forEach(n => (n.righe || []).forEach(r => { if (convertiRigaCheckbox(r)) k++; }));
@@ -6388,6 +6653,7 @@
       return true;
     }
 
+    // Testo della nota da condividere: checkbox come ☐/☑, immagini come [Immagine], tabelle su una riga
     function testoCondivisoNota(n) {
       const righe = (n.righe || []).map(r => r.tipo === 'immagine' ? '[Immagine]'
         : r.tipo === 'tabella' ? (r.celle || []).map(x => x.join(' | ')).join('\n')
@@ -6395,6 +6661,7 @@
       return [n.titolo && n.titolo.trim(), ...righe].filter(x => x != null).join('\n').trim();
     }
 
+    // Icone della barra e del menu dell'editor della nota
     const ICONA_MODO_DISEGNO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19c2.5-2 4-1 5.5 0s3 1.5 5-1"/><path d="m13.5 4.5 4 4L10 16l-4.5.5.5-4.5z"/></svg>';
     const ICONA_TASTIERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10"/></svg>';
     const ICONA_STELLA = pieno => `<svg class="ico" viewBox="0 0 24 24" fill="${pieno ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>`;
@@ -6402,6 +6669,7 @@
     const ICONA_CONDIVIDI = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
     const ICONA_CESTINO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
+    // Menu ⋮ in alto nell'editor della nota (stella, lucchetto, condividi, elimina, colore, tag…)
     function apriMenuEditor(ancora) {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -6475,6 +6743,7 @@
       aggiornaBarreSelezione();
     }
 
+    // Gestisci cartelle: tocco su una cartella (apre, o seleziona se si è in modalità selezione)
     function onTapRigaCartella(e, id) {
       // Ignora il "clic" generato alla fine del trascinamento della stessa cartella
       if (e.target.closest('.tree-handle') || (ultimoIdTrascinato === id && Date.now() - ultimoTrascinamento < 400)) return;
@@ -6487,6 +6756,7 @@
       apriMenuGenerico(riga.querySelector('.tree-count') || riga, vociMenuCartella(id));
     }
 
+    // Gestisci cartelle: inizia a trascinare una cartella dalla maniglia
     function iniziaTrascinaCartella(e) {
       if (e.button !== 0) return;
       e.preventDefault();
@@ -6494,11 +6764,13 @@
       avviaTrascinamento(e.target.closest('.tree-node'), e.clientY);
     }
 
+    // Gestisci cartelle: entra o esce dalla modalità selezione
     function toggleSelezioneCartelle() {
       selezioneCartelle = selezioneCartelle ? null : new Set();
       renderGestisci();
     }
 
+    // Gestisci cartelle: azione sulle cartelle selezionate (sposta, colore, elimina)
     function azioneSelezioneCartelle(tipo) {
       const ids = selezioneCartelle ? [...selezioneCartelle] : [];
       if (!ids.length) { mostraToast('Nessuna cartella selezionata'); return; }
@@ -6519,6 +6791,7 @@
       salvaNote();
     }
 
+    // Rimette al suo posto una cartella eliminata (con le sue sottocartelle e note); se la cartella di sopra non c'è più va in cima
     function ripristinaCartella(voce) {
       const radice = { ...voce.cartella };
       if (radice.parentId != null && !trovaCartella(radice.parentId)) {
@@ -6533,6 +6806,7 @@
       salvaNote();
     }
 
+    // Titolo di un elemento del Cestino
     function titoloCestino(c) {
       if (c.tipo === 'voceWeek') return c.testo || 'Attività senza testo';
       return c.tipo === 'nota' ? titoloVisibile(c) : c.titolo;
@@ -6553,18 +6827,23 @@
       { id: 'sab', nome: 'Sabato' },
       { id: 'dom', nome: 'Domenica' }
     ];
+    // Icone del pulsante della vista (griglia / taccuino) per Week, Workout e Obiettivi
     const ICONA_GRIGLIA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
     const ICONA_TACCUINO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="5" rx="1.5"/><rect x="4" y="10" width="16" height="5" rx="1.5"/><rect x="4" y="17" width="16" height="4" rx="1.5"/></svg>';
 
+    // Dati delle sezioni Workout e Week (caricati all'avvio)
     let workout = null;
     let week = null;
 
+    // Workout di partenza: i 7 giorni vuoti
     function datiWorkoutVuoti() {
       return { vista: 'taccuino', giorni: Object.fromEntries(GIORNI.map(g => [g.id, ''])), note: '' };
     }
+    // Week di partenza: i 7 giorni e i To Do vuoti
     function datiWeekVuoti() {
       return { giorni: Object.fromEntries(GIORNI.map(g => [g.id, []])), todo: [] };
     }
+    // Carica Workout e Week dall'archivio, completando i dati mancanti
     function caricaWorkoutWeek() {
       const w = leggi(WORKOUT_KEY, null) || {};
       const vuoto = datiWorkoutVuoti();
@@ -6573,7 +6852,9 @@
       const vuotoK = datiWeekVuoti();
       week = { vista: 'taccuino', ...vuotoK, ...k, giorni: { ...vuotoK.giorni, ...(k.giorni || {}) }, todo: k.todo || [] };
     }
+    // Salva il Workout nell'archivio
     const salvaWorkout = () => scrivi(WORKOUT_KEY, workout);
+    // Salva la Week nell'archivio
     const salvaWeek = () => scrivi(WEEK_KEY, week);
 
     // Giorno di oggi nella settimana che inizia di lunedì
@@ -6597,18 +6878,21 @@
       adattaAltezza(note);
     }
 
+    // Si scrive nel riquadro di un giorno del Workout: salva
     function scriviWorkout(giorno, el) {
       workout.giorni[giorno] = el.value;
       if (workout.vista !== 'griglia') adattaAltezza(el);
       salvaWorkout();
     }
 
+    // Si scrive nelle note del Workout: salva
     function scriviNoteWorkout(el) {
       workout.note = el.value;
       adattaAltezza(el);
       salvaWorkout();
     }
 
+    // Workout: passa dalla vista taccuino alla griglia e viceversa
     function toggleVistaWorkout() {
       workout.vista = workout.vista === 'griglia' ? 'taccuino' : 'griglia';
       salvaWorkout();
@@ -6629,6 +6913,7 @@
       renderObiettivi();
     }
 
+    // Aggiorna l'icona del pulsante della vista (mostra la vista in cui si passerà)
     function aggiornaPulsanteVista(griglia) {
       const btn = document.getElementById('btnVistaWorkout');
       btn.innerHTML = griglia ? ICONA_TACCUINO : ICONA_GRIGLIA;
@@ -6648,13 +6933,17 @@
       const i = week.todo.findIndex(v => v.id === id);
       return i !== -1 ? { lista: week.todo, indice: i, chiave: 'todo' } : null;
     }
+    // Lista di voci della Week: un giorno (chiave 'lun', 'mar'…) oppure 'todo'
     const listaWeek = chiave => chiave === 'todo' ? week.todo : week.giorni[chiave];
+    // Tutte le voci della Week, giorni e To Do insieme
     const tutteLeVoci = () => [...GIORNI.map(g => week.giorni[g.id]), week.todo].flat();
+    // Voce nuova nei To Do mentre c'è un filtro per tag: riceve quel tag, così resta visibile
     const conTagFiltro = (v, chiave) => {
       if (chiave === 'todo' && filtroTagToDo) v.tag = [filtroTagToDo];
       return v;
     };
 
+    // Week: passa dalla vista taccuino alla griglia e viceversa
     function toggleVistaWeek() {
       week.vista = week.vista === 'griglia' ? 'taccuino' : 'griglia';
       salvaWeek();
@@ -6679,6 +6968,7 @@
       return [...visti.values()].sort((a, b) => a.localeCompare(b, 'it'));
     }
 
+    // Etichette colorate dei tag di una voce della Week (al massimo 2, poi "+N")
     function htmlTagVoce(tag) {
       if (!tag || !tag.length) return '';
       const mostrati = tag.slice(0, 2).map(t => `<span class="wk-tag" style="--tc:${coloreTag(t)}" title="${escapeHtml(t)}">${escapeHtml(t)}</span>`).join('');
@@ -6709,6 +6999,7 @@
         ${visibili.length ? '' : `<input type="text" class="wk-ghost" data-key="${chiave}" placeholder="Scrivi..." autocomplete="off" oninput="scriviDaVuoto('${chiave}', this)" />`}`;
     }
 
+    // Disegna la Week: i 7 giorni e i To Do; focusId/caret/sel dicono dove rimettere il cursore
     function renderWeek(focusId = null, caret = 'fine', sel = null) {
       const oggi = idOggi();
       const griglia = week.vista === 'griglia';
@@ -6733,6 +7024,7 @@
       return b && b.parentNode && b.parentNode.classList && b.parentNode.classList.contains('wk-list') ? b : null;
     }
 
+    // Tutti i pezzi di testo di una voce della Week
     function testiWeek(b) {
       const out = [];
       const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, {
@@ -6743,8 +7035,10 @@
       return out;
     }
 
+    // Testo di una voce della Week, ripulito (spazi normali, niente a capo)
     const testoBloccoWeek = b => testiWeek(b).map(t => t.data).join('').replace(/ /g, ' ').replace(/[\r\n]+/g, ' ');
 
+    // Trasforma una posizione del browser nella Week in { id della voce, numero di lettere }
     function posizioneWeek(nodo, offset) {
       if (nodo && nodo.classList && nodo.classList.contains('wk-list')) {
         const figli = [...nodo.children];
@@ -6766,6 +7060,7 @@
       return { id: b.dataset.id, off };
     }
 
+    // Legge dove è il cursore (o la selezione) nella Week
     function leggiSelezioneWeek() {
       const s = window.getSelection();
       if (!s || !s.rangeCount) return null;
@@ -6776,6 +7071,7 @@
       return inizio && fine ? { inizio, fine } : null;
     }
 
+    // Trasforma "lettera numero off della voce" in una posizione del browser
     function puntoWeek(b, off) {
       let resto = off;
       const testi = testiWeek(b);
@@ -6785,6 +7081,7 @@
       return span ? [span, 0] : [b, 0];
     }
 
+    // Mette il cursore (o la selezione) nella Week nel punto indicato
     function impostaSelezioneWeek(sel) {
       const bi = document.querySelector(`.wk-list > .wk-item[data-id="${sel.inizio.id}"]`);
       const bf = document.querySelector(`.wk-list > .wk-item[data-id="${sel.fine.id}"]`);
@@ -6801,8 +7098,10 @@
       s.addRange(r);
     }
 
+    // Posizione del cursore alla lettera off della voce id
     const cursoreWeek = (id, off) => ({ inizio: { id: String(id), off }, fine: { id: String(id), off } });
 
+    // Mette il cursore in una voce della Week ('fine' = in fondo al testo)
     function focusVoce(id, caret = 'fine') {
       const b = document.querySelector(`.wk-list > .wk-item[data-id="${id}"]`);
       if (!b) return;
@@ -6839,6 +7138,7 @@
       renderWeek(v.id);
     }
 
+    // Spunta o toglie la spunta a una voce della Week (e alla riga collegata della nota)
     function spuntaVoce(id, valore) {
       const t = trovaVoce(id);
       if (!t) return;
@@ -6923,8 +7223,10 @@
       return { id: va.id, off: s.inizio.off };
     }
 
+    // Vero se la selezione comprende più voci
     const suPiuVoci = s => s && s.inizio.id !== s.fine.id;
 
+    // Invio nella Week: divide la voce in due (o crea una voce nuova)
     function invioWeek(lista) {
       const s0 = leggiSelezioneWeek();
       if (suPiuVoci(s0)) { const p = cancellaSelezioneWeek(s0); if (p) renderWeek(null, 'fine', cursoreWeek(p.id, p.off)); }
@@ -6963,6 +7265,7 @@
       }
     }
 
+    // Incolla nella Week: ogni riga del testo incollato diventa una voce
     function incollaWeek(e, lista) {
       e.preventDefault();
       const testo = ((e.clipboardData || window.clipboardData).getData('text/plain') || '').replace(/\r/g, '');
@@ -7060,6 +7363,7 @@
     // ----- Più voci selezionate insieme: un solo ⋮ (Sposta, Elimina) e trascinamento in blocco -----
     let gruppoWeek = [];
 
+    // Voci della Week comprese nella selezione
     function vociSelezionateWeek() {
       const s = window.getSelection();
       if (!s || !s.rangeCount || s.isCollapsed) return [];
@@ -7074,6 +7378,7 @@
       });
     }
 
+    // Mostra il pulsante "⋮ N voci" quando sono selezionate più voci della Week
     function aggiornaGruppoWeek() {
       const btn = document.getElementById('menuGruppoWeek');
       if (!btn) return;
@@ -7091,6 +7396,7 @@
       btn.style.top = ((r.top - pagina.top) / z + 4) + 'px';
     }
 
+    // Menu "⋮ N voci" della Week: sposta, elimina…
     function apriMenuGruppoWeek(ancora) {
       if (Date.now() - (fineTrascinamentoGruppoWeek || 0) < 500) return;
       const ids = [...gruppoWeek];
@@ -7103,6 +7409,7 @@
       ]);
     }
 
+    // Sposta più voci in un giorno o nei To Do (indice = posizione; null = in fondo)
     function spostaVociIn(ids, chiave, indice = null) {
       const voci = [];
       ids.forEach(id => { const t = trovaVoce(id); if (t) voci.push(t.lista.splice(t.indice, 1)[0]); });
@@ -7113,6 +7420,7 @@
       if (indice == null) mostraToast(`${voci.length === 1 ? 'Spostata' : voci.length + ' voci spostate'} ${chiave === 'todo' ? 'in To Do' : 'a ' + GIORNI.find(g => g.id === chiave).nome}`);
     }
 
+    // Elimina più voci; se alcune vengono da una nota chiede se toglierle anche dalla nota
     function eliminaVociConDomanda(ids) {
       const voci = ids.map(id => trovaVoce(id)).filter(Boolean).map(t => t.lista[t.indice]);
       const collegate = voci.filter(v => rigaCollegata(v));
@@ -7147,6 +7455,7 @@
     let trascinaGruppoWeek = null;
     let fineTrascinamentoGruppoWeek = 0;
 
+    // Dito su "⋮ N voci" della Week: tenendo premuto si trascinano tutte insieme
     function onPointerGruppoWeek(e) {
       e.preventDefault();
       if (!gruppoWeek.length || (e.button != null && e.button !== 0)) return;
@@ -7154,6 +7463,7 @@
         timer: setTimeout(attivaGruppoWeek, 400) };
     }
 
+    // Il trascinamento del gruppo di voci parte davvero
     function attivaGruppoWeek() {
       const t = trascinaGruppoWeek;
       if (!t || t.attivo) return;
@@ -7165,6 +7475,7 @@
       muoviGruppoWeek(t.x, t.y);
     }
 
+    // Il gruppo di voci segue il dito; si mostra in quale giorno e posizione verrà lasciato
     function muoviGruppoWeek(x, y) {
       const t = trascinaGruppoWeek;
       const liste = [...document.querySelectorAll('#page-week .wk-list')];
@@ -7204,6 +7515,7 @@
       else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 12);
     });
 
+    // Fine del trascinamento del gruppo: sposta le voci nel punto indicato
     function fineGruppoWeek(annullato) {
       const t = trascinaGruppoWeek;
       if (!t) return;
@@ -7228,6 +7540,7 @@
     document.addEventListener('pointercancel', () => fineGruppoWeek(true));
     document.addEventListener('touchmove', e => { if (trascinaGruppoWeek && trascinaGruppoWeek.attivo) e.preventDefault(); }, { passive: false });
 
+    // Elimina una voce della Week
     function eliminaVoce(id) {
       const t = trovaVoce(id);
       if (!t) return;
@@ -7236,6 +7549,7 @@
       renderWeek();
     }
 
+    // Sposta una voce in un altro giorno o nei To Do
     function spostaVoceIn(id, chiave) {
       const t = trovaVoce(id);
       if (!t) return;
@@ -7246,6 +7560,7 @@
       mostraToast(chiave === 'todo' ? 'Spostata in To Do' : 'Spostata a ' + GIORNI.find(g => g.id === chiave).nome);
     }
 
+    // Menu ⋮ di una voce della Week (Modifica, Apri nella nota / Aggiungi a una nota, Sposta in…, Elimina)
     function apriMenuVoce(id, ancora) {
       const t = trovaVoce(id);
       if (!t) return;
@@ -7276,6 +7591,7 @@
     let tagInModifica = [];
     let salvataggioModifica = null; // funzione che applica le modifiche all'elemento aperto
 
+    // Data di creazione di una voce, scritta per esteso (per il popup Modifica)
     function dataCreazioneVoce(v) {
       if (!v.creataIl) return 'non disponibile (voce creata prima di questa versione)';
       const d = new Date(v.creataIl);
@@ -7333,6 +7649,7 @@
       renderTagModifica();
     }
 
+    // Pulsante "Salva" del popup Modifica: esegue il salvataggio preparato da chi ha aperto il popup
     function salvaModificaVoce() {
       return salvataggioModifica ? salvataggioModifica() : true;
     }
@@ -7364,6 +7681,7 @@
     const chiaveTag = t => t.toLocaleLowerCase('it');
     const argTag = t => JSON.stringify(t).replace(/'/g, '&#39;');
 
+    // Popup Modifica: disegna i tag scelti (con "2/3" per quelli presenti solo in alcune voci) e i suggerimenti
     function renderTagModifica() {
       const scelti = new Set(tagInModifica.map(chiaveTag));
       document.getElementById('mvTags').innerHTML = tagInModifica.length
@@ -7380,6 +7698,7 @@
         <button type="button" class="wk-tag mv-tag sugg" style="--tc:${coloreTag(t)}" onclick='aggiungiTagModifica(${argTag(t)})'>+ ${escapeHtml(t)}${tagParziali.has(chiaveTag(t)) ? ' a tutte' : ''}</button>`).join('');
     }
 
+    // Popup Modifica: aggiunge un tag (scritto o scelto tra i suggerimenti)
     function aggiungiTagModifica(nome) {
       const pulito = String(nome).replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
       const input = document.getElementById('mvNuovoTag');
@@ -7390,12 +7709,14 @@
       renderTagModifica();
     }
 
+    // Popup Modifica: toglie il tag numero i
     function rimuoviTagModifica(i) {
       const [tolto] = tagInModifica.splice(i, 1);
       if (tolto) tagParziali.delete(chiaveTag(tolto));
       renderTagModifica();
     }
 
+    // HTML del campo Tag (tag scelti, casella per scriverne uno nuovo, suggerimenti) usato nei popup
     const htmlCampoTag = (segnaposto, invio) => `
           <div class="field">
             <span>Tag</span>
@@ -7474,8 +7795,10 @@
       return cambiato;
     }
 
+    // Tag scelto nel popup "Imposta Tag" della nota (prima di salvare)
     let tagNotaScelto = null;
 
+    // Popup "Imposta Tag" della nota: un tag che viene messo da solo su ogni nuova checkbox
     function apriImpostaTagNota() {
       const n = trovaNota(notaAperta);
       if (!n) return;
@@ -7496,6 +7819,7 @@
       renderTagNotaScelto();
     }
 
+    // Popup "Imposta Tag": mostra il tag scelto
     function renderTagNotaScelto() {
       const t = tagNotaScelto;
       document.getElementById('mvTags').innerHTML = t
@@ -7505,6 +7829,7 @@
         <button type="button" class="wk-tag mv-tag sugg" style="--tc:${coloreTag(x)}" onclick='scegliTagNota(${argTag(x)})'>+ ${escapeHtml(x)}</button>`).join('');
     }
 
+    // Popup "Imposta Tag": sceglie il tag (scritto o tra i suggerimenti)
     function scegliTagNota(nome) {
       const pulito = String(nome).replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
       const input = document.getElementById('mvNuovoTag');
@@ -7513,6 +7838,7 @@
       renderTagNotaScelto();
     }
 
+    // Popup "Imposta Tag": salva il tag della nota (e, se richiesto, lo aggiunge alle checkbox già presenti)
     function salvaTagNota() {
       const n = trovaNota(notaAperta);
       if (!n) return true;
@@ -7540,13 +7866,16 @@
     // ----- Filtro per tag della lista To Do -----
     let filtroTagToDo = null;
 
+    // Vero se la voce dei To Do va mostrata con il filtro per tag scelto
     const passaFiltroToDo = v => !filtroTagToDo || (v.tag || []).some(t => stessoNome(t, filtroTagToDo));
 
+    // Sceglie il filtro per tag dei To Do (toccando di nuovo lo stesso tag il filtro si toglie)
     function impostaFiltroToDo(nome) {
       filtroTagToDo = nome && !(filtroTagToDo && stessoNome(filtroTagToDo, nome)) ? nome : null;
       renderWeek();
     }
 
+    // Disegna i tag per filtrare i To Do della Week
     function renderFiltroToDo() {
       const box = document.getElementById('weekFiltro');
       const tag = [...new Set(week.todo.flatMap(v => v.tag || []).map(t => t))]
@@ -7581,6 +7910,7 @@
       };
     });
 
+    // Il trascinamento di una voce della Week parte davvero (dopo la pressione prolungata)
     function avviaTrascinaVoce() {
       const t = trascinaVoce;
       if (!t || t.annullato || t.attivo) return;
@@ -7602,6 +7932,7 @@
       requestAnimationFrame(ciclo);
     }
 
+    // La voce trascinata segue il dito; si mostra in quale giorno e posizione verrà lasciata
     function posizionaVoce() {
       const t = trascinaVoce;
       const y = t.ultimoY, x = t.ultimoX;
@@ -7630,6 +7961,7 @@
       t.el.style.transform = `translateY(${y - t.presa - top}px)`;
     }
 
+    // Fine del trascinamento di una voce della Week: pulisce lo schermo
     function fineTrascinaVoce() {
       const t = trascinaVoce;
       trascinaVoce = null;
@@ -7667,6 +7999,7 @@
     // che altrimenti cadrebbe sullo sfondo del menu appena aperto e lo richiuderebbe all'istante.
     let fineTrascinamentoVoce = { id: null, quando: 0 };
 
+    // La voce trascinata viene lasciata: la sposta nel giorno e nella posizione indicati
     function rilascioVoce() {
       const t = trascinaVoce;
       if (!t) return;
@@ -7710,12 +8043,15 @@
       { id: 'mappa', nome: 'Mappa' },
       { id: 'cestino', nome: 'Cestino' }
     ];
+    // Icone delle Impostazioni delle sezioni: occhio (visibile), occhio barrato (nascosta), bandierina (sezione all'avvio)
     const ICONA_OCCHIO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     const ICONA_OCCHIO_NO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20"/></svg>';
     const ICONA_BANDIERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>';
 
+    // Preferenze dell'app: ordine e visibilità delle sezioni del menu, sezione all'avvio, impostazioni avanzate, vista degli Obiettivi
     let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [], avanzate: { collegamenti: false, checkboxDaTesto: false, pulisciWeek: true }, vistaObiettivi: 'lista' };
 
+    // Legge le preferenze dell'app dall'archivio, aggiungendo le sezioni nuove e i valori mancanti
     function caricaPrefApp() {
       const p = leggi(PREF_APP_KEY, {}) || {};
       const ids = SEZIONI_MENU.map(s => s.id);
@@ -7730,7 +8066,9 @@
         vistaObiettivi: p.vistaObiettivi === 'griglia' ? 'griglia' : 'lista',
         avanzate: { collegamenti: !!av.collegamenti, checkboxDaTesto: !!av.checkboxDaTesto, pulisciWeek: av.pulisciWeek !== false } };
     }
+    // Salva le preferenze dell'app
     const salvaPrefApp = () => scrivi(PREF_APP_KEY, prefApp);
+    // Nome di una sezione del menu dal suo id (es. 'week' → 'Week')
     const nomeSezione = id => SEZIONI_MENU.find(s => s.id === id).nome;
 
     // Dispone le voci del menu laterale nell'ordine scelto e nasconde quelle con l'occhio chiuso
@@ -7752,6 +8090,7 @@
       });
     }
 
+    // Sceglie la sezione che si apre all'avvio (bandierina)
     function impostaPaginaIniziale(id) {
       if (!SEZIONI_MENU.some(s => s.id === id)) return;
       prefApp.paginaIniziale = id;
@@ -7762,6 +8101,7 @@
       renderPrefApp();
     }
 
+    // Mostra o nasconde una sezione nel menu laterale (occhio)
     function toggleVisibilitaSezione(id) {
       if (prefApp.nascoste.includes(id)) {
         prefApp.nascoste = prefApp.nascoste.filter(x => x !== id);
@@ -7777,6 +8117,7 @@
       renderPrefApp();
     }
 
+    // Mette gli interruttori delle Impostazioni avanzate nella posizione salvata
     function renderAvanzate() {
       const av = prefApp.avanzate;
       document.getElementById('swCollegamenti').checked = !!av.collegamenti;
@@ -7784,6 +8125,7 @@
       document.getElementById('swPulisciWeek').checked = !!av.pulisciWeek;
     }
 
+    // Accende o spegne un'impostazione avanzata e fa subito ciò che serve (es. convertire le checkbox)
     function impostaAvanzata(chiave, valore) {
       prefApp.avanzate[chiave] = !!valore;
       salvaPrefApp();
@@ -7799,6 +8141,7 @@
       }
     }
 
+    // Disegna in Impostazioni l'elenco delle sezioni (occhio, bandierina, maniglia per riordinare)
     function renderPrefApp() {
       renderAvanzate();
       document.getElementById('ordineMenu').innerHTML = prefApp.ordineMenu.map(id => {
@@ -7858,6 +8201,7 @@
       t.el.style.transform = `translateY(${y - t.presa - t.el.getBoundingClientRect().top}px)`;
     });
 
+    // Fine del trascinamento di una sezione in Impostazioni: salva il nuovo ordine del menu
     function fineTrascinaSez() {
       const t = trascinaSez;
       if (!t) return;
@@ -7891,6 +8235,7 @@
       return riga ? { nota: n, riga } : null;
     }
 
+    // La voce della Week collegata a una riga della nota (o null se non è nella Week)
     function voceCollegata(riga) {
       if (!riga || riga.inToDo == null) return null;
       const t = trovaVoce(riga.inToDo);
@@ -7932,6 +8277,7 @@
     // Aperta dalla Week, la freccia (o il tasto indietro) riporta alla Week
     let ritornoDaNota = null;
 
+    // Week → "Apri nella nota": apre la nota collegata e fa lampeggiare la riga
     function apriVoceNellaNota(id) {
       const t = trovaVoce(id);
       const c = t && rigaCollegata(t.lista[t.indice]);
@@ -7959,6 +8305,7 @@
       renderNotePerVoce('');
     }
 
+    // Popup "Aggiungi a una nota": elenco delle note filtrato dalla ricerca
     function renderNotePerVoce(cerca) {
       const q = normalizza(cerca || '').trim();
       const elenco = [...note]
@@ -8034,6 +8381,7 @@
     const VERSIONE_BACKUP = 1;
     const ULTIMO_BACKUP_KEY = '__ultimoBackup';
 
+    // Data e ora per il nome del file di backup, es. 2026-12-13_18-30
     function dataPerNomeFile(d = new Date()) {
       const z = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}`;
@@ -8046,6 +8394,7 @@
       salvaPrefNote(); salvaWorkout(); salvaWeek(); salvaPrefApp(); salvaMappa();
     }
 
+    // Prepara il backup: tutti i dati dell'archivio più il tema
     function creaBackup() {
       salvaTutto();
       let temaSalvato = null;
@@ -8077,6 +8426,7 @@
       return parti.filter(([q]) => q > 0).map(([q, uno, tanti]) => `${q} ${q === 1 ? uno : tanti}`).join(', ') || 'nessun dato';
     }
 
+    // Scarica il file di backup sul telefono
     async function esportaBackup() {
       await Archivio.svuota();
       const backup = creaBackup();
@@ -8096,6 +8446,7 @@
       mostraToast('Backup salvato: ' + nome);
     }
 
+    // Apre la scelta del file di backup da importare
     function scegliFileBackup() {
       const input = document.getElementById('fileBackup');
       input.value = '';
@@ -8133,6 +8484,7 @@
       document.getElementById('modalBody').style.minHeight = '0';
     }
 
+    // Sostituisce tutti i dati con quelli del backup e ricarica l'app
     async function importaBackup(backup) {
       await Archivio.sostituisci(backup.dati);
       if (backup.tema && typeof backup.tema === 'object') {
@@ -8143,6 +8495,7 @@
       location.replace(location.pathname + '?pagina=backup&importato=1');
     }
 
+    // Disegna la pagina Backup (data dell'ultimo backup esportato)
     function renderBackup() {
       const ultimo = leggi(ULTIMO_BACKUP_KEY, null);
       document.getElementById('ultimoBackup').textContent = ultimo ? 'Ultimo backup esportato: ' + formattaData(ultimo) : 'Non hai ancora esportato nessun backup.';
@@ -8160,11 +8513,13 @@
       { id: 'radiale', nome: 'Radiale' },
       { id: 'verticale', nome: 'Albero verticale' }
     ];
+    // Mappa: cartelle e note incluse e vista scelta (salvate); vistaMappa = spostamento e zoom del momento (non salvati)
     let mappa = { cartelle: [], note: [], vista: 'orizzontale' };
     let vistaMappa = { x: 0, y: 0, s: 1 }; // spostamento e zoom correnti (non salvati)
     // Mappa aperta da dentro una cartella (menu ⋮ → Mappa): si vede solo l'albero da quella cartella in giù
     let radiceMappa = null;
 
+    // Apre la mappa partendo da una cartella (voce "Mappa" del menu ⋮ dentro la cartella)
     function apriMappaCartella(id) {
       if (!trovaCartella(id)) return;
       radiceMappa = id;
@@ -8177,6 +8532,7 @@
       apriCartella(trovaCartella(id) ? id : null, { indietro: true });
     }
 
+    // Carica la mappa dall'archivio, togliendo cartelle e note che non esistono più
     function caricaMappa() {
       const m = leggi(MAPPA_KEY, {}) || {};
       mappa = {
@@ -8185,9 +8541,12 @@
         vista: VISTE_MAPPA.some(v => v.id === m.vista) ? m.vista : 'orizzontale'
       };
     }
+    // Salva la mappa nell'archivio
     const salvaMappa = () => scrivi(MAPPA_KEY, mappa);
+    // Vero se una cartella o una nota è inclusa nella mappa
     const inMappa = (tipo, id) => (tipo === 'cartella' ? mappa.cartelle : mappa.note).includes(id);
 
+    // Pallino per includere o togliere una cartella/nota dalla mappa (pieno = inclusa)
     function htmlPallinoMappa(tipo, id, nome) {
       const on = inMappa(tipo, id);
       return `<button class="mappa-dot ${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${on ? 'Togli' : 'Includi'} ${escapeHtml(nome)} ${on ? 'dalla' : 'nella'} mappa"
@@ -8253,6 +8612,7 @@
       return radice;
     }
 
+    // Etichette dei nodi della mappa: al massimo 22 caratteri, larghezza del riquadro in base al testo
     const ETICHETTA_MAX = 22;
     const testoNodo = s => s.length > ETICHETTA_MAX ? s.slice(0, ETICHETTA_MAX - 1) + '…' : s;
     const larghezzaNodo = n => Math.max(64, testoNodo(n.nome).length * 7.2 + 34);
@@ -8286,6 +8646,7 @@
       return tutti;
     }
 
+    // Linea che collega due nodi della mappa (curva nella mappa mentale, dritta nella radiale)
     function percorsoArco(a, b, vista) {
       if (vista === 'radiale') return `M${a.x},${a.y} L${b.x},${b.y}`;
       if (vista === 'verticale') {
@@ -8296,6 +8657,7 @@
       return `M${ax},${a.y} C${mx},${a.y} ${mx},${b.y} ${bx},${b.y}`;
     }
 
+    // Disegna la mappa (intera, oppure solo da una cartella in giù se radiceMappa è impostata)
     function renderMappa() {
       if (radiceMappa != null && !trovaCartella(radiceMappa)) radiceMappa = null;
       const radice = alberoMappa(radiceMappa);
@@ -8338,10 +8700,12 @@
       applicaVistaMappa();
     }
 
+    // Applica spostamento e zoom correnti alla mappa
     function applicaVistaMappa() {
       document.getElementById('mappaContenuto').setAttribute('transform', `translate(${vistaMappa.x},${vistaMappa.y}) scale(${vistaMappa.s})`);
     }
 
+    // Ingrandisce o rimpicciolisce la mappa tenendo fermo il punto (cx, cy)
     function zoomMappa(fattore, cx, cy) {
       const s = Math.min(4, Math.max(0.15, vistaMappa.s * fattore));
       const f = s / vistaMappa.s;
@@ -8349,6 +8713,7 @@
       applicaVistaMappa();
     }
 
+    // Menu delle viste della mappa (orizzontale, radiale, verticale)
     function apriMenuVistaMappa(ancora) {
       apriMenuGenerico(ancora, VISTE_MAPPA.map(v => ({
         testo: v.nome, attivo: mappa.vista === v.id,
@@ -8423,8 +8788,11 @@
     // Il browser non deve rimettere la pagina dov'era quando le guardie entrano o escono dalla cronologia
     try { history.scrollRestoration = 'manual'; } catch (e) {}
 
+    // Vero se l'elemento con quell'id è aperto (menu, popup…)
     const apertoIndietro = id => { const el = document.getElementById(id); return !!(el && el.classList.contains('open')); };
+    // Numero della guardia del tasto indietro in cui si trova la cronologia del browser
     const indiceGuardia = () => (history.state && Number(history.state.pnIndietro)) || 0;
+    // Vero se l'utente ha appena toccato lo schermo (Chrome accetta nuove voci di cronologia solo dopo un tocco)
     const toccoRecente = () => !navigator.userActivation || navigator.userActivation.isActive;
 
     // Quante volte si può premere "indietro" prima di arrivare alla schermata iniziale
@@ -8459,8 +8827,10 @@
       return n;
     }
 
+    // Vero se il tasto indietro farebbe uscire dall'app
     const inSchermataIniziale = () => passiIndietro() === 0;
 
+    // Aggiunge o toglie guardie nella cronologia perché siano tante quanti i passi indietro possibili
     function aggiornaGuardiaIndietro() {
       clearTimeout(attesaGuardia);
       const servono = passiIndietro(), ci_sono = indiceGuardia();
@@ -8490,6 +8860,7 @@
     ['click', 'contextmenu', 'pointerup', 'touchend', 'keydown'].forEach(tipo =>
       document.addEventListener(tipo, () => setTimeout(aggiornaGuardiaIndietro, 0), true));
 
+    // Tasto indietro del telefono: chiude ciò che è aperto (menu, popup, ricerca…) o torna alla pagina precedente
     function indietroTelefono() {
       if (apertoIndietro('popOverlay')) { chiudiAzioni(); return; }
       if (apertoIndietro('modalOverlay')) { chiudiModale(); return; }
@@ -8519,6 +8890,7 @@
     const chiaveGiorno = (d = new Date()) =>
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+    // All'apertura dell'app (e al ritorno in primo piano): se è passata la mezzanotte manda nel Cestino le attività spuntate della Week
     function pulisciWeekFatte() {
       if (!week || !prefApp.avanzate.pulisciWeek) return;
       const oggi = chiaveGiorno();
@@ -8574,6 +8946,7 @@
       document.getElementById('badgeCestino').textContent = cestino.length || '';
     }
 
+    // Rimette al suo posto un elemento del Cestino
     function ripristina(id) {
       const i = cestino.findIndex(c => c.id === id);
       if (i === -1) return;
@@ -8603,6 +8976,7 @@
       renderCestino();
     }
 
+    // Elimina per sempre un elemento del Cestino (chiede conferma)
     function eliminaDefinitivo(id) {
       const el = cestino.find(c => c.id === id);
       if (!el) return;
@@ -8613,6 +8987,7 @@
       });
     }
 
+    // Svuota il Cestino (chiede conferma)
     function svuotaCestino() {
       conferma('Svuota cestino', `Tutti gli elementi (${cestino.length}) verranno eliminati per sempre. L'operazione non si può annullare.`, 'Svuota', () => {
         cestino = [];
@@ -8621,11 +8996,13 @@
       });
     }
 
+    // Data e ora per esteso, es. 13/12/2026 18:30
     function formattaData(ts) {
       const d = new Date(ts);
       return d.toLocaleDateString('it-IT') + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     }
 
+    // Riga di dettaglio di un elemento del Cestino (da dove viene, cosa conteneva)
     function dettagliCestino(c) {
       if (c.tipo === 'nota') {
         const testo = testoNota(c).replace(/\s*\n\s*/g, ' · ').slice(0, 80);
@@ -8646,6 +9023,7 @@
       return `Contatore · Valore: ${c.valore}` + (c.nota ? ` · ${escapeHtml(c.nota)}` : '');
     }
 
+    // Disegna la pagina Cestino
     function renderCestino() {
       const bar = document.getElementById('trashBar');
       const list = document.getElementById('trashList');
@@ -8674,6 +9052,7 @@
         </div>`).join('');
     }
 
+    // Rende sicuro un testo da mettere nell'HTML (così "<" o "&" scritti dall'utente non rompono la pagina)
     function escapeHtml(text) {
       return text ? String(text).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m])) : '';
     }

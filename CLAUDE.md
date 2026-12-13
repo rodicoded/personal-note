@@ -5,6 +5,7 @@ Guida per chi lavora sul codice (anche Claude in una nuova sessione). Per le fun
 ## Lingua e stile
 - Tutto in **italiano**: interfaccia, nomi di funzioni e variabili, commenti, messaggi di commit, test.
 - L'utente non è uno sviluppatore: spiegazioni semplici, niente gergo.
+- **Ogni funzione e ogni oggetto principale ha sopra un commento** in italiano semplice che dice cosa fa (l'utente legge il codice per capirlo): aggiungerlo sempre per le funzioni nuove e aggiornarlo se cambia il comportamento. All'inizio dello script c'è l'INDICE DEL CODICE con i blocchi: tenerlo allineato.
 
 ## Architettura
 - **Un solo file**: `index.html` contiene HTML, CSS e JS (nessuna libreria, nessun build). Lo script è diviso in blocchi con intestazioni `// ===================== NOME =====================`:
