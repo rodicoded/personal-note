@@ -33,7 +33,7 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
   - **↶ ↷**: annulla e ripeti le modifiche.
 - **Menu ⋮ della nota**: *Stile della nota* (sfondo della pagina: vuota, a righe, a righe strette o larghe, griglia, quadretti), *Sposta in cartella*, *Colore nota*, *Imposta Tag*, *Copia testo* e in fondo le icone **stella** (preferita), **lucchetto** (blocca la nota: non si può modificare finché non la sblocchi), **condividi** (manda il testo a un'altra app; se il telefono non lo permette lo copia negli appunti) e **cestino** (elimina).
 - **Imposta Tag** (menu ⋮ della nota): sceglie un tag della nota (scritto nuovo o tra quelli già usati nell'app, che vengono proposti). Ogni **nuovo** checkbox della nota lo riceve da solo; quelli già presenti solo se si spunta *Aggiungilo anche ai checkbox già presenti*. Da *Modifica* di ogni checkbox lo si può togliere (e non torna) o aggiungerne altri. Il tag della nota compare sotto il titolo (# Lavoro).
-- Ogni voce di checklist di una nota ha i suoi **⋮**: *Modifica* (testo, orario, tag, data di creazione, come nella Week), *Aggiungi a To Do*, che la mette nella lista To Do della Week, ed *Elimina* (se la voce è anche nella Week chiede se toglierla anche da lì). **Tenendo premuti i ⋮** si trascina la voce per cambiarne l'ordine.
+- Ogni voce di checklist di una nota ha i suoi **⋮**: *Modifica* (testo, orario, tag, data di creazione, come nella Week), *Aggiungi a To Do*, che la mette nella lista To Do della Week (se è già nella Week, in To Do o in un giorno, al suo posto c'è *Rimuovi da To Do*: la toglie dalla Week ma la lascia nella nota, e poi si può riaggiungere), ed *Elimina* (se la voce è anche nella Week chiede se toglierla anche da lì). **Tenendo premuti i ⋮** si trascina la voce per cambiarne l'ordine.
 - **Più voci di checklist selezionate insieme**: le righe si colorano, i loro ⋮ spariscono e compare un unico **⋮ N voci** con *Modifica*, *Aggiungi a To Do* ed *Elimina* per tutte. *Modifica* aggiunge o toglie tag a tutte le voci insieme (i tag presenti solo in alcune mostrano quante, es. 2/3, e si possono mettere *a tutte*); gli altri tag di ogni voce restano com'erano; tenendolo premuto si spostano tutte insieme.
 - **Colore della nota**: 22 colori già pronti (chiari e scuri) più *Scegli…* per un colore qualsiasi; sui colori scuri il testo diventa chiaro.
 - **Freccia indietro** in alto a sinistra: torna alla cartella in cui eri prima, anche se sei arrivato a quella attuale dal menu laterale; quando non c'è più niente da ripercorrere torna alla pagina Note.
@@ -187,7 +187,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.34'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.35'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:

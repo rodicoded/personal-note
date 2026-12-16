@@ -153,3 +153,28 @@ test('"Aggiungi a una nota": con l\'interruttore "Cartelle" si entra nelle carte
   await expect(modo('Cartelle')).toHaveClass(/attivo/);
   await expect(righe).toHaveText([/Lavoro/, /Spesa/]);
 });
+
+test('nota: "Rimuovi da To Do" toglie la voce dalla Week (To Do o giorno) ma la riga resta; poi si può riaggiungere', async ({ page }) => {
+  await apriApp(page);
+  await prepara(page);
+  // "Corona" della nota Bici è nei To Do; la spostiamo in martedì per provare anche i giorni
+  await page.evaluate(() => { spostaVoceIn(10, 'mar'); apriNota(1); });
+  const riga = page.locator('#notaRighe .riga-nota').nth(1);
+  await expect(riga).toHaveClass(/in-todo/);
+  await riga.locator('.riga-menu').click();
+  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Rimuovi da To Do', 'Elimina']);
+  await voceMenu(page, 'Rimuovi da To Do').click();
+  await expect(page.locator('#toast')).toContainText('Tolta da Martedì della Week');
+  await expect(riga).not.toHaveClass(/in-todo/);
+  await expect(riga).toHaveText('Corona');
+  expect(await page.evaluate(() => [week.giorni.mar.map(v => v.testo), week.todo.map(v => v.testo), note[0].righe[1].inToDo ?? null]))
+    .toEqual([['Dentista'], ['Latte'], null]);
+
+  // Di nuovo "Aggiungi a To Do": torna nei To Do, collegata
+  await riga.locator('.riga-menu').click();
+  await voceMenu(page, 'Aggiungi a To Do').click();
+  await expect(riga).toHaveClass(/in-todo/);
+  await ricarica(page);
+  expect(await page.evaluate(() => { const v = week.todo.find(x => x.testo === 'Corona'); return v && [v.daNota, note[0].righe[1].inToDo === v.id]; }))
+    .toEqual([1, true]);
+});

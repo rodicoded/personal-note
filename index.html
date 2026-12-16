@@ -5745,9 +5745,13 @@
       if (!n || !n.righe[i]) return;
       if (n.bloccata) { avvisoBloccata(); return; }
       const id = n.righe[i].id;
+      // Se la riga è già nella Week (To Do o un giorno) si può toglierla da lì; altrimenti aggiungerla
+      const giaNellaWeek = !!voceCollegata(n.righe[i]);
       apriMenuGenerico(ancora, [
         { testo: 'Modifica', onClick: () => apriModificaRigaNota(indiceRiga(n, id)) },
-        { testo: 'Aggiungi a To Do', onClick: () => aggiungiRigaNotaAToDo(indiceRiga(n, id)) },
+        giaNellaWeek
+          ? { testo: 'Rimuovi da To Do', onClick: () => rimuoviRigaNotaDaToDo(indiceRiga(n, id)) }
+          : { testo: 'Aggiungi a To Do', onClick: () => aggiungiRigaNotaAToDo(indiceRiga(n, id)) },
         { separatore: true },
         { testo: 'Elimina', danger: true, onClick: () => eliminaRighe([id]) }
       ]);
@@ -5829,6 +5833,24 @@
       salvaWeek();
       if (!silenzioso) mostraToast('Aggiunta a To Do della Week');
       return true;
+    }
+
+    // Toglie dalla Week (To Do o il giorno in cui si trova) la voce collegata alla riga numero i della nota.
+    // La riga resta nella nota, senza alone: con "Aggiungi a To Do" si può rimettere.
+    function rimuoviRigaNotaDaToDo(i) {
+      const n = trovaNota(notaAperta);
+      const riga = n && n.righe[i];
+      const voce = riga && voceCollegata(riga);
+      if (!voce) return;
+      const t = trovaVoce(voce.id);
+      const luogo = luogoVoceWeek(voce.id);
+      if (t) t.lista.splice(t.indice, 1);
+      riga.inToDo = null;
+      const blocco = bloccoDaId(riga.id);
+      if (blocco) blocco.classList.remove('in-todo');
+      tocca(n);
+      salvaWeek();
+      mostraToast(`Tolta da ${luogo || 'To Do'} della Week`);
     }
 
     // ----- Menu ⋮ della nota: stile della pagina, lucchetto, condivisione -----

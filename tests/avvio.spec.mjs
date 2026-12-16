@@ -97,10 +97,10 @@ async function apriNotaProgetto(page) {
 
 test('collegamento nota ↔ To Do: "In:" su una riga, tag e dati sincronizzati nei due sensi, anche spostando nei giorni', async ({ page }) => {
   await preparaCollegamento(page);
-  // Un secondo "Aggiungi a To Do" non crea doppioni
+  // Già nella Week: il menu della riga offre "Rimuovi da To Do" al posto di "Aggiungi a To Do"
   await page.locator('#notaRighe .riga-menu').click();
-  await page.locator('#genMenu .pop-item', { hasText: 'Aggiungi a To Do' }).click();
-  await expect(page.locator('#toast')).toContainText('È già nella Week');
+  await expect(page.locator('#genMenu .pop-item')).toHaveText(['Modifica', 'Rimuovi da To Do', 'Elimina']);
+  await page.evaluate(() => chiudiAzioni());
 
   await page.locator('#btnMenu').click(); // indietro
   await vai(page, 'week');
