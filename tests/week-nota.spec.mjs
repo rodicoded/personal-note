@@ -108,3 +108,48 @@ test('"Aggiungi a una nota" anche da un giorno della settimana', async ({ page }
   await ricarica(page);
   expect(await page.evaluate(() => [week.giorni.mar[0].daNota, note[0].righe[2].inToDo])).toEqual([1, 12]);
 });
+
+test('"Aggiungi a una nota": con l\'interruttore "Cartelle" si entra nelle cartelle come in Esplora risorse; la scelta resta', async ({ page }) => {
+  await apriApp(page);
+  await prepara(page);
+  // Cartelle: Lavoro > Progetti con la nota "Bici"; "Spesa" resta fuori dalle cartelle
+  await page.evaluate(async () => {
+    cartelle = [{ id: 20, nome: 'Lavoro', parentId: null }, { id: 21, nome: 'Progetti', parentId: 20 }];
+    salvaCartelle();
+    note[0].cartellaId = 21;
+    salvaNote();
+    await Archivio.svuota();
+  });
+  await voce(page, 'Latte').locator('.wk-handle').click();
+  await voceMenu(page, 'Aggiungi a una nota').click();
+  const modo = testo => page.locator('#modoNotaVoce button', { hasText: testo });
+  await expect(modo('Nomi')).toHaveClass(/attivo/);
+  await expect(page.locator('#cercaNotaVoce')).toBeVisible();
+
+  await modo('Cartelle').click();
+  await expect(modo('Cartelle')).toHaveClass(/attivo/);
+  await expect(page.locator('#cercaNotaVoce')).toHaveCount(0);
+  const righe = page.locator('#corpoNotaVoce .dest-row');
+  // Livello più alto: la cartella Lavoro (con 1 nota dentro) e la nota Spesa
+  await expect(righe).toHaveText([/Lavoro\s*1\s*›/, /Spesa/]);
+  await righe.filter({ hasText: 'Lavoro' }).click();
+  await expect(page.locator('#corpoNotaVoce .esplora-percorso')).toHaveText(/Note\s*›\s*Lavoro/);
+  await expect(righe).toHaveText([/Progetti/]);
+  await righe.filter({ hasText: 'Progetti' }).click();
+  await expect(righe).toHaveText([/Bici/]);
+  // ‹ torna su di un livello, il percorso porta direttamente a un livello
+  await page.locator('#corpoNotaVoce .esplora-su').click();
+  await expect(righe).toHaveText([/Progetti/]);
+  await righe.filter({ hasText: 'Progetti' }).click();
+  await righe.filter({ hasText: 'Bici' }).click();
+  await expect(page.locator('#toast')).toContainText('Aggiunta alla nota «Bici»');
+  expect(await page.evaluate(() => note[0].righe.map(r => r.testo))).toEqual(['Titolo', 'Corona', 'Latte']);
+
+  // La prossima volta il popup si apre già in "Cartelle", dal livello più alto
+  await ricarica(page);
+  await page.evaluate(() => mostraPagina('week'));
+  await voce(page, 'Dentista').locator('.wk-handle').click();
+  await voceMenu(page, 'Aggiungi a una nota').click();
+  await expect(modo('Cartelle')).toHaveClass(/attivo/);
+  await expect(righe).toHaveText([/Lavoro/, /Spesa/]);
+});

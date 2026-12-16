@@ -933,6 +933,13 @@
       width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 9px 12px; font: inherit; font-size: 0.9rem;
       border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text);
     }
+    /* Interruttore a due scelte (es. Nomi | Cartelle) */
+    .scelta-due { display: flex; padding: 3px; margin-bottom: 10px; border-radius: 10px; background: var(--surface-2); }
+    .scelta-due button {
+      flex: 1; border: none; border-radius: 8px; padding: 7px 10px; background: transparent;
+      color: var(--text-muted); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .scelta-due button.attivo { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
     .dest-percorso { display: block; font-size: 0.75rem; color: var(--text-muted); }
     .dest-list { display: flex; flex-direction: column; max-height: 55vh; overflow-y: auto; margin: 0 -6px; }
     .dest-row {
@@ -8050,7 +8057,7 @@
     const ICONA_BANDIERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></svg>';
 
     // Preferenze dell'app: ordine e visibilità delle sezioni del menu, sezione all'avvio, impostazioni avanzate, vista degli Obiettivi
-    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [], avanzate: { collegamenti: false, checkboxDaTesto: false, pulisciWeek: true }, vistaObiettivi: 'lista' };
+    let prefApp = { ordineMenu: SEZIONI_MENU.map(s => s.id), paginaIniziale: 'week', nascoste: [], avanzate: { collegamenti: false, checkboxDaTesto: false, pulisciWeek: true }, vistaObiettivi: 'lista', sceltaNota: 'nomi' };
 
     // Legge le preferenze dell'app dall'archivio, aggiungendo le sezioni nuove e i valori mancanti
     function caricaPrefApp() {
@@ -8065,6 +8072,7 @@
       const av = p.avanzate || {};
       prefApp = { ordineMenu: ordine, paginaIniziale: iniziale, nascoste,
         vistaObiettivi: p.vistaObiettivi === 'griglia' ? 'griglia' : 'lista',
+        sceltaNota: p.sceltaNota === 'cartelle' ? 'cartelle' : 'nomi',
         avanzate: { collegamenti: !!av.collegamenti, checkboxDaTesto: !!av.checkboxDaTesto, pulisciWeek: av.pulisciWeek !== false } };
     }
     // Salva le preferenze dell'app
@@ -8295,15 +8303,94 @@
       }
     }
 
-    // Elenco delle note da scegliere, con ricerca
+    // Voce della Week da aggiungere a una nota, e cartella aperta nella vista "Cartelle" del popup
     let voceDaAggiungere = null;
+    let cartellaNotaVoce = null;
+
+    // Popup "Aggiungi a una nota": in alto si sceglie come cercare la nota,
+    // per "Nomi" (elenco con ricerca) o per "Cartelle" (si entra nelle cartelle come in Esplora risorse)
     function scegliNotaPerVoce(id) {
       voceDaAggiungere = id;
+      cartellaNotaVoce = null;
       apriModale('Aggiungi a una nota', `
-        <input type="search" id="cercaNotaVoce" class="cerca-nota-voce" placeholder="Cerca una nota" autocomplete="off" oninput="renderNotePerVoce(this.value)" />
-        <div class="dest-list" id="elencoNotaVoce"></div>`);
+        <div class="scelta-due" role="tablist" id="modoNotaVoce">
+          <button role="tab" data-modo="nomi" onclick="impostaModoNotaVoce('nomi')">Nomi</button>
+          <button role="tab" data-modo="cartelle" onclick="impostaModoNotaVoce('cartelle')">Cartelle</button>
+        </div>
+        <div id="corpoNotaVoce"></div>`);
       document.getElementById('modalBody').style.minHeight = '0';
-      renderNotePerVoce('');
+      disegnaModoNotaVoce();
+    }
+
+    // Cambia il modo di ricerca del popup (Nomi / Cartelle) e lo ricorda per la prossima volta
+    function impostaModoNotaVoce(modo) {
+      prefApp.sceltaNota = modo;
+      salvaPrefApp();
+      disegnaModoNotaVoce();
+    }
+
+    // Disegna il popup nel modo scelto: elenco con ricerca oppure cartelle
+    function disegnaModoNotaVoce() {
+      const modo = prefApp.sceltaNota === 'cartelle' ? 'cartelle' : 'nomi';
+      document.querySelectorAll('#modoNotaVoce button').forEach(b => {
+        const on = b.dataset.modo === modo;
+        b.classList.toggle('attivo', on);
+        b.setAttribute('aria-selected', on);
+      });
+      const corpo = document.getElementById('corpoNotaVoce');
+      if (modo === 'nomi') {
+        corpo.innerHTML = `
+          <input type="search" id="cercaNotaVoce" class="cerca-nota-voce" placeholder="Cerca una nota" autocomplete="off" oninput="renderNotePerVoce(this.value)" />
+          <div class="dest-list" id="elencoNotaVoce"></div>`;
+        renderNotePerVoce('');
+      } else {
+        renderCartelleNotaVoce();
+      }
+    }
+
+    // Vista "Cartelle": entra nella cartella id (null = livello più alto)
+    function vaiCartellaNotaVoce(id) {
+      cartellaNotaVoce = id != null && trovaCartella(id) ? id : null;
+      renderCartelleNotaVoce();
+    }
+
+    // Vista "Cartelle": percorso in alto, poi le sottocartelle (si entra toccandole) e le note di questa cartella (si sceglie toccandole)
+    function renderCartelleNotaVoce() {
+      const corpo = document.getElementById('corpoNotaVoce');
+      if (!corpo) return;
+      const qui = cartellaNotaVoce;
+      const catena = [];
+      for (let c = trovaCartella(qui); c; c = trovaCartella(c.parentId)) catena.unshift(c);
+      const pezzi = [`<button class="esplora-tappa ${qui === null ? 'qui' : ''}" onclick="vaiCartellaNotaVoce(null)">Note</button>`]
+        .concat(catena.map((c, i) => `<span class="esplora-sep">›</span><button class="esplora-tappa ${i === catena.length - 1 ? 'qui' : ''}" onclick="vaiCartellaNotaVoce(${c.id})">${escapeHtml(c.nome)}</button>`));
+      const genitore = qui === null ? null : (trovaCartella(qui).parentId ?? null);
+      const figlie = [...figlieDi(qui)].sort((a, b) => a.nome.localeCompare(b.nome, 'it', { sensitivity: 'base' }));
+      const noteQui = ordinaNote(note.filter(n => (n.cartellaId ?? null) === qui));
+      // Quante note ci sono in una cartella, comprese le sottocartelle
+      const conta = id => { const ids = new Set([id, ...discendenti(id).map(c => c.id)]); return note.filter(n => ids.has(n.cartellaId)).length; };
+      corpo.innerHTML = `
+        <div class="esplora-barra">
+          <button class="esplora-su" aria-label="Cartella superiore" ${qui === null ? 'disabled' : ''} onclick="vaiCartellaNotaVoce(${genitore})">‹</button>
+          <div class="esplora-percorso">${pezzi.join('')}</div>
+        </div>
+        <div class="dest-list esplora-lista">
+          ${figlie.map(c => {
+            const k = conta(c.id);
+            return `<button class="dest-row" onclick="vaiCartellaNotaVoce(${c.id})">
+              <span class="dest-ico" style="color:${coloreCartella(c) || 'var(--text-muted)'}">${ICONA_CARTELLA_PIENA}</span>
+              <span class="dest-nome">${escapeHtml(c.nome)}</span>
+              ${k ? `<span class="esplora-conta">${k}</span>` : ''}
+              <span class="esplora-entra">›</span></button>`;
+          }).join('')}
+          ${noteQui.map(n => `
+            <button class="dest-row" onclick="aggiungiVoceANota(${voceDaAggiungere}, ${n.id})">
+              <span class="dest-ico" style="color:${coloreNota(n) || 'var(--text-muted)'}">${ICONA_NOTA_PICCOLA}</span>
+              <span class="dest-nome">${escapeHtml(titoloVisibile(n))}</span></button>`).join('')}
+          ${!figlie.length && !noteQui.length ? '<p class="muted esplora-vuota">Questa cartella è vuota</p>' : ''}
+        </div>
+        <p class="muted esplora-aiuto">Tocca una cartella per entrarci, tocca una nota per aggiungerci l'attività.</p>`;
+      const percorso = corpo.querySelector('.esplora-percorso');
+      percorso.scrollLeft = percorso.scrollWidth;
     }
 
     // Popup "Aggiungi a una nota": elenco delle note filtrato dalla ricerca

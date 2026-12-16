@@ -68,7 +68,7 @@ All'avvio l'app si apre sulla **Week** (si può cambiare in Impostazioni). Il me
 - Ogni giorno (e To Do) è un unico campo di testo: si possono **selezionare più righe** insieme. Backspace o Canc le cancellano (il testo rimasto si unisce in una voce sola). Con più voci selezionate i loro ⋮ spariscono e compare un unico **⋮ N voci** con *Sposta in To Do*, *Sposta nella settimana* → giorno, *Elimina*; tenendolo premuto si trascinano tutte insieme in un altro giorno o posizione. Con il filtro per tag attivo, le voci nascoste non vengono toccate.
 - Con la tastiera chiusa (tasto Indietro) toccare una casella o i ⋮ non la riapre.
 - **Pulizia dopo mezzanotte**: quando apri l'app (o la riporti in primo piano) e dall'ultima volta è passata la mezzanotte, le attività spuntate dei giorni e di To Do sono considerate fatte e vanno nel **Cestino**, senza messaggi. Si può spegnere in *Impostazioni → Impostazioni avanzate → Togli le attività fatte dopo mezzanotte* (acceso all'inizio; riaccendendolo, le voci spuntate si tolgono dalla mezzanotte successiva). L'app non si attiva da sola: una voce spuntata oggi resta finché non riapri l'app un altro giorno. Se l'attività veniva da una nota, nella nota la riga resta spuntata (senza più l'alone della Week). Dal Cestino *Ripristina* la rimette dov'era, da fare, e di nuovo collegata alla nota.
-- **⋮ a destra di ogni voce**: un tocco apre il menu (*Modifica*, *Apri nella nota* se la voce viene da una nota — apre la nota e illumina la riga; la freccia o il tasto indietro riportano alla Week — oppure *Aggiungi a una nota*, che fa scegliere la nota (con ricerca) e mette la voce in fondo come checkbox collegato, come *Aggiungi a To Do* dalla nota; poi *Sposta in To Do* oppure *Sposta nella settimana* → giorno, *Elimina*); tenendo premuto si trascina la voce per riordinarla.
+- **⋮ a destra di ogni voce**: un tocco apre il menu (*Modifica*, *Apri nella nota* se la voce viene da una nota — apre la nota e illumina la riga; la freccia o il tasto indietro riportano alla Week — oppure *Aggiungi a una nota*, che fa scegliere la nota — in alto l'interruttore *Nomi* (elenco con ricerca) / *Cartelle* (si entra nelle cartelle come in Esplora risorse, con ‹ e il percorso; la scelta resta per la volta dopo) — e mette la voce in fondo come checkbox collegato, come *Aggiungi a To Do* dalla nota; poi *Sposta in To Do* oppure *Sposta nella settimana* → giorno, *Elimina*); tenendo premuto si trascina la voce per riordinarla.
 - **Modifica**: testo, **orario** (compare tra la casella e il testo), **tag** per il tipo di attività (quelli già usati vengono proposti) e la data e il giorno di creazione della voce.
 - In cima a **To Do** ci sono i filtri per tag (*Tutti* + un'etichetta per ogni tag usato in To Do); toccando di nuovo il filtro attivo si torna a *Tutti*. Le voci scritte con un filtro attivo prendono quel tag.
 - Le voci dei giorni si trascinano anche da un giorno all'altro (anche tra giorni affiancati nella griglia); quelle di To Do si riordinano dentro To Do. Vicino ai bordi dello schermo la pagina scorre da sola.
@@ -187,7 +187,7 @@ Tema, colore e zoom restano in `localStorage` (chiave `app_contatori_tema`) perc
 Dopo ogni modifica **aumenta la versione** in `sw.js`:
 
 ```js
-const CACHE_NAME = 'personal-note-v2.33'; // incrementa a ogni rilascio
+const CACHE_NAME = 'personal-note-v2.34'; // incrementa a ogni rilascio
 ```
 
 Come arrivano le novità sul telefono:
